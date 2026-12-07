@@ -37,8 +37,8 @@ export function recordDoor(rec: DoorRecord, results: readonly Result[]): { rec: 
   return { rec: { ...rec, misses, fails: passed ? 0 : rec.fails + 1 }, passed }
 }
 
-/** رِتاج يهمس بعد رسوبين متتاليين */
-export const RITAJ_AFTER = 2
+/** مِزلاج يهمس بعد رسوبين متتاليين */
+export const MIZLAJ_AFTER = 2
 
 /** الدليل (القسم) الأكثر خطأ */
 export function hintSection(rec: DoorRecord): string | null {

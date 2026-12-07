@@ -8,12 +8,12 @@ import { ChaptersContext } from '../components/Blocks'
 import { SectionView } from '../components/SectionView'
 import { sectionForPage } from '../lab/derive'
 import type { Question } from '../lab/types'
-import { OmWaraq, Ritaj, SCARF, type OmMood } from './Characters'
+import { OmWaraq, Mizlaj, SCARF, type OmMood } from './Characters'
 import { DoorQuiz } from './DoorQuiz'
 import { Letter } from './Intro'
-import { emptyDoor, hintSection, pickDoor, rankOf, recordDoor, RITAJ_AFTER, type Result } from './logic'
+import { emptyDoor, hintSection, pickDoor, rankOf, recordDoor, MIZLAJ_AFTER, type Result } from './logic'
 import { Modal } from './Modal'
-import { LOST, LOST_RETURNED, LOST_TITLE, OM, RANKS, RITAJ } from './script'
+import { LOST, LOST_RETURNED, LOST_TITLE, OM, RANKS, MIZLAJ } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { addUnique, patch, story } from './state'
 import '../lab/lab.css'
@@ -36,7 +36,7 @@ const NUDGE_MS = 5000
 type Beat =
   | { who: 'om'; text: string; mood?: OmMood; done?: () => void }
   | { who: 'card'; done?: () => void }
-  | { who: 'ritaj'; text: string; done?: () => void }
+  | { who: 'mizlaj'; text: string; done?: () => void }
 
 type Sheet = { kind: 'evidence'; id: string } | { kind: 'quiz'; qs: Question[] } | { kind: 'letter' } | { kind: 'drawer' } | { kind: 'papers' }
 
@@ -49,10 +49,10 @@ export default function Room1() {
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [knocks, setKnocks] = useState(0)
   const [knockAnim, setKnockAnim] = useState(0)
-  const [ritajLine, setRitajLine] = useState<string | null>(null)
+  const [mizlajLine, setMizlajLine] = useState<string | null>(null)
   const [omBubble, setOmBubble] = useState(false)
   const [omShake, setOmShake] = useState(false)
-  const [ritajAlert, setRitajAlert] = useState(false)
+  const [mizlajAlert, setMizlajAlert] = useState(false)
   const [lit, setLit] = useState(false)
   const chat = useRef(0)
   const started = useRef(false)
@@ -62,12 +62,12 @@ export default function Room1() {
   const rec = s.door[CH] ?? emptyDoor()
   const doorOpen = s.doors.includes(CH)
   const beat = beats[0]
-  const ritajAwake = s.ritajMet || knocks >= 2
-  /** رِتاج على القارئ حتى تُطق عليه طقتان (إلا إذا فُتح القارئ بـ«تركيز») */
-  const covering = !focus && !s.ritajMet && !s.focusSkip
+  const mizlajAwake = s.mizlajMet || knocks >= 2
+  /** مِزلاج على القارئ حتى تُطق عليه طقتان (إلا إذا فُتح القارئ بـ«تركيز») */
+  const covering = !focus && !s.mizlajMet && !s.focusSkip
   const readerFree = focus || !covering
   /** طرف الورقة يبقى حتى يُسحب */
-  const tip = !focus && s.omMet && (s.ritajMet || s.focusSkip) && !s.papers.includes(CH) && !beat
+  const tip = !focus && s.omMet && (s.mizlajMet || s.focusSkip) && !s.papers.includes(CH) && !beat
   const found = tents.concat(board).filter(x => s.evidence.includes(x.id)).length
 
   useEffect(() => setSound(s.sound), [s.sound])
@@ -105,14 +105,14 @@ export default function Room1() {
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [tip])
 
-  // رِتاج بعد رسوبين متتاليين: يتمايل مع «خخخ» وفقاعة 5 ثوانٍ
-  const needsHint = !focus && !doorOpen && rec.fails >= RITAJ_AFTER && !!hintSection(rec)
+  // مِزلاج بعد رسوبين متتاليين: يتمايل مع «خخخ» وفقاعة 5 ثوانٍ
+  const needsHint = !focus && !doorOpen && rec.fails >= MIZLAJ_AFTER && !!hintSection(rec)
   useEffect(() => {
     if (!needsHint) return
-    setRitajAlert(true)
+    setMizlajAlert(true)
     sfx.creak()
     vibrate([30, 80, 30])
-    const t = setTimeout(() => setRitajAlert(false), NUDGE_MS)
+    const t = setTimeout(() => setMizlajAlert(false), NUDGE_MS)
     return () => clearTimeout(t)
   }, [needsHint, rec.fails])
 
@@ -151,16 +151,16 @@ export default function Room1() {
     sfx.knock()
     vibrate([25, 60, 25])
     setKnockAnim(k => k + 1)
-    if (!ritajAwake) {
+    if (!mizlajAwake) {
       if (knocks === 0) {
         setKnocks(1)
-        setRitajLine(RITAJ.knock1)
+        setMizlajLine(MIZLAJ.knock1)
       } else {
         setKnocks(2)
-        setRitajLine(null)
+        setMizlajLine(null)
         say(
-          { who: 'ritaj', text: RITAJ.first[0] },
-          { who: 'ritaj', text: RITAJ.first[1], done: () => { sfx.creak(); patch(() => ({ ritajMet: true })) } },
+          { who: 'mizlaj', text: MIZLAJ.first[0] },
+          { who: 'mizlaj', text: MIZLAJ.first[1], done: () => { sfx.creak(); patch(() => ({ mizlajMet: true })) } },
         )
       }
       return
@@ -168,11 +168,11 @@ export default function Room1() {
     const id = needsHint ? hintSection(rec) : null
     if (id) {
       const sec = sections.find(x => x.id === id)
-      setRitajAlert(false)
-      say({ who: 'ritaj', text: RITAJ.hint(sec ? sec.title : id), done: () => openEvidence(id) })
+      setMizlajAlert(false)
+      say({ who: 'mizlaj', text: MIZLAJ.hint(sec ? sec.title : id), done: () => openEvidence(id) })
       return
     }
-    say({ who: 'ritaj', text: RITAJ.chats[chat.current++ % RITAJ.chats.length] })
+    say({ who: 'mizlaj', text: MIZLAJ.chats[chat.current++ % MIZLAJ.chats.length] })
   }
 
   /** «تركيز» يخفي الشخصيات؛ قبل اللقاء الأول تُمنح البطاقة ويُفتح القارئ مباشرة */
@@ -197,7 +197,7 @@ export default function Room1() {
   const toReader = () => {
     if (!s.card) return
     if (!readerFree) {
-      setRitajLine(knocks ? RITAJ.knock1 : RITAJ.asleep)
+      setMizlajLine(knocks ? MIZLAJ.knock1 : MIZLAJ.asleep)
       vibrate(20)
       return
     }
@@ -215,7 +215,7 @@ export default function Room1() {
     setSheet(null)
     if (passed) {
       sfx.door()
-      if (!focus) say({ who: 'om', text: OM.doorOpen, mood: 'proud' }, { who: 'ritaj', text: RITAJ.doorOpen })
+      if (!focus) say({ who: 'om', text: OM.doorOpen, mood: 'proud' }, { who: 'mizlaj', text: MIZLAJ.doorOpen })
     } else if (firstFail) say({ who: 'om', text: OM.firstFail, mood: 'doubt' })
   }
 
@@ -272,7 +272,7 @@ export default function Room1() {
   const goal = !s.card
     ? 'استلمي بطاقتك من أم ورق'
     : !readerFree
-      ? RITAJ.knockHint
+      ? MIZLAJ.knockHint
       : doorOpen
         ? 'انفتح الباب'
         : 'اسحبي البطاقة إلى قارئ الباب'
@@ -324,18 +324,18 @@ export default function Room1() {
             <i>بطاقة</i>
           </div>
           {!focus && (
-            <div className={`ritaj-spot ${covering ? 'covering' : 'beside'}`}>
-              <button type="button" className="ritaj-btn" onClick={knock} aria-label={ritajAwake ? 'العم رِتاج، اطرقي عليه' : 'العم رِتاج نائم على القارئ، طقّي عليه'}>
-                <Ritaj awake={ritajAwake} knock={knockAnim} sway={ritajAlert} />
+            <div className={`mizlaj-spot ${covering ? 'covering' : 'beside'}`}>
+              <button type="button" className="mizlaj-btn" onClick={knock} aria-label={mizlajAwake ? 'العم مِزلاج، اطرقي عليه' : 'العم مِزلاج نائم على القارئ، طقّي عليه'}>
+                <Mizlaj awake={mizlajAwake} knock={knockAnim} sway={mizlajAlert} />
               </button>
-              {covering && s.omMet && !beat && <span className="knock-hint">{RITAJ.knockHint}</span>}
-              <p className="plaque">{RITAJ.plaque}</p>
+              {covering && s.omMet && !beat && <span className="knock-hint">{MIZLAJ.knockHint}</span>}
+              <p className="plaque">{MIZLAJ.plaque}</p>
             </div>
           )}
-          {/* كلام رِتاج */}
-          {!focus && (beat?.who === 'ritaj' || ritajAlert || (covering && s.omMet && !beat)) && (
+          {/* كلام مِزلاج */}
+          {!focus && (beat?.who === 'mizlaj' || mizlajAlert || (covering && s.omMet && !beat)) && (
             <p className="speech" aria-live="polite">
-              {beat?.who === 'ritaj' ? beat.text : ritajAlert ? RITAJ.nudge : ritajLine ?? RITAJ.asleep}
+              {beat?.who === 'mizlaj' ? beat.text : mizlajAlert ? MIZLAJ.nudge : mizlajLine ?? MIZLAJ.asleep}
             </p>
           )}
         </section>

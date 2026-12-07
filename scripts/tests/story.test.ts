@@ -7,7 +7,7 @@ import bank from '../../content/questions.json'
 import { seeded } from '../../src/lab/logic'
 import type { Question } from '../../src/lab/types'
 import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, rankOf, recordDoor } from '../../src/story/logic'
-import { INTRO, LOST, LOST_RETURNED, LOST_TITLE, OM, RANKS, RITAJ } from '../../src/story/script'
+import { INTRO, LOST, LOST_RETURNED, LOST_TITLE, OM, RANKS, MIZLAJ } from '../../src/story/script'
 
 const questions = bank as Question[]
 
@@ -22,13 +22,13 @@ function strings(x: unknown): string[] {
 }
 
 test('كل نصوص الشخصيات ورسالة البداية حرفية من CHARACTERS.md وDESIGN.md', () => {
-  const all = strings([INTRO, OM, RITAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS])
+  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS])
   assert.ok(all.length > 40)
   for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)
 })
 
 test('التلميح يستبدل [اسم القسم] فقط', () => {
-  assert.equal(RITAJ.hint('مقدمة'), RITAJ.hintTemplate.replace('[اسم القسم]', 'مقدمة'))
+  assert.equal(MIZLAJ.hint('مقدمة'), MIZLAJ.hintTemplate.replace('[اسم القسم]', 'مقدمة'))
 })
 
 test('أوراق الغرف سبع، والمفقودات سبعة', () => {

@@ -1,4 +1,4 @@
-// أم ورق والعم رِتاج، بالشكل المرجعي في reference/characters.html.
+// أم ورق والعم مِزلاج، بالشكل المرجعي في reference/characters.html.
 
 /** لون الشيلة حسب الطابق */
 export const SCARF = { ground: '#8A3040', first: '#22395A', second: '#4B5A34' } as const
@@ -78,9 +78,9 @@ const SHMAGH = (() => {
   return d
 })()
 
-export function Ritaj({ awake, knock = 0, sway = false }: { awake: boolean; knock?: number; sway?: boolean }) {
+export function Mizlaj({ awake, knock = 0, sway = false }: { awake: boolean; knock?: number; sway?: boolean }) {
   return (
-    <svg className={`ritaj ${sway ? 'sway' : ''}`} viewBox="0 0 420 425" aria-hidden="true">
+    <svg className={`mizlaj ${sway ? 'sway' : ''}`} viewBox="0 0 420 425" aria-hidden="true">
       <ellipse cx="210" cy="410" rx="140" ry="12" fill="#080C0E" />
       <g className="rt-body" key={knock}>
         <path d="M105 410V150a105 105 0 0 1 210 0v260z" fill="#7A4B2A" />
