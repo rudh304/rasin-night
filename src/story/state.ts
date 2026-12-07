@@ -26,6 +26,10 @@ export interface Story {
   /** اسم الخريجة: في الجهاز فقط ولا يُرسل */
   gradName: string
   finished: boolean
+  /** اختارت «نسخة خفيفة» */
+  light: boolean
+  /** الجهاز ضعيف على ثلاثي الأبعاد (اكتُشف تلقائيًا) */
+  weak3d: boolean
 }
 
 export const DEFAULT_STORY: Story = {
@@ -44,6 +48,8 @@ export const DEFAULT_STORY: Story = {
   caught: false,
   gradName: '',
   finished: false,
+  light: false,
+  weak3d: false,
 }
 
 export const story = persisted<Story>(

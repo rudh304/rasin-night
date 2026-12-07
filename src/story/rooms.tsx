@@ -22,6 +22,10 @@ export interface RoomDef {
   ch: number
   floor: Floor
   zone: keyof typeof Z
+  /** العرض والعمق بالمتر (DESIGN.md) */
+  size: [number, number]
+  /** «حرف L» */
+  lShape?: boolean
   objects: RoomObject[]
 }
 
@@ -122,9 +126,9 @@ const ART = {
 }
 
 export const ROOMS: RoomDef[] = [
-  { ch: 1, floor: 'ground', zone: 'Z1', objects: [{ id: 's-1.10', tag: 'لوحة المطلوبين', art: ART.board }] },
+  { ch: 1, floor: 'ground', zone: 'Z1', size: [17, 7], objects: [{ id: 's-1.10', tag: 'لوحة المطلوبين', art: ART.board }] },
   {
-    ch: 2, floor: 'ground', zone: 'Z2',
+    ch: 2, floor: 'ground', zone: 'Z2', size: [9, 9],
     objects: [
       { id: 's-2.3', tag: 'ضلع السرية', art: ART.sideL },
       { id: 's-2.4', tag: 'ضلع السلامة', art: ART.sideR },
@@ -132,35 +136,35 @@ export const ROOMS: RoomDef[] = [
     ],
   },
   {
-    ch: 3, floor: 'first', zone: 'Z3',
+    ch: 3, floor: 'first', zone: 'Z3', size: [12, 12], lShape: true,
     objects: [
       { id: 's-3.2', tag: 'صندوق بمفتاح وبمفتاحين', art: ART.box },
       { id: 's-3.3', tag: 'قارئ التوثيق ثم التفويض', art: ART.reader2 },
     ],
   },
   {
-    ch: 4, floor: 'second', zone: 'Z3',
+    ch: 4, floor: 'second', zone: 'Z3', size: [12, 12], lShape: true,
     objects: [
       { id: 's-4.2', tag: 'أدراج شخصية وحساسة', art: ART.drawers },
       { id: 's-4.11', tag: 'ختم يحق ولا يحق', art: ART.stamp },
     ],
   },
   {
-    ch: 5, floor: 'ground', zone: 'Z4',
+    ch: 5, floor: 'ground', zone: 'Z4', size: [7, 15],
     objects: [
       { id: 's-5.3', tag: 'جدار شاشات', art: ART.screens },
       { id: 's-5.2', tag: 'نموذج المبنى', art: ART.model },
     ],
   },
   {
-    ch: 6, floor: 'ground', zone: 'Z1',
+    ch: 6, floor: 'ground', zone: 'Z1', size: [3, 4],
     objects: [
       { id: 's-6.4', tag: 'إعدادات الجوال', art: ART.phoneSettings },
       { id: 's-6.11', tag: 'رسائل تُفرز', art: ART.phoneMessages },
     ],
   },
   {
-    ch: 7, floor: 'second', zone: 'Z3',
+    ch: 7, floor: 'second', zone: 'Z3', size: [12, 12], lShape: true,
     objects: [
       { id: 's-7.10', tag: 'مصفوفة 5×5', art: ART.matrix },
       { id: 's-7.7', tag: 'حلقات المبادئ الخمسة', art: ART.rings },

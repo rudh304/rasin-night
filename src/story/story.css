@@ -395,3 +395,13 @@
   .catch-shadow .nesyan { animation: none; }
   .exit-door { transition: none; }
 }
+
+/* ───────── ثلاثي الأبعاد ───────── */
+.wall3d { position: relative; min-height: 300px; padding: 0; overflow: hidden; background: #0b1011; }
+.scene3d { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.scene3d:active { cursor: grabbing; }
+.story.is3d .dark { display: none; }
+.wall3d .switch { top: 10px; right: 10px; z-index: 5; }
+.wall3d .loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
+.view-btn { white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

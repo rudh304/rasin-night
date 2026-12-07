@@ -1,6 +1,6 @@
 // غرفة فصل من القصة: كشاف، أدلة تغطي كل أقسام الفصل، بطاقة تُسحب للقارئ، وباب يُفتح بـ 4 من 5.
 // الشخصيات حسب CHARACTERS.md: أم ورق في كل غرفة (شيلتها بلون الطابق)، ومِزلاج بجانب كل باب مقفل.
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import chapters from 'virtual:content'
 import bank from '../../content/questions.json'
@@ -18,8 +18,28 @@ import { FLOOR_LABEL, ROOMS, zoneColor } from './rooms'
 import { LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, RANKS, ROOM_NAMES, SCENES } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { addUnique, patch, story } from './state'
+import type { Hotspot } from './three/Scene3D'
 import '../lab/lab.css'
 import './story.css'
+
+/** ثلاثي الأبعاد يُحمَّل عند الحاجة فقط */
+const Scene3D = lazy(() => import('./three/Scene3D'))
+/** الغرف التي لها نسخة ثلاثية الأبعاد */
+export const ROOMS_3D = [1]
+/** أقل من هذا (إطار في الثانية) يرجع تلقائيًا للنسخة الثنائية */
+const MIN_FPS = 24
+
+let webgl: boolean | null = null
+export function hasWebGL() {
+  if (webgl !== null) return webgl
+  try {
+    const c = document.createElement('canvas')
+    webgl = !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    webgl = false
+  }
+  return webgl
+}
 
 const questions = bank as Question[]
 const sectionOf = (q: Question) => sectionForPage(chapters, q.ch, q.page)?.sectionId ?? null
@@ -93,6 +113,14 @@ export default function Room({ ch }: { ch: number }) {
   const tip = !focus && s.omMet && (ch !== 1 || s.mizlajMet || s.focusSkip) && sceneDone && !s.papers.includes(ch) && !beat
   const found = sections.filter(x => s.evidence.includes(x.id)).length
   const next = ch < 7 ? ROOM_NAMES[ch] : null
+  const can3d = ROOMS_3D.includes(ch) && hasWebGL()
+  const use3d = can3d && !s.light && !s.weak3d
+  const fpsReports = useRef(0)
+  /** أول قراءة تشمل التحميل؛ نحكم من الثانية */
+  const onFps = (fps: number) => {
+    if (++fpsReports.current < 2 || fps >= MIN_FPS) return
+    patch(() => ({ weak3d: true }))
+  }
 
   useEffect(() => setSound(s.sound), [s.sound])
 
@@ -333,10 +361,28 @@ export default function Room({ ch }: { ch: number }) {
   }
   const shadowAt = beat?.who === 'shadow' ? beat.at : null
 
+  // ما يُفتح في ثلاثي الأبعاد: نفس أفعال النسخة الثنائية
+  const hotspots: Hotspot[] = [
+    ...def.objects.map(o => ({ id: o.id, kind: 'object' as const, label: o.tag, seen: s.evidence.includes(o.id) })),
+    ...tents.map((t, i) => ({ id: t.id, kind: 'tent' as const, label: `دليل ${i + 1}`, seen: s.evidence.includes(t.id) })),
+    { id: 'door', kind: 'door', label: doorOpen ? (next ? `ادخلي ${next}` : 'الباب الأخير') : 'الباب المقفل' },
+    { id: 'reader', kind: 'reader', label: 'قارئ الباب' },
+    ...(!focus ? [{ id: 'mizlaj', kind: 'mizlaj' as const, label: 'العم مِزلاج' }] : []),
+    { id: 'lift', kind: 'lift', label: 'المصعد' },
+  ]
+  const pick = (h: Hotspot) => {
+    if (beat) return advance()
+    if (h.kind === 'object' || h.kind === 'tent') openEvidence(h.id)
+    else if (h.kind === 'door') (doorOpen ? goNext() : toReader())
+    else if (h.kind === 'reader') toReader()
+    else if (h.kind === 'mizlaj') knock()
+    else setSheet({ kind: 'lift' })
+  }
+
   return (
     <ChaptersContext.Provider value={chapters}>
       <div
-        className={`story ${lit ? 'lit' : ''} ${shadowAt ? 'dim' : ''}`}
+        className={`story ${lit ? 'lit' : ''} ${shadowAt ? 'dim' : ''} ${use3d ? 'is3d' : ''}`}
         ref={roomRef}
         onPointerDown={torch}
         onPointerMove={torch}
@@ -360,6 +406,16 @@ export default function Room({ ch }: { ch: number }) {
             <button type="button" className="lift-btn" onClick={() => setSheet({ kind: 'lift' })} aria-label={`المصعد: الطابق ${FLOOR_LABEL[def.floor]}، الفصل ${ch}`}>
               المصعد · ف{ar(ch)}
             </button>
+            {can3d && (
+              <button
+                type="button"
+                className="lift-btn view-btn"
+                aria-pressed={!use3d}
+                onClick={() => patch(() => (use3d ? { light: true } : { light: false, weak3d: false }))}
+              >
+                {use3d ? 'نسخة خفيفة' : 'ثلاثي الأبعاد'}
+              </button>
+            )}
             <span className="counts">
               <span>الأدلة {ar(found)} من {ar(sections.length)}</span>
               <span>{OM.counter} {ar(s.papers.length)} من {ar(7)}</span>
@@ -367,7 +423,39 @@ export default function Room({ ch }: { ch: number }) {
           </div>
         </header>
 
-        {/* ───────── الجدار ───────── */}
+        {/* ───────── الجدار: ثلاثي الأبعاد، أو ثنائي ───────── */}
+        {use3d && (
+          <section className="wall wall3d" aria-label="الغرفة" ref={readerRef as never}>
+            <Suspense fallback={<p className="loading">تُضاء الغرفة…</p>}>
+              <Scene3D
+                size={def.size}
+                lShape={!!def.lShape}
+                zone={zoneColor(def)}
+                hotspots={hotspots}
+                doorOpen={doorOpen}
+                covering={covering}
+                mizlajAwake={mizlajAwake}
+                lit={lit}
+                onPick={pick}
+                onFps={onFps}
+              />
+            </Suspense>
+            <ul className="sr-only">
+              {hotspots.filter(h => h.kind !== 'tent').map(h => (
+                <li key={h.id}><button type="button" onClick={() => pick(h)}>{h.label}</button></li>
+              ))}
+            </ul>
+            <button type="button" className="switch" aria-pressed={lit} aria-label="مفتاح إنارة الغرفة" onClick={() => { sfx.click(); setLit(l => !l) }} />
+            {shadowAt === 'wall' && <Shadow className="pass-wall" />}
+            {!focus && (beat?.who === 'mizlaj' || mizlajAlert || (covering && s.omMet && !beat)) && (
+              <p className="speech" aria-live="polite">
+                {beat?.who === 'mizlaj' ? beat.text : mizlajAlert ? MIZLAJ.nudge : mizlajLine ?? MIZLAJ.asleep}
+              </p>
+            )}
+            {!focus && !covering && !mizlajAwake && !beat && mizlajLine && <p className="speech" aria-live="polite">{mizlajLine}</p>}
+          </section>
+        )}
+        {!use3d && (
         <section className="wall" aria-label="الجدار والباب">
           <div className="sign" aria-hidden="true">رَصين</div>
           <div className={`wall-objects ${ch === 2 ? 'tri' : ''} n${def.objects.length}`}>
@@ -418,6 +506,7 @@ export default function Room({ ch }: { ch: number }) {
           )}
           {!focus && !covering && !mizlajAwake && !beat && mizlajLine && <p className="speech" aria-live="polite">{mizlajLine}</p>}
         </section>
+        )}
 
         {/* ───────── الأرض: أرقام الأدلة ───────── */}
         <section className="floor" aria-label="الأدلة">
