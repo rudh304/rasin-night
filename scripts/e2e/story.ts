@@ -75,6 +75,30 @@ async function room(ch, opts={}){
  await click(byText('.intro-letter .btn',T.INTRO.story),1600);
  for(let ch=1; ch<=7; ch++){ await room(ch, {failTwice: ch===3}); if(ch<7 && W().location.pathname!=='/story/'+(ch+1)) throw new Error('لم ينتقل إلى '+(ch+1)+': '+W().location.pathname) }
  log('afterLastDoor', W().location.pathname);
+ // الختام
+ const E={};
+ E.before=txt('.ending-paper')===T.ENDING.omBefore; E.cap=!!D().querySelector('.om-cap');
+ D().querySelector('.ending-paper').click(); await sleep(100); D().querySelector('.ending-paper')?.click(); await sleep(500);
+ E.catchVisible=!!D().querySelector('.catch-shadow') && !!D().querySelector('.catch-mizlaj');
+ await click('.catch-shadow',400); E.caught=txt('.caught-banner')===T.ENDING.caught;
+ await click(byText('.catch .btn','التالي'),300);
+ E.after=txt('.ending-paper')===T.ENDING.omAfter;
+ D().querySelector('.ending-paper').click(); await sleep(100); D().querySelector('.ending-paper')?.click(); await sleep(500);
+ const inp=D().querySelector('.grad-input'); const setv=Object.getOwnPropertyDescriptor(W().HTMLInputElement.prototype,'value').set; setv.call(inp,'محققة الاختبار'); inp.dispatchEvent(new (W().Event)('input',{bubbles:true})); await sleep(200);
+ E.gradName=txt('.grad-name'); E.gold=!!D().querySelector('.grad-paper.gold'); E.gradTitle=txt('.grad-title');
+ await click(byText('.grad .btn','التالي'),300);
+ E.raghad=txt('.raghad-paper')===T.ENDING.raghad;
+ await click(byText('.raghad .btn','اخرجي'),300);
+ E.exit1=txt('.exit .speech')===T.ENDING.mizlajExit; await click('.exit',300);
+ E.exit2=txt('.exit .speech')===T.ENDING.mizlajReport; await click('.exit',400);
+ E.done=!!D().querySelector('.done');
+ // إغلاق الموقع والعودة له
+ await go('/story/end'); E.afterReload=!!D().querySelector('.done') && txt('.done .grad-name')==='محققة الاختبار';
+ // ورقة الخريجة صورة: نلتقط الملف بدل تنزيله
+ W().URL.createObjectURL=b=>{W().__png={size:b.size,type:b.type};return 'blob:test'};
+ await click(byText('.done-links .btn','احفظي'),2500); E.png=W().__png;
+ const st2=ls(); E.saved={finished:st2.finished, caught:st2.caught, gradName:st2.gradName};
+ log('ending',E);
  const st=ls(); log('state',{papers:st.papers, doors:st.doors, scenes:st.scenes, evidence:st.evidence.length});
  await go('/story/3'); await click('.drawer-btn',300); log('lostOpen', D().querySelectorAll('.lost li.open').length); log('stamp', txt('.stamp')); await click('.modal-close',300);
  await click('.lift-btn',300); log('liftRooms', D().querySelectorAll('.lift li').length); await click('.modal-close',200);

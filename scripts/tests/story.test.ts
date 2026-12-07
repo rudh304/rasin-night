@@ -80,3 +80,10 @@ test('رتب البطاقة: زائرة ← محققة ← رئيسة التحق
   assert.equal(rankOf([1]), 1)
   assert.equal(rankOf([1, 2, 3, 4, 5, 6, 7]), 2)
 })
+
+test('ورقة الخريجة ذهبية لمن جمعت أوراق أم ورق السبع فقط', async () => {
+  const { isGold } = await import('../../src/story/logic')
+  assert.equal(isGold([1, 2, 3, 4, 5, 6, 7]), true)
+  assert.equal(isGold([1, 2, 3, 4, 5, 6]), false)
+  assert.equal(isGold([1, 1, 2, 3, 4, 5, 6]), false, 'التكرار لا يُحسب')
+})

@@ -19,9 +19,9 @@ const EYES: Record<OmMood, JSX.Element> = {
   ),
 }
 
-export function OmWaraq({ scarf, mood = 'calm', shaking = false, tip = false }: { scarf: string; mood?: OmMood; shaking?: boolean; tip?: boolean }) {
+export function OmWaraq({ scarf, mood = 'calm', shaking = false, tip = false, cap = false }: { scarf: string; mood?: OmMood; shaking?: boolean; tip?: boolean; cap?: boolean }) {
   return (
-    <svg className={`om ${shaking ? 'shaking' : ''}`} viewBox="0 20 420 360" aria-hidden="true">
+    <svg className={`om ${shaking ? 'shaking' : ''}`} viewBox={cap ? '0 -20 420 400' : '0 20 420 360'} aria-hidden="true">
       <ellipse cx="210" cy="346" rx="190" ry="16" fill="#080C0E" />
       <g className="om-body">
         <path d="M130 30h160l8 80H122z" fill="#FAFAF7" />
@@ -51,6 +51,16 @@ export function OmWaraq({ scarf, mood = 'calm', shaking = false, tip = false }: 
           </g>
         ))}
       </g>
+      {/* في الختام: قبعة تخرج فوق الشيلة */}
+      {cap && (
+        <g className="om-cap">
+          <path d="M170 74h80v22h-80z" fill="#1B2226" />
+          <path d="M210 6L330 44L210 82L90 44Z" fill="#1B2226" stroke="#2e383c" strokeWidth="3" />
+          <circle cx="210" cy="44" r="6" fill="#F2C94C" />
+          <path d="M210 44L300 62v34" fill="none" stroke="#F2C94C" strokeWidth="4" />
+          <path d="M292 96h16l-8 18z" fill="#F2C94C" />
+        </g>
+      )}
       {/* طرف الورقة يخرج من فتحتها أمام جسمها، ويبقى حتى يُسحب */}
       {tip && (
         <g className="om-tip">

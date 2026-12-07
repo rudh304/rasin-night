@@ -1,5 +1,6 @@
 // مسارات القصة: /story إلى أول غرفة بابها مقفل، والقفل على القصة فقط.
 import { Navigate, Route, Routes, useParams } from 'react-router'
+import Ending from './Ending'
 import Room, { unlocked } from './Room'
 import { story } from './state'
 
@@ -18,10 +19,17 @@ function RoomRoute() {
   return <Room key={n} ch={n} />
 }
 
+/** الختام بعد باب الفصل السابع فقط */
+function EndRoute() {
+  const doors = story.use().doors
+  return doors.includes(7) ? <Ending /> : <Navigate to={`/story/${current(doors)}`} replace />
+}
+
 export default function StoryRoutes() {
   return (
     <Routes>
       <Route index element={<Current />} />
+      <Route path="end" element={<EndRoute />} />
       <Route path=":ch" element={<RoomRoute />} />
     </Routes>
   )
