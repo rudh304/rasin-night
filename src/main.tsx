@@ -8,7 +8,7 @@ import { patch, story } from './story/state'
 import './styles.css'
 
 const LabRoutes = lazy(() => import('./lab/LabRoutes'))
-const Room1 = lazy(() => import('./story/Room1'))
+const StoryRoutes = lazy(() => import('./story/StoryRoutes'))
 const Intro = lazy(() => import('./story/Intro'))
 
 function ScrollToTarget() {
@@ -58,10 +58,10 @@ createRoot(document.getElementById('root')!).render(
           }
         />
         <Route
-          path="/story"
+          path="/story/*"
           element={
             <Suspense fallback={<p className="loading">يُفتح رَصين…</p>}>
-              <Room1 />
+              <StoryRoutes />
             </Suspense>
           }
         />

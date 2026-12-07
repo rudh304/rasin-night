@@ -11,6 +11,7 @@ import { sfx } from './sound'
 export function DoorQuiz({
   questions,
   sectionOf,
+  passText,
   showFirstWrong,
   onFirstWrong,
   onDone,
@@ -18,6 +19,8 @@ export function DoorQuiz({
 }: {
   questions: Question[]
   sectionOf: (q: Question) => string | null
+  /** سطر النجاح: الترقية والغرفة التالية */
+  passText: string
   /** «أول إجابة غلط» لم تظهر بعد لهذا الباب، والشخصيات ظاهرة */
   showFirstWrong: boolean
   onFirstWrong: () => void
@@ -67,7 +70,7 @@ export function DoorQuiz({
         </div>
         {leds}
         <h2 className="term-h">{passed ? 'الباب انفتح' : 'الباب باقي مقفل'}</h2>
-        <p className="term-p">{passed ? 'ترقّت بطاقتك، وتقدرين تدخلين المنطقة الثانية.' : `تحتاجين ${DOOR_PASS} إجابات. راجعي الأدلة وحاولي مرة ثانية.`}</p>
+        <p className="term-p">{passed ? passText : `تحتاجين ${DOOR_PASS} إجابات. راجعي الأدلة وحاولي مرة ثانية.`}</p>
         <button type="button" className="btn btn-torch btn-wide" autoFocus onClick={() => onDone(results)}>
           {passed ? 'افتحي الباب' : 'ارجعي للغرفة'}
         </button>

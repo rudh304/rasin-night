@@ -7,7 +7,7 @@ import bank from '../../content/questions.json'
 import { seeded } from '../../src/lab/logic'
 import type { Question } from '../../src/lab/types'
 import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, rankOf, recordDoor } from '../../src/story/logic'
-import { INTRO, LOST, LOST_RETURNED, LOST_TITLE, OM, RANKS, MIZLAJ } from '../../src/story/script'
+import { ENDING, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, RANKS, ROOM_NAMES, SCENES } from '../../src/story/script'
 
 const questions = bank as Question[]
 
@@ -17,12 +17,13 @@ const sources = readFileSync(resolve(root, 'CHARACTERS.md'), 'utf8') + '\n' + re
 function strings(x: unknown): string[] {
   if (typeof x === 'string') return [x]
   if (Array.isArray(x)) return x.flatMap(strings)
-  if (x && typeof x === 'object') return Object.values(x).flatMap(strings)
+  // who: اسم المتكلم في المشهد، ليس نصًا ظاهرًا
+  if (x && typeof x === 'object') return Object.entries(x).flatMap(([k, v]) => (k === 'who' ? [] : strings(v)))
   return []
 }
 
 test('كل نصوص الشخصيات ورسالة البداية حرفية من CHARACTERS.md وDESIGN.md', () => {
-  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS])
+  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, ROOM_NAMES])
   assert.ok(all.length > 40)
   for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)
 })

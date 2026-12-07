@@ -1,48 +1,68 @@
-// غرفة الفصل الأول: الردهة والاستقبال (أرضي، Z1).
-// كشاف، أدلة تغطي كل أقسام الفصل، بطاقة تُسحب للقارئ، وباب يُفتح بـ 4 من 5.
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
-import { Link } from 'react-router'
+// غرفة فصل من القصة: كشاف، أدلة تغطي كل أقسام الفصل، بطاقة تُسحب للقارئ، وباب يُفتح بـ 4 من 5.
+// الشخصيات حسب CHARACTERS.md: أم ورق في كل غرفة (شيلتها بلون الطابق)، ومِزلاج بجانب كل باب مقفل.
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import chapters from 'virtual:content'
 import bank from '../../content/questions.json'
 import { ChaptersContext } from '../components/Blocks'
 import { SectionView } from '../components/SectionView'
 import { sectionForPage } from '../lab/derive'
 import type { Question } from '../lab/types'
-import { OmWaraq, Mizlaj, SCARF, type OmMood } from './Characters'
+import { Mizlaj, OmWaraq, SCARF, type OmMood } from './Characters'
 import { DoorQuiz } from './DoorQuiz'
 import { Letter } from './Intro'
-import { emptyDoor, hintSection, pickDoor, rankOf, recordDoor, MIZLAJ_AFTER, type Result } from './logic'
+import { emptyDoor, hintSection, MIZLAJ_AFTER, pickDoor, rankOf, recordDoor, type Result } from './logic'
 import { Modal } from './Modal'
-import { LOST, LOST_RETURNED, LOST_TITLE, OM, RANKS, MIZLAJ } from './script'
+import { CardOut, IdCard, Printout, reduced, Shadow } from './pieces'
+import { FLOOR_LABEL, ROOMS, zoneColor } from './rooms'
+import { LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, RANKS, ROOM_NAMES, SCENES } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { addUnique, patch, story } from './state'
 import '../lab/lab.css'
 import './story.css'
 
-const CH = 1
-const chapter = chapters.find(c => c.n === CH)!
-const sections = chapter.parts.flatMap(p => p.sections)
-/** لوحة المطلوبين: ملصقات الهجمات الثلاثة عشر هي القسم 1.10 */
-const BOARD_ID = 's-1.10'
-const tents = sections.filter(s => s.id !== BOARD_ID)
-const board = sections.find(s => s.id === BOARD_ID)!
 const questions = bank as Question[]
 const sectionOf = (q: Question) => sectionForPage(chapters, q.ch, q.page)?.sectionId ?? null
+const allSections = chapters.flatMap(c => c.parts.flatMap(p => p.sections))
 
-/** أرقام عربية لعدّاد أوراق أم ورق («أوراق أم ورق ٢ من ٧») */
-const ar = (n: number) => n.toLocaleString('ar-SA')
+/** أرقام عربية لعدّادات القصة («أوراق أم ورق ٢ من ٧») */
+export const ar = (n: number) => n.toLocaleString('ar-SA')
 const NUDGE_MS = 5000
 
 type Beat =
   | { who: 'om'; text: string; mood?: OmMood; done?: () => void }
   | { who: 'card'; done?: () => void }
   | { who: 'mizlaj'; text: string; done?: () => void }
+  /** ورقة النسيان الناقصة */
+  | { who: 'note'; text: string; done?: () => void }
+  /** ظل النسيان يمر، يطفئ النور لحظة؛ ينتهي وحده */
+  | { who: 'shadow'; at: 'wall' | 'om'; done?: () => void }
 
-type Sheet = { kind: 'evidence'; id: string } | { kind: 'quiz'; qs: Question[] } | { kind: 'letter' } | { kind: 'drawer' } | { kind: 'papers' }
+type Sheet = { kind: 'evidence'; id: string } | { kind: 'quiz'; qs: Question[] } | { kind: 'letter' } | { kind: 'drawer' } | { kind: 'papers' } | { kind: 'lift' }
 
-const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+/** مشهد قصير لكل فصل (خط القصة في CHARACTERS.md)؛ الفصل 1 مشهده لقاء أم ورق ومِزلاج، والفصل 7 مشهده الختام */
+function sceneOf(ch: number): Beat[] {
+  switch (ch) {
+    case 2: return [{ who: 'shadow', at: 'wall' }, { who: 'note', text: NESYAN.note }]
+    case 3: return SCENES[3].map(l => ({ who: l.who, text: l.text }))
+    case 4: return [{ who: 'shadow', at: 'om' }, ...SCENES[4].map(l => ({ who: l.who, text: l.text, mood: 'doubt' as const }))]
+    case 5: return [{ who: 'mizlaj', text: MIZLAJ.chats[1] }]
+    case 6: return SCENES[6].map(l => ({ who: l.who, text: l.text }))
+    default: return []
+  }
+}
 
-export default function Room1() {
+/** الغرفة مفتوحة للقصة إذا فُتح باب الفصل الذي قبلها */
+export const unlocked = (doors: readonly number[], ch: number) => ch === 1 || doors.includes(ch - 1)
+
+export default function Room({ ch }: { ch: number }) {
+  const def = ROOMS[ch - 1]
+  const chapter = chapters.find(c => c.n === ch)!
+  const sections = useMemo(() => chapter.parts.flatMap(p => p.sections), [chapter])
+  const objectIds = def.objects.map(o => o.id)
+  const tents = sections.filter(x => !objectIds.includes(x.id))
+  const navigate = useNavigate()
+
   const s = story.use()
   const focus = s.focus
   const [beats, setBeats] = useState<Beat[]>([])
@@ -56,19 +76,23 @@ export default function Room1() {
   const [lit, setLit] = useState(false)
   const chat = useRef(0)
   const started = useRef(false)
+  const sceneStarted = useRef(false)
   const roomRef = useRef<HTMLDivElement>(null)
   const readerRef = useRef<HTMLDivElement>(null)
 
-  const rec = s.door[CH] ?? emptyDoor()
-  const doorOpen = s.doors.includes(CH)
+  const rec = s.door[ch] ?? emptyDoor()
+  const doorOpen = s.doors.includes(ch)
   const beat = beats[0]
   const mizlajAwake = s.mizlajMet || knocks >= 2
-  /** مِزلاج على القارئ حتى تُطق عليه طقتان (إلا إذا فُتح القارئ بـ«تركيز») */
-  const covering = !focus && !s.mizlajMet && !s.focusSkip
+  /** لقاء مِزلاج الأول على قارئ الباب الأول: يغطيه حتى تُطق عليه طقتان (إلا إذا فُتح بـ«تركيز») */
+  const covering = !focus && ch === 1 && !s.mizlajMet && !s.focusSkip
   const readerFree = focus || !covering
-  /** طرف الورقة يبقى حتى يُسحب */
-  const tip = !focus && s.omMet && (s.mizlajMet || s.focusSkip) && !s.papers.includes(CH) && !beat
-  const found = tents.concat(board).filter(x => s.evidence.includes(x.id)).length
+  const scene = useMemo(() => sceneOf(ch), [ch])
+  const sceneDone = !scene.length || s.scenes.includes(ch)
+  /** طرف ورقة الغرفة يبقى حتى يُسحب */
+  const tip = !focus && s.omMet && (ch !== 1 || s.mizlajMet || s.focusSkip) && sceneDone && !s.papers.includes(ch) && !beat
+  const found = sections.filter(x => s.evidence.includes(x.id)).length
+  const next = ch < 7 ? ROOM_NAMES[ch] : null
 
   useEffect(() => setSound(s.sound), [s.sound])
 
@@ -92,6 +116,21 @@ export default function Room1() {
       { who: 'om', text: OM.startTomorrow, done: () => patch(() => ({ omMet: true })) },
     ])
   }, [focus, s.omMet])
+
+  // مشهد الغرفة: مرة واحدة عند أول دخول
+  useEffect(() => {
+    if (focus || !s.omMet || sceneDone || beat || sceneStarted.current) return
+    sceneStarted.current = true
+    const bs = scene.map((b, i) => (i === scene.length - 1 ? { ...b, done: () => patch(st => ({ scenes: addUnique(st.scenes, ch) })) } : b))
+    setBeats(bs)
+  }, [focus, s.omMet, sceneDone, beat, scene, ch])
+
+  // ظل النسيان ينتهي وحده
+  useEffect(() => {
+    if (beat?.who !== 'shadow') return
+    const t = setTimeout(() => advance(), reduced() ? 500 : 1900)
+    return () => clearTimeout(t)
+  })
 
   // التنبيه البصري: اهتزاز وفقاعة 5 ثوانٍ، وطرف الورقة يبقى
   useEffect(() => {
@@ -118,10 +157,10 @@ export default function Room1() {
 
   // ───────── الحوار: كل سطر يُتخطى بلمسة ─────────
 
-  const advance = () => {
+  function advance() {
     if (!beat) return
     if (beat.who === 'card') sfx.click()
-    else sfx.tear()
+    else if (beat.who !== 'shadow') sfx.tear()
     beat.done?.()
     setBeats(b => b.slice(1))
   }
@@ -134,7 +173,7 @@ export default function Room1() {
   const pullPaper = () => {
     if (!tip) return
     setOmBubble(false)
-    say({ who: 'om', text: OM.rooms[CH - 1], done: () => patch(st => ({ papers: addUnique(st.papers, CH) })) })
+    say({ who: 'om', text: OM.rooms[ch - 1], done: () => patch(st => ({ papers: addUnique(st.papers, ch) })) })
   }
 
   const tapOm = () => {
@@ -167,7 +206,7 @@ export default function Room1() {
     }
     const id = needsHint ? hintSection(rec) : null
     if (id) {
-      const sec = sections.find(x => x.id === id)
+      const sec = allSections.find(x => x.id === id)
       setMizlajAlert(false)
       say({ who: 'mizlaj', text: MIZLAJ.hint(sec ? sec.title : id), done: () => openEvidence(id) })
       return
@@ -179,9 +218,10 @@ export default function Room1() {
   const toggleFocus = () => {
     const on = !focus
     if (on) {
-      // اللقاء لم يكتمل فلا يُحسب، ويعود حين يُطفأ التركيز
+      // الحوار الجاري لم يكتمل فلا يُحسب، ويعود حين يُطفأ التركيز
       setBeats([])
       started.current = false
+      sceneStarted.current = false
     }
     patch(st => ({ focus: on, ...(on && !st.card ? { card: true, focusSkip: true } : {}) }))
   }
@@ -202,21 +242,26 @@ export default function Room1() {
       return
     }
     sfx.click()
-    setSheet({ kind: 'quiz', qs: pickDoor(questions, CH) })
+    setSheet({ kind: 'quiz', qs: pickDoor(questions, ch) })
   }
 
   const doorDone = (results: Result[]) => {
-    const { rec: next, passed } = recordDoor(rec, results)
-    const firstFail = !passed && !next.failShown && !focus
+    const { rec: nextRec, passed } = recordDoor(rec, results)
+    const firstFail = !passed && !nextRec.failShown && !focus
     patch(st => ({
-      door: { ...st.door, [CH]: { ...next, failShown: next.failShown || firstFail } },
-      doors: passed ? addUnique(st.doors, CH) : st.doors,
+      door: { ...st.door, [ch]: { ...nextRec, failShown: nextRec.failShown || firstFail } },
+      doors: passed ? addUnique(st.doors, ch) : st.doors,
     }))
     setSheet(null)
     if (passed) {
       sfx.door()
       if (!focus) say({ who: 'om', text: OM.doorOpen, mood: 'proud' }, { who: 'mizlaj', text: MIZLAJ.doorOpen })
     } else if (firstFail) say({ who: 'om', text: OM.firstFail, mood: 'doubt' })
+  }
+
+  const goNext = () => {
+    sfx.click()
+    navigate(ch < 7 ? `/story/${ch + 1}` : '/story/end')
   }
 
   // ───────── البطاقة: سحب للقارئ، أو نقرة ─────────
@@ -274,21 +319,34 @@ export default function Room1() {
     : !readerFree
       ? MIZLAJ.knockHint
       : doorOpen
-        ? 'انفتح الباب'
+        ? ch < 7 ? `انفتح الباب: ادخلي ${next}` : 'انفتح الباب الأخير'
         : 'اسحبي البطاقة إلى قارئ الباب'
 
   const rank = RANKS[rankOf(s.doors)]
   const quizSheet = sheet?.kind === 'quiz' ? sheet : null
-  const evidenceSec = sheet?.kind === 'evidence' ? sections.find(x => x.id === sheet.id) : null
+  const evidenceSec = sheet?.kind === 'evidence' ? allSections.find(x => x.id === sheet.id) : null
+  const evidenceLabel = (id: string) => {
+    const o = def.objects.find(x => x.id === id)
+    if (o) return o.tag
+    const i = tents.findIndex(x => x.id === id)
+    return i >= 0 ? `دليل ${i + 1}` : 'دليل'
+  }
+  const shadowAt = beat?.who === 'shadow' ? beat.at : null
 
   return (
     <ChaptersContext.Provider value={chapters}>
-      <div className={`story ${lit ? 'lit' : ''}`} ref={roomRef} onPointerDown={torch} onPointerMove={torch}>
+      <div
+        className={`story ${lit ? 'lit' : ''} ${shadowAt ? 'dim' : ''}`}
+        ref={roomRef}
+        onPointerDown={torch}
+        onPointerMove={torch}
+        style={{ ['--zone' as string]: zoneColor(def) }}
+      >
         <header className="hud">
           <div className="hud-row">
             <Link className="hud-btn" to="/" aria-label="الخروج إلى الفهرس">→</Link>
             <div className="hud-title">
-              <h1>الردهة والاستقبال</h1>
+              <h1>{ROOM_NAMES[ch - 1]}</h1>
               <p className="hud-goal" aria-live="polite">{goal}</p>
             </div>
             <button type="button" className="hud-btn" aria-pressed={focus} onClick={toggleFocus}>
@@ -299,45 +357,66 @@ export default function Room1() {
             </button>
           </div>
           <div className="hud-counters">
-            <span>الأدلة {ar(found)} من {ar(sections.length)}</span>
-            <span>{OM.counter} {ar(s.papers.length)} من {ar(7)}</span>
+            <button type="button" className="lift-btn" onClick={() => setSheet({ kind: 'lift' })} aria-label={`المصعد: الطابق ${FLOOR_LABEL[def.floor]}، الفصل ${ch}`}>
+              المصعد · ف{ar(ch)}
+            </button>
+            <span className="counts">
+              <span>الأدلة {ar(found)} من {ar(sections.length)}</span>
+              <span>{OM.counter} {ar(s.papers.length)} من {ar(7)}</span>
+            </span>
           </div>
         </header>
 
         {/* ───────── الجدار ───────── */}
         <section className="wall" aria-label="الجدار والباب">
           <div className="sign" aria-hidden="true">رَصين</div>
-          <button type="button" className={`board ${s.evidence.includes(BOARD_ID) ? 'seen' : ''}`} onClick={() => openEvidence(BOARD_ID)} aria-label={`لوحة المطلوبين: ${board.num} ${board.title}`}>
-            <span className="board-title">المطلوبون</span>
-            <span className="posters" aria-hidden="true">
-              {Array.from({ length: 13 }, (_, i) => <span key={i} className="poster"><b>{i + 1}</b></span>)}
-            </span>
-          </button>
-          <button type="button" className="switch" aria-pressed={lit} aria-label="مفتاح إنارة الغرفة" onClick={() => { sfx.click(); setLit(l => !l) }} />
-          <div className={`doorway ${doorOpen ? 'open' : ''}`} aria-label={doorOpen ? 'الباب مفتوح' : 'الباب مقفل'} role="img">
-            <p>المنطقة الثانية</p>
-            <div className="leaf" />
-            <span className="lamp" />
+          <div className={`wall-objects ${ch === 2 ? 'tri' : ''} n${def.objects.length}`}>
+            {def.objects.map(o => {
+              const sec = allSections.find(x => x.id === o.id)!
+              const seen = s.evidence.includes(o.id)
+              return (
+                <button key={o.id} type="button" className={`obj ${seen ? 'seen' : ''}`} onClick={() => openEvidence(o.id)} aria-label={`${o.tag}: ${sec.num} ${sec.title}`}>
+                  <span className="obj-art">{o.art(seen)}</span>
+                  <span className="tag">{o.tag}</span>
+                </button>
+              )
+            })}
           </div>
+          <button type="button" className="switch" aria-pressed={lit} aria-label="مفتاح إنارة الغرفة" onClick={() => { sfx.click(); setLit(l => !l) }} />
+          {doorOpen ? (
+            <button type="button" className="doorway open" onClick={goNext} aria-label={next ? `الباب مفتوح: ادخلي ${next}` : 'الباب الأخير مفتوح'}>
+              <span className="door-next">{next ?? 'النسيان'}</span>
+              <span className="leaf" />
+              <span className="lamp" />
+            </button>
+          ) : (
+            <div className="doorway" aria-label="الباب مقفل" role="img">
+              <span className="door-next">{next ?? ''}</span>
+              <span className="leaf" />
+              <span className="lamp" />
+            </div>
+          )}
           <div className={`reader ${doorOpen ? 'good' : ''}`} ref={readerRef} aria-label="قارئ الباب" role="img">
             <b>{doorOpen ? 'مفتوح' : 'مقفل'}</b>
             <i>بطاقة</i>
           </div>
           {!focus && (
             <div className={`mizlaj-spot ${covering ? 'covering' : 'beside'}`}>
-              <button type="button" className="mizlaj-btn" onClick={knock} aria-label={mizlajAwake ? 'العم مِزلاج، اطرقي عليه' : 'العم مِزلاج نائم على القارئ، طقّي عليه'}>
+              <button type="button" className="mizlaj-btn" onClick={knock} aria-label={mizlajAwake ? 'العم مِزلاج، اطرقي عليه' : 'العم مِزلاج نائم، طقّي عليه'}>
                 <Mizlaj awake={mizlajAwake} knock={knockAnim} sway={mizlajAlert} />
               </button>
-              {covering && s.omMet && !beat && <span className="knock-hint">{MIZLAJ.knockHint}</span>}
+              {!mizlajAwake && s.omMet && !beat && <span className="knock-hint">{MIZLAJ.knockHint}</span>}
               <p className="plaque">{MIZLAJ.plaque}</p>
             </div>
           )}
+          {shadowAt === 'wall' && <Shadow className="pass-wall" />}
           {/* كلام مِزلاج */}
           {!focus && (beat?.who === 'mizlaj' || mizlajAlert || (covering && s.omMet && !beat)) && (
             <p className="speech" aria-live="polite">
               {beat?.who === 'mizlaj' ? beat.text : mizlajAlert ? MIZLAJ.nudge : mizlajLine ?? MIZLAJ.asleep}
             </p>
           )}
+          {!focus && !covering && !mizlajAwake && !beat && mizlajLine && <p className="speech" aria-live="polite">{mizlajLine}</p>}
         </section>
 
         {/* ───────── الأرض: أرقام الأدلة ───────── */}
@@ -349,13 +428,19 @@ export default function Room1() {
           ))}
         </section>
 
-        {/* ───────── مكتب الاستقبال ───────── */}
-        <section className="counter" aria-label="مكتب الاستقبال">
+        {/* ───────── المكتب ───────── */}
+        <section className="counter" aria-label="المكتب">
           {!focus && (
             <div className="om-spot">
               {omBubble && <p className="om-bubble" role="status">{OM.nudge}</p>}
+              {shadowAt === 'om' && <Shadow className="near-om" />}
               <button type="button" className="om-btn" onClick={tapOm} aria-label={tip ? 'أم ورق: عندها ورقة لك، اسحبيها' : 'أم ورق'}>
-                <OmWaraq scarf={SCARF.ground} shaking={omShake || beat?.who === 'om' || beat?.who === 'card'} tip={tip} mood={beat?.who === 'om' ? beat.mood : undefined} />
+                <OmWaraq
+                  scarf={SCARF[def.floor]}
+                  shaking={omShake || beat?.who === 'om' || beat?.who === 'card'}
+                  tip={tip}
+                  mood={beat?.who === 'om' ? beat.mood : shadowAt === 'om' ? 'doubt' : undefined}
+                />
               </button>
               <p className="plaque">{OM.plaque}</p>
             </div>
@@ -388,8 +473,9 @@ export default function Room1() {
             </button>
           </div>
 
-          {/* ورقة أم ورق تخرج من فتحتها */}
+          {/* الورق يخرج من فتحة أم ورق */}
           {beat?.who === 'om' && <Printout key={beat.text} text={beat.text} onDone={advance} />}
+          {beat?.who === 'note' && <Printout key={beat.text} text={beat.text} onDone={advance} className="note-paper" label="ورقة ناقصة تركها النسيان" />}
           {beat?.who === 'card' && <CardOut rank={rank} onDone={advance} />}
         </section>
 
@@ -406,9 +492,7 @@ export default function Room1() {
 
       {evidenceSec && (
         <Modal label={`دليل: ${evidenceSec.title}`} onClose={() => setSheet(null)} className="modal-paper">
-          <p className="evidence-tag">
-            {evidenceSec.id === BOARD_ID ? 'لوحة المطلوبين' : `دليل ${tents.findIndex(x => x.id === evidenceSec.id) + 1}`}
-          </p>
+          <p className="evidence-tag">{evidenceLabel(evidenceSec.id)}</p>
           <SectionView s={evidenceSec} />
           <button type="button" className="btn btn-torch btn-wide modal-close" onClick={() => setSheet(null)}>ارجعي للغرفة</button>
         </Modal>
@@ -419,8 +503,9 @@ export default function Room1() {
           <DoorQuiz
             questions={quizSheet.qs}
             sectionOf={sectionOf}
+            passText={`${rankOf(addUnique(s.doors, ch)) > rankOf(s.doors) ? 'ترقّت بطاقتك' : 'بطاقتك مقبولة'}${next ? `، وتقدرين تدخلين ${next}.` : '.'}`}
             showFirstWrong={!focus && !rec.wrongShown}
-            onFirstWrong={() => patch(st => ({ door: { ...st.door, [CH]: { ...(st.door[CH] ?? emptyDoor()), wrongShown: true } } }))}
+            onFirstWrong={() => patch(st => ({ door: { ...st.door, [ch]: { ...(st.door[ch] ?? emptyDoor()), wrongShown: true } } }))}
             onDone={doorDone}
             onWithdraw={() => setSheet(null)}
           />
@@ -436,26 +521,7 @@ export default function Room1() {
 
       {sheet?.kind === 'drawer' && (
         <Modal label={LOST_TITLE} onClose={() => setSheet(null)} className="modal-drawer">
-          <h2 className="drawer-h">{LOST_TITLE}</h2>
-          <ol className="lost">
-            {LOST.map((l, i) => {
-              const open = i < s.doors.length
-              const returned = i === LOST.length - 1 && s.doors.includes(7)
-              return (
-                <li key={i} className={open ? 'open' : 'locked'}>
-                  {open ? (
-                    <>
-                      <span>{l.item}</span>
-                      {l.note && <em>{l.note}</em>}
-                      {returned && <span className="stamp">{LOST_RETURNED}</span>}
-                    </>
-                  ) : (
-                    <span className="lost-locked">مقفل · يُفتح مع الباب {i + 1}</span>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
+          <LostDrawer doors={s.doors} />
           <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>أغلقي الدرج</button>
         </Modal>
       )}
@@ -464,10 +530,44 @@ export default function Room1() {
         <Modal label={OM.counter} onClose={() => setSheet(null)} className="modal-drawer">
           <h2 className="drawer-h">{OM.counter} {ar(s.papers.length)} من {ar(7)}</h2>
           {s.papers.length ? (
-            <ul className="papers">{[...s.papers].sort().map(n => <li key={n} className="paper-slip">{OM.rooms[n - 1]}</li>)}</ul>
+            <ul className="papers">{[...s.papers].sort((a, b) => a - b).map(n => <li key={n} className="paper-slip">{OM.rooms[n - 1]}</li>)}</ul>
           ) : (
             <p className="empty-note">لا أوراق بعد.</p>
           )}
+          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>أغلقي</button>
+        </Modal>
+      )}
+
+      {sheet?.kind === 'lift' && (
+        <Modal label="المصعد" onClose={() => setSheet(null)} className="modal-drawer">
+          <h2 className="drawer-h">المصعد</h2>
+          <ol className="lift">
+            {ROOMS.map(r => {
+              const open = unlocked(s.doors, r.ch)
+              const here = r.ch === ch
+              return (
+                <li key={r.ch}>
+                  {open && !here ? (
+                    <Link to={`/story/${r.ch}`} onClick={() => setSheet(null)} className="lift-row">
+                      <span className="lift-n" style={{ background: zoneColor(r) }}>{ar(r.ch)}</span>
+                      <span>{ROOM_NAMES[r.ch - 1]}<small>الطابق {FLOOR_LABEL[r.floor]}{s.doors.includes(r.ch) ? ' · بابها مفتوح' : ''}</small></span>
+                    </Link>
+                  ) : (
+                    <span className={`lift-row ${here ? 'here' : 'locked'}`} aria-current={here ? 'location' : undefined}>
+                      <span className="lift-n" style={{ background: open ? zoneColor(r) : '#3a4549' }}>{ar(r.ch)}</span>
+                      <span>{ROOM_NAMES[r.ch - 1]}<small>{here ? 'أنتِ هنا' : `مقفلة · افتحي باب الفصل ${ar(r.ch - 1)}`}</small></span>
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+            <li>
+              <Link to="/lab" className="lift-row">
+                <span className="lift-n" style={{ background: '#F08A72' }}>؟</span>
+                <span>غرفة التحقيق<small>الطابق الأول · مفتوحة دائمًا</small></span>
+              </Link>
+            </li>
+          </ol>
           <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>أغلقي</button>
         </Modal>
       )}
@@ -475,65 +575,29 @@ export default function Room1() {
   )
 }
 
-// ───────── الورقة المطبوعة: تُقطع بالسحب أو النقر ─────────
-
-function Printout({ text, onDone }: { text: string; onDone: () => void }) {
-  const [printed, setPrinted] = useState(reduced)
-  const [rip, setRip] = useState(false)
-  const start = useRef<[number, number] | null>(null)
-  const finish = () => {
-    if (!printed) return setPrinted(true)
-    if (rip) return
-    setRip(true)
-    setTimeout(onDone, reduced() ? 0 : 320)
-  }
+export function LostDrawer({ doors }: { doors: readonly number[] }) {
   return (
-    <button
-      type="button"
-      className={`printout ${printed ? 'printed' : ''} ${rip ? 'rip' : ''}`}
-      onAnimationEnd={() => setPrinted(true)}
-      onPointerDown={e => { start.current = [e.clientX, e.clientY] }}
-      onPointerUp={e => {
-        const st = start.current
-        start.current = null
-        if (st && Math.hypot(e.clientX - st[0], e.clientY - st[1]) > 50) { setPrinted(true); setRip(true); setTimeout(onDone, reduced() ? 0 : 320) }
-      }}
-      onClick={finish}
-      aria-label={`ورقة من أم ورق: ${text}. انقري لقطعها`}
-    >
-      <span className="printout-text">{text}</span>
-    </button>
+    <>
+      <h2 className="drawer-h">{LOST_TITLE}</h2>
+      <ol className="lost">
+        {LOST.map((l, i) => {
+          const open = i < doors.length
+          const returned = i === LOST.length - 1 && doors.includes(7)
+          return (
+            <li key={i} className={open ? 'open' : 'locked'}>
+              {open ? (
+                <>
+                  <span>{l.item}</span>
+                  {l.note && <em>{l.note}</em>}
+                  {returned && <span className="stamp">{LOST_RETURNED}</span>}
+                </>
+              ) : (
+                <span className="lost-locked">مقفل · يُفتح مع الباب {ar(i + 1)}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </>
   )
 }
-
-function CardOut({ rank, onDone }: { rank: string; onDone: () => void }) {
-  const [pulled, setPulled] = useState(false)
-  const pull = () => {
-    if (pulled) return
-    setPulled(true)
-    setTimeout(onDone, reduced() ? 0 : 380)
-  }
-  return (
-    <button type="button" className={`card-out ${pulled ? 'pulled' : ''}`} onClick={pull} onPointerUp={e => e.pointerType !== 'mouse' && pull()} aria-label="بطاقتك تخرج من أم ورق، اسحبيها">
-      <IdCard rank={rank} />
-      <span className="card-credit">{OM.cardCredit}</span>
-    </button>
-  )
-}
-
-function IdCard({ rank }: { rank: string }) {
-  const color = rank === RANKS[0] ? '#3b8660' : rank === RANKS[1] ? '#3a6ca3' : '#8a6d1a'
-  return (
-    <svg viewBox="0 0 110 140" aria-hidden="true">
-      <path d="M55 0v24" stroke="#1e5b74" strokeWidth="12" />
-      <rect x="46" y="18" width="18" height="14" rx="3" fill="#b9c2bf" />
-      <rect x="10" y="28" width="90" height="110" rx="9" fill="#eef0ec" />
-      <path d="M10 37a9 9 0 0 1 9-9h72a9 9 0 0 1 9 9v17H10z" fill={color} />
-      <text x="55" y="47" textAnchor="middle" fontSize="15" fontWeight="600" fill="#fff" fontFamily="Alexandria">{rank}</text>
-      <circle cx="55" cy="79" r="13" fill="#9aa6a3" />
-      <path d="M31 116c2-28 46-28 48 0z" fill="#9aa6a3" />
-      <rect x="24" y="122" width="62" height="7" rx="2" fill="#55616a" />
-    </svg>
-  )
-}
-

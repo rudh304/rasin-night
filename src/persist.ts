@@ -1,7 +1,8 @@
 // حالة محفوظة في localStorage داخل try/catch؛ إن تعذّر التخزين تبقى في الذاكرة لهذه الجلسة.
 import { useSyncExternalStore } from 'react'
 
-export function persisted<T>(key: string, fallback: T, valid: (x: unknown) => x is T) {
+/** repair: يكمّل حالة محفوظة من نسخة أقدم (حقول جديدة) بدل مسحها */
+export function persisted<T>(key: string, fallback: T, valid: (x: unknown) => x is T, repair: (x: T) => T = x => x) {
   let value: T | null = null
   const listeners = new Set<() => void>()
   const get = (): T => {
@@ -9,7 +10,7 @@ export function persisted<T>(key: string, fallback: T, valid: (x: unknown) => x 
     try {
       const raw = globalThis.localStorage?.getItem(key)
       const parsed: unknown = raw ? JSON.parse(raw) : null
-      value = valid(parsed) ? parsed : fallback
+      value = valid(parsed) ? repair(parsed) : fallback
     } catch {
       value = fallback
     }

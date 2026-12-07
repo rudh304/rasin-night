@@ -19,6 +19,13 @@ export interface Story {
   /** الأبواب المفتوحة: رقم الفصل */
   doors: number[]
   door: Record<string, DoorRecord>
+  /** مشاهد الغرف التي عُرضت: رقم الفصل */
+  scenes: number[]
+  /** الختام */
+  caught: boolean
+  /** اسم الخريجة: في الجهاز فقط ولا يُرسل */
+  gradName: string
+  finished: boolean
 }
 
 export const DEFAULT_STORY: Story = {
@@ -33,10 +40,18 @@ export const DEFAULT_STORY: Story = {
   evidence: [],
   doors: [],
   door: {},
+  scenes: [],
+  caught: false,
+  gradName: '',
+  finished: false,
 }
 
-export const story = persisted<Story>('rasin-night:story:v1', DEFAULT_STORY, (x): x is Story =>
-  isRecord(x) && Object.keys(DEFAULT_STORY).every(k => k in x),
+export const story = persisted<Story>(
+  'rasin-night:story:v1',
+  DEFAULT_STORY,
+  (x): x is Story => isRecord(x) && Array.isArray(x.doors) && Array.isArray(x.papers),
+  // حالة من نسخة أقدم: الحقول الجديدة بقيمها الافتراضية، والتقدم محفوظ
+  x => ({ ...DEFAULT_STORY, ...x }),
 )
 
 export const patch = (f: (s: Story) => Partial<Story>) => story.set(s => ({ ...s, ...f(s) }))
