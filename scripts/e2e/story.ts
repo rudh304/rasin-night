@@ -23,8 +23,9 @@ async function drain(max=20){
   const said=[];
   for(let k=0;k<max && D().querySelector('.beat-layer');k++){
     const p=D().querySelector('.printout'), c=D().querySelector('.card-out'), sp=D().querySelector('.speech');
-    if(p){said.push(p.textContent.trim()); p.click(); await sleep(100); D().querySelector('.printout')?.click(); await sleep(450)}
-    else if(c){said.push('CARD'); c.click(); await sleep(550)}
+    // الطباعة الحية: النص كاملًا لقارئ الشاشة في .sr-only
+    if(p){said.push((p.querySelector('.sr-only')||p).textContent.trim()); p.click(); await sleep(100); D().querySelector('.printout')?.click(); await sleep(450)}
+    else if(c){said.push('CARD'+(c.querySelector('.card-credit')?':credit':'')); c.click(); await sleep(550)}
     else {if(sp) said.push(sp.textContent.trim()); else if(D().querySelector('.nesyan')) said.push('SHADOW'); D().querySelector('.catcher').click(); await sleep(400)}
   }
   return said;
@@ -77,8 +78,18 @@ async function room(ch, opts={}){
 }
 (async()=>{try{
  await go('/'); W().localStorage.clear(); await go('/');
- await click('.intro-phone',400); await click(byText('.ip-actions .btn','تخطٍّ'),200); await click(byText('.ip-actions .btn','افتحي الظرف')); await click('.envelope',300);
- await click(byText('.intro-letter .btn',T.INTRO.story),1600);
+ // شاشة البدء ← القصة؛ هذه الجولة على النسخة الخفيفة (الثنائية)
+ log('startButtons', [...D().querySelectorAll('.start-actions button')].map(b=>b.textContent).join(' | '));
+ await click(byText('.start-actions .btn',T.INTRO.enter),1800);
+ if(D().querySelector('.w-text')) await click(byText('.w-btn','نسخة خفيفة'),1200);
+ // الجوال: الرسائل ثم «تذكير» بدل الظرف
+ await click(byText('.ip-actions .btn',T.INTRO.skip),300);
+ log('introMsgs', D().querySelectorAll('.ip-msg').length);
+ await sleep(1200); log('reminderNotice', txt('.notice strong'));
+ await click('.notice',300); log('reminderVerbatim', txt('.reminder .sign')===T.INTRO.letter.sign && txt('.reminder .poet')===T.INTRO.letter.poet);
+ await click(byText('.reminder .btn','رجوع'),200);
+ await click(byText('.ip-actions .btn','ضعي الجوال'),600);
+ log('pocketPhone', !!D().querySelector('.pocket-phone'));
  for(let ch=1; ch<=7; ch++){
    await room(ch, {failTwice: ch===3, focus: ch===6});
    if(ch<7 && W().location.pathname!=='/story/'+(ch+1)) throw new Error('لم ينتقل إلى '+(ch+1)+': '+W().location.pathname);
@@ -90,12 +101,12 @@ async function room(ch, opts={}){
  log('afterLastDoor', W().location.pathname);
  // الختام
  const E={};
- E.before=txt('.ending-paper')===T.ENDING.omBefore; E.cap=!!D().querySelector('.om-cap');
+ E.before=txt('.ending-paper .sr-only')===T.ENDING.omBefore; E.cap=!!D().querySelector('.om-cap');
  D().querySelector('.ending-paper').click(); await sleep(100); D().querySelector('.ending-paper')?.click(); await sleep(500);
  E.catchVisible=!!D().querySelector('.catch-shadow') && !!D().querySelector('.catch-mizlaj');
  await click('.catch-shadow',400); E.caught=txt('.caught-banner')===T.ENDING.caught;
  await click(byText('.catch .btn','التالي'),300);
- E.after=txt('.ending-paper')===T.ENDING.omAfter;
+ E.after=txt('.ending-paper .sr-only')===T.ENDING.omAfter;
  D().querySelector('.ending-paper').click(); await sleep(100); D().querySelector('.ending-paper')?.click(); await sleep(500);
  const inp=D().querySelector('.grad-input'); const setv=Object.getOwnPropertyDescriptor(W().HTMLInputElement.prototype,'value').set; setv.call(inp,'محققة الاختبار'); inp.dispatchEvent(new (W().Event)('input',{bubbles:true})); await sleep(200);
  E.gradName=txt('.grad-name'); E.gold=!!D().querySelector('.grad-paper.gold'); E.gradTitle=txt('.grad-title');

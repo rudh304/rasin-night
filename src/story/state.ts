@@ -3,7 +3,14 @@ import { isRecord, persisted } from '../persist'
 import type { DoorRecord } from './logic'
 
 export interface Story {
+  /** شاشة البدء ظهرت */
   introSeen: boolean
+  /** وصلت الردهة (انتهى مسار البوابة والفحص، أو تخطّته) */
+  arrived: boolean
+  /** التقطت الجوال: زره في الجيب متاح */
+  phone: boolean
+  /** آخر موضع في ثلاثي الأبعاد [x, z, الالتفات] */
+  pos: [number, number, number] | null
   focus: boolean
   sound: boolean
   /** البطاقة في يدها */
@@ -26,10 +33,17 @@ export interface Story {
   /** اسم الخريجة: في الجهاز فقط ولا يُرسل */
   gradName: string
   finished: boolean
+  /** اختارت «نسخة خفيفة» (الثنائية) */
+  light: boolean
+  /** ثلاثي الأبعاد لا يعمل جيدًا هنا (اكتُشف تلقائيًا) */
+  weak3d: boolean
 }
 
 export const DEFAULT_STORY: Story = {
   introSeen: false,
+  arrived: false,
+  phone: false,
+  pos: null,
   focus: false,
   sound: true,
   card: false,
@@ -44,6 +58,8 @@ export const DEFAULT_STORY: Story = {
   caught: false,
   gradName: '',
   finished: false,
+  light: false,
+  weak3d: false,
 }
 
 export const story = persisted<Story>(

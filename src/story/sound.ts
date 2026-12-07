@@ -73,6 +73,8 @@ export const sfx = {
   click: () => tone(520, 0.03, 'sine', 0.025),
   printer: () => [0, 0.12, 0.24, 0.36, 0.48].forEach(t => tone(90 + Math.random() * 30, 0.09, 'square', 0.03, t)),
   tear: () => noise(0.2, 0.05),
+  /** الورق يصعد سطرًا: صوت هادئ */
+  feed: () => tone(220, 0.05, 'triangle', 0.02),
   knock: () => { tone(110, 0.09, 'triangle', 0.35); tone(100, 0.09, 'triangle', 0.35, 0.18) },
   creak: () => tone(140, 0.7, 'sawtooth', 0.025, 0, 90),
   good: () => { tone(660); tone(990, 0.14, 'square', 0.05, 0.09) },

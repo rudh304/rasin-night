@@ -1,0 +1,66 @@
+/* رَصين ثلاثي الأبعاد — للجوال أولًا، عموديًا وأفقيًا */
+.world3d { position: fixed; inset: 0; overflow: hidden; background: #0b1114; touch-action: none; user-select: none; -webkit-user-select: none; }
+.world-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.world-canvas:active { cursor: grabbing; }
+.world-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--dim); }
+
+.w-top {
+  position: absolute; z-index: 50; top: 0; inset-inline: 0; display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px; background: linear-gradient(rgb(11 17 20 / 0.9), rgb(11 17 20 / 0));
+}
+.w-btn {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px;
+  background: rgb(22 29 32 / 0.85); color: var(--ink); font-size: 16px; text-decoration: none; box-shadow: inset 0 0 0 1px var(--edge);
+}
+.w-text { font-size: 13px; white-space: nowrap; }
+.w-goal {
+  margin: 0; padding: 6px 12px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.5;
+  color: var(--torch); background: rgb(11 17 20 / 0.6); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.w-counts {
+  position: absolute; z-index: 40; top: calc(62px + env(safe-area-inset-top, 0px)); inset-inline: 0; margin: 0; display: flex; justify-content: center; gap: 14px;
+  font-size: 12px; color: var(--dim); pointer-events: none;
+}
+.w-title {
+  position: absolute; z-index: 45; inset: 38% 0 auto; margin: 0; text-align: center; font: 700 30px/1.4 var(--read); color: #e2e7e5;
+  text-shadow: 0 4px 24px #000; animation: title-fade 2.8s ease-in-out forwards; pointer-events: none;
+}
+@keyframes title-fade { 0% { opacity: 0 } 20%, 70% { opacity: 1 } 100% { opacity: 0 } }
+
+.w-speech { position: absolute; top: calc(92px + env(safe-area-inset-top, 0px)); inset-inline: 12px; z-index: 46; }
+.w-om-bubble { position: absolute; inset-inline: auto 16px; top: calc(100px + env(safe-area-inset-top, 0px)); bottom: auto; z-index: 46; white-space: normal; max-width: 72%; }
+.w-om-bubble::after { display: none; }
+
+/* عصا التحريك: شفافة أسفل اليسار */
+.joystick {
+  position: absolute; z-index: 40; left: 18px; bottom: calc(22px + var(--safe-b)); width: 128px; height: 128px; border-radius: 50%;
+  background: rgb(226 231 229 / 0.07); box-shadow: inset 0 0 0 2px rgb(226 231 229 / 0.25); touch-action: none; display: grid; place-items: center;
+}
+.joy-knob { width: 54px; height: 54px; border-radius: 50%; background: rgb(226 231 229 / 0.28); box-shadow: 0 0 0 2px rgb(226 231 229 / 0.45); pointer-events: none; }
+
+.w-actions {
+  position: absolute; z-index: 40; right: 14px; bottom: calc(22px + var(--safe-b)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+.w-pill {
+  min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; font-size: 14.5px; font-weight: 600;
+  background: var(--torch); color: var(--paper-ink); box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+}
+.w-card { width: 62px; touch-action: none; }
+.w-phone { width: 44px; min-height: 56px; }
+
+/* ورق أم ورق يُطبع في أسفل الشاشة */
+.w-print { position: absolute; z-index: 47; inset-inline: 12px; bottom: calc(24px + var(--safe-b)); display: grid; justify-items: center; }
+.w-print .printout { position: relative; bottom: auto; inset: auto; width: min(560px, 100%); }
+.w-print .card-out { position: relative; bottom: auto; left: auto; margin: 0; }
+
+.w-menu { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; background: rgb(8 12 14 / 0.7); }
+.w-menu-card { display: grid; gap: 10px; padding: 18px 16px calc(18px + var(--safe-b)); border-radius: 18px 18px 0 0; background: var(--surface); max-width: 520px; width: 100%; margin: 0 auto; }
+.w-svg { position: absolute; width: 1px; height: 1px; overflow: hidden; left: -9999px; }
+
+/* أفقي على الجوال: العصا والأزرار أصغر قليلًا */
+@media (max-height: 480px) {
+  .joystick { width: 108px; height: 108px; bottom: 12px; }
+  .w-actions { bottom: 12px; flex-direction: row; align-items: flex-end; }
+  .w-counts { display: none; }
+  .w-print .printout { max-height: 70vh; overflow: auto; }
+}

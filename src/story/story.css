@@ -395,3 +395,59 @@
   .catch-shadow .nesyan { animation: none; }
   .exit-door { transition: none; }
 }
+
+/* ───────── الطباعة الحية: ورق طابعات متصل قديم (التعديل 1) ───────── */
+.printout.live {
+  --line: 44px;
+  text-align: right; padding: 12px 36px 26px; font: 22px/var(--line) var(--char); color: #1b2226;
+  background:
+    radial-gradient(circle, #0f1416 4.5px, transparent 5.5px) left 6px top 10px / 14px 22px repeat-y,
+    radial-gradient(circle, #0f1416 4.5px, transparent 5.5px) right 6px top 10px / 14px 22px repeat-y,
+    linear-gradient(90deg, transparent 26px, #c9d8c3 26px 27px, transparent 27px calc(100% - 27px), #c9d8c3 calc(100% - 27px) calc(100% - 26px), transparent calc(100% - 26px)),
+    repeating-linear-gradient(#dcebd6 0 var(--line), #fbfdf8 var(--line) calc(var(--line) * 2)) 0 12px;
+  animation: none;
+}
+.printout.live .printout-text { position: relative; display: block; min-height: var(--line); }
+.printout.live .w { display: inline; }
+.printout.live .w.wisdom { font-size: 26px; font-weight: 700; }
+.printout.live .w.wisdom.lit {
+  background: linear-gradient(#F2C94C, #F2C94C) no-repeat 100% 62% / 100% 58%;
+  animation: highlight 0.5s ease-out;
+}
+@keyframes highlight { from { background-size: 0 58% } }
+/* رأس الطباعة يتحرك من اليمين لليسار خلف الكلمات */
+.printout.live .head {
+  position: absolute; top: 0; left: 0; width: 12px; height: var(--line); border-radius: 3px;
+  background: linear-gradient(#4b575b, #2e383c); box-shadow: 0 0 0 2px #1b2226; transition: transform 0.09s linear;
+}
+.printout.plain { animation: none; }
+
+/* ───────── الجوال والتذكير ───────── */
+.phone-ui { display: grid; place-items: center; width: 100%; height: 100%; }
+.phone-frame {
+  position: relative; width: min(390px, 100%); height: min(680px, 100%); display: grid; grid-template-rows: auto 1fr auto;
+  border-radius: 30px; overflow: hidden; background: #0e1518; box-shadow: 0 0 0 8px #0b0f11, 0 0 0 10px #8e9ca1, 0 30px 60px #000;
+}
+.notice {
+  position: absolute; z-index: 3; top: 10px; inset-inline: 10px; display: flex; gap: 10px; align-items: center; min-height: 64px;
+  padding: 10px 12px; border: 0; border-radius: 16px; text-align: start; background: rgb(226 231 229 / 0.97); color: var(--paper-ink);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); animation: notice-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes notice-in { from { transform: translateY(-120%) } }
+.notice-app { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #F07467; font-size: 22px; flex: none; }
+.notice-body { display: grid; min-width: 0; line-height: 1.5; }
+.notice-body span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; color: var(--paper-dim); }
+.reminder { grid-row: 1 / 3; overflow-y: auto; padding: 18px 16px; display: grid; gap: 14px; align-content: start; }
+.reminder-h { margin: 0; font-weight: 600; color: var(--torch); }
+.modal-phone { background: transparent; padding: 12px; max-height: 96dvh; }
+.modal-phone .phone-frame { height: min(640px, 90dvh); }
+
+/* ───────── شاشة البدء ───────── */
+.start {
+  position: fixed; inset: 0; z-index: 100; display: grid; grid-template-rows: 1fr auto; background: #05080a; color: var(--ink);
+}
+.start-art { width: 100%; height: 100%; object-fit: cover; }
+.start-actions { display: grid; gap: 10px; padding: 16px 16px calc(20px + var(--safe-b)); max-width: 480px; width: 100%; margin: 0 auto; }
+.link-skip { min-height: 44px; border: 0; background: none; color: var(--dim); font-size: 14px; text-decoration: underline; }
+.pocket-phone { width: 44px; min-height: 64px; border: 0; padding: 0; background: none; filter: drop-shadow(0 6px 4px #0009); }
+.pocket-phone svg { display: block; width: 100%; }

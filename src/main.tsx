@@ -9,7 +9,7 @@ import './styles.css'
 
 const LabRoutes = lazy(() => import('./lab/LabRoutes'))
 const StoryRoutes = lazy(() => import('./story/StoryRoutes'))
-const Intro = lazy(() => import('./story/Intro'))
+const StartScreen = lazy(() => import('./story/Phone').then(m => ({ default: m.StartScreen })))
 
 function ScrollToTarget() {
   const { pathname, hash } = useLocation()
@@ -21,17 +21,21 @@ function ScrollToTarget() {
   return null
 }
 
-/** الفهرس، ورسالة البداية فوقه في أول زيارة فقط */
+/** الفهرس، وشاشة البدء فوقه في أول زيارة فقط */
 function Home() {
   const seen = story.use().introSeen
   const navigate = useNavigate()
-  const done = () => patch(() => ({ introSeen: true }))
   return (
     <>
       <IndexView chapters={chapters} />
       {!seen && (
         <Suspense fallback={<div className="intro" />}>
-          <Intro onStory={() => { done(); navigate('/story') }} onStudy={done} />
+          <StartScreen
+            onEnter={() => { patch(() => ({ introSeen: true })); navigate('/story') }}
+            onStudy={() => patch(() => ({ introSeen: true }))}
+            // «تخطي» يوصل إلى الردهة، والجوال في الجيب
+            onSkip={() => { patch(() => ({ introSeen: true, arrived: true, phone: true })); navigate('/story') }}
+          />
         </Suspense>
       )}
     </>

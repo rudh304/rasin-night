@@ -87,3 +87,15 @@ test('ورقة الخريجة ذهبية لمن جمعت أوراق أم ورق 
   assert.equal(isGold([1, 2, 3, 4, 5, 6]), false)
   assert.equal(isGold([1, 1, 2, 3, 4, 5, 6]), false, 'التكرار لا يُحسب')
 })
+
+test('الطباعة الحية: كلمة كاملة في كل خطوة، والحكمة هي الجملة الأخيرة', async () => {
+  const { splitWisdom } = await import('../../src/story/pieces')
+  const t = 'أهلًا بكِ في رَصين. كلّفتني رغد المرشدي باستقبالكم وتسليم البطاقات.'
+  const { words, wisdomAt } = splitWisdom(t)
+  assert.equal(words.length, 10)
+  assert.equal(words.slice(wisdomAt).join(' '), 'كلّفتني رغد المرشدي باستقبالكم وتسليم البطاقات.')
+  // جملة واحدة: لا حكمة منفصلة
+  assert.equal(splitWisdom(OM.first[1]).wisdomAt, splitWisdom(OM.first[1]).words.length)
+  // كل أوراق الغرف: النص كاملًا بلا نقص
+  for (const r of OM.rooms) assert.equal(splitWisdom(r).words.join(' '), r.split(/\s+/).join(' '))
+})
