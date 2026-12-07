@@ -5,7 +5,7 @@ import { OM, RANKS } from './script'
 export const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** ورقة مطبوعة: نقرة تُكمل الطباعة، والثانية أو السحب تقطعها */
-export function Printout({ text, onDone, className = '', label = 'ورقة من أم ورق' }: { text: string; onDone: () => void; className?: string; label?: string }) {
+export function Printout({ text, onDone, className = '', label = 'ورقة من أم ورق', autoFocus = false }: { text: string; onDone: () => void; className?: string; label?: string; autoFocus?: boolean }) {
   const [printed, setPrinted] = useState(reduced)
   const [rip, setRip] = useState(false)
   const start = useRef<[number, number] | null>(null)
@@ -22,6 +22,7 @@ export function Printout({ text, onDone, className = '', label = 'ورقة من 
     <button
       type="button"
       className={`printout ${className} ${printed ? 'printed' : ''} ${rip ? 'rip' : ''}`}
+      autoFocus={autoFocus}
       onAnimationEnd={() => setPrinted(true)}
       onPointerDown={e => { start.current = [e.clientX, e.clientY] }}
       onPointerUp={e => {

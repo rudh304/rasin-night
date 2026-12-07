@@ -49,11 +49,16 @@ async function room(ch, opts={}){
   const r={}; out.rooms[ch]=r;
   r.path=W().location.pathname;
   r.title=txt('.hud-title h1');
+  if(D().querySelector('.beat-layer')) r.catcherFocused=D().activeElement?.classList.contains('catcher');
   r.entry=await drain();
   if(ch===1 && D().querySelector('.mizlaj-spot.covering')){ await click('.mizlaj-btn',300); await click('.mizlaj-btn',300); r.mizlaj=await drain() }
   await sleep(300);
   r.tip=!!D().querySelector('.om-tip');
   if(r.tip){ await click('.om-btn',300); r.paper=(await drain())[0]===T.OM.rooms[ch-1] }
+  if(opts.focus){
+    await click(byText('.hud-btn','تركيز'),400);
+    r.focusHides=!D().querySelector('.om-btn') && !D().querySelector('.mizlaj-btn');
+  }
   // كل الأدلة: الأغراض والأرقام
   const ev=[];
   for(const b of [...D().querySelectorAll('.wall-objects .obj, .floor .tent')]){ b.click(); await sleep(250); ev.push(txt('.modal-paper h2')?.split(' ')[0]); await click('.modal-close',200) }
@@ -67,13 +72,21 @@ async function room(ch, opts={}){
   await click('.id-card',400); r.doorChapters=await answerDoor(true,ch); r.passText=txt('.term-p');
   await click(byText('.term .btn','افتحي'),600); r.doorLines=await drain();
   r.rank=D().querySelector('.id-card text')?.textContent;
+  if(opts.focus){ r.focusNoLines=r.doorLines.length===0; await click(byText('.hud-btn','تركيز'),300); r.focusOff=!!D().querySelector('.om-btn') }
   await click('.doorway.open',1500);
 }
 (async()=>{try{
  await go('/'); W().localStorage.clear(); await go('/');
  await click('.intro-phone',400); await click(byText('.ip-actions .btn','تخطٍّ'),200); await click(byText('.ip-actions .btn','افتحي الظرف')); await click('.envelope',300);
  await click(byText('.intro-letter .btn',T.INTRO.story),1600);
- for(let ch=1; ch<=7; ch++){ await room(ch, {failTwice: ch===3}); if(ch<7 && W().location.pathname!=='/story/'+(ch+1)) throw new Error('لم ينتقل إلى '+(ch+1)+': '+W().location.pathname) }
+ for(let ch=1; ch<=7; ch++){
+   await room(ch, {failTwice: ch===3, focus: ch===6});
+   if(ch<7 && W().location.pathname!=='/story/'+(ch+1)) throw new Error('لم ينتقل إلى '+(ch+1)+': '+W().location.pathname);
+   if(ch===4){ // إغلاق الموقع والعودة له
+     const before=ls(); await go('/'); await go('/story');
+     log('resume', {path: W().location.pathname, papers: ls().papers.length===before.papers.length, evidence: ls().evidence.length===before.evidence.length, introHidden: true});
+   }
+ }
  log('afterLastDoor', W().location.pathname);
  // الختام
  const E={};

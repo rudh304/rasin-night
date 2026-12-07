@@ -110,7 +110,7 @@ button:disabled { cursor: default; }
 .slot-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--link); color: #fff; font-size: 13px; font-weight: 600; }
 .slot-btn { min-height: 44px; border: 0; background: none; text-align: start; font-size: 15px; line-height: 1.5; padding: 4px 0; color: var(--paper-ink); }
 .slot-text { font-size: 15px; line-height: 1.5; padding: 6px 0; }
-.slot-empty { color: #8a9599; font-size: 13.5px; }
+.slot-empty { color: #56636a; font-size: 13.5px; }
 .pool { display: grid; gap: 8px; }
 .pool-btn {
   min-height: 48px; padding: 8px 14px; border-radius: 10px; border: 0; text-align: start; font-size: 15px; line-height: 1.5;

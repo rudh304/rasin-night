@@ -77,6 +77,7 @@ export default function Room({ ch }: { ch: number }) {
   const chat = useRef(0)
   const started = useRef(false)
   const sceneStarted = useRef(false)
+  const catcherRef = useRef<HTMLButtonElement>(null)
   const roomRef = useRef<HTMLDivElement>(null)
   const readerRef = useRef<HTMLDivElement>(null)
 
@@ -98,9 +99,17 @@ export default function Room({ ch }: { ch: number }) {
 
   // الصوت بعد أول لمسة
   useEffect(() => {
-    const once = () => arm()
-    window.addEventListener('pointerdown', once, { once: true })
-    return () => window.removeEventListener('pointerdown', once)
+    const once = () => {
+      arm()
+      window.removeEventListener('pointerdown', once)
+      window.removeEventListener('keydown', once)
+    }
+    window.addEventListener('pointerdown', once)
+    window.addEventListener('keydown', once)
+    return () => {
+      window.removeEventListener('pointerdown', once)
+      window.removeEventListener('keydown', once)
+    }
   }, [])
 
   // لقاء أم ورق الأول: تلقائي، لا يفوت
@@ -124,6 +133,12 @@ export default function Room({ ch }: { ch: number }) {
     const bs = scene.map((b, i) => (i === scene.length - 1 ? { ...b, done: () => patch(st => ({ scenes: addUnique(st.scenes, ch) })) } : b))
     setBeats(bs)
   }, [focus, s.omMet, sceneDone, beat, scene, ch])
+
+  // لوحة المفاتيح: الحوار يأخذ التركيز، وEnter يتخطى السطر
+  const speaking = !!beat
+  useEffect(() => {
+    if (speaking) catcherRef.current?.focus({ preventScroll: true })
+  }, [speaking])
 
   // ظل النسيان ينتهي وحده
   useEffect(() => {
@@ -484,7 +499,7 @@ export default function Room({ ch }: { ch: number }) {
         {/* أي لمسة تتخطى السطر الحالي */}
         {beat && (
           <div className="beat-layer">
-            <button type="button" className="catcher" onClick={advance} aria-label="التالي" />
+            <button type="button" ref={catcherRef} className="catcher" onClick={advance} aria-label={beat.who === 'om' || beat.who === 'note' || beat.who === 'mizlaj' ? `${beat.text} — التالي` : 'التالي'} />
             <button type="button" className="skip-all" onClick={skipAll}>تخطّي الحوار</button>
           </div>
         )}

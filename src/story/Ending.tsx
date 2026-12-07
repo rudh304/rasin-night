@@ -66,9 +66,17 @@ export default function Ending() {
 
   useEffect(() => setSound(s.sound), [s.sound])
   useEffect(() => {
-    const once = () => arm()
-    window.addEventListener('pointerdown', once, { once: true })
-    return () => window.removeEventListener('pointerdown', once)
+    const once = () => {
+      arm()
+      window.removeEventListener('pointerdown', once)
+      window.removeEventListener('keydown', once)
+    }
+    window.addEventListener('pointerdown', once)
+    window.addEventListener('keydown', once)
+    return () => {
+      window.removeEventListener('pointerdown', once)
+      window.removeEventListener('keydown', once)
+    }
   }, [])
 
   /** في «تركيز» تُخفى الشخصيات: تُتخطى أسطرها */
@@ -217,7 +225,7 @@ export default function Ending() {
         {!focus && (step === 'before' || step === 'after') && (
           <div className="ending-om">
             <OmWaraq scarf={SCARF.second} cap mood={step === 'after' ? 'proud' : 'calm'} shaking />
-            <Printout key={step} text={step === 'before' ? ENDING.omBefore : ENDING.omAfter} onDone={() => go(step === 'before' ? 'catch' : 'grad')} className="ending-paper" />
+            <Printout key={step} text={step === 'before' ? ENDING.omBefore : ENDING.omAfter} onDone={() => go(step === 'before' ? 'catch' : 'grad')} className="ending-paper" autoFocus />
           </div>
         )}
       </section>
