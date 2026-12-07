@@ -1,6 +1,7 @@
 // غرفة التحقيق: تُحمَّل عند فتحها فقط، فلا تثقل وضع المذاكرة.
 import { Route, Routes } from 'react-router'
 import { CardsPage } from './pages/CardsPage'
+import { CasesPage } from './pages/CasesPage'
 import { ComparePage } from './pages/ComparePage'
 import { GlossaryPage } from './pages/GlossaryPage'
 import { Hub } from './pages/Hub'
@@ -17,6 +18,7 @@ export default function LabRoutes() {
       <Route index element={<Hub />} />
       <Route path="quiz" element={<QuizPage />} />
       <Route path="cards" element={<CardsPage />} />
+      <Route path="cases" element={<CasesPage />} />
       <Route path="compare" element={<ComparePage />} />
       <Route path="order" element={<OrderPage />} />
       <Route path="match" element={<MatchPage />} />

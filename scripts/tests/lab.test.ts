@@ -6,9 +6,9 @@ import { parseAll } from '../content/parse'
 import { deriveCards, deriveCompareItems, deriveOrderPuzzles, plain, sectionForPage } from '../../src/lab/derive'
 import { MISTAKE_EXIT, grade, normalize, pickQuiz, prepare, recordMistake, seeded, shuffle, verdict, type Mistakes } from '../../src/lab/logic'
 import { mistakes, recordAnswer } from '../../src/lab/store'
-import type { Question } from '../../src/lab/types'
+import { splitBank, type BankEntry, type Question } from '../../src/lab/types'
 
-const questions = bank as Question[]
+const { questions, cases, caseParts } = splitBank(bank as BankEntry[])
 const of = <T extends Question['type']>(t: T) => questions.filter((q): q is Extract<Question, { type: T }> => q.type === t)
 const sorted = <T,>(a: T[]) => [...a].sort()
 
@@ -179,7 +179,7 @@ test('البحث: الهمزات والتاء المربوطة والتشكيل 
 const chapters = parseAll()
 
 test('كل سؤال يرتبط بقسم حسب صفحته', () => {
-  for (const q of questions) assert.ok(sectionForPage(chapters, q.ch, q.page), `${q.id} ص ${q.page}`)
+  for (const q of [...questions, ...caseParts]) assert.ok(sectionForPage(chapters, q.ch, q.page), `${q.id} ص ${q.page}`)
 })
 
 test('البطاقات والقاموس: من المحتوى، ولكل بطاقة وجهان ومصدر', () => {
@@ -212,5 +212,40 @@ test('الترتيب: كل تسلسل بلا أرقام تكشف ترتيبه و
     assert.ok(p.items.length >= 3, p.id)
     assert.equal(new Set(p.items).size, p.items.length, p.id)
     for (const it of p.items) assert.ok(!/^\s*\d+\s*[.)]/.test(it), `${p.id}: ${it}`)
+  }
+})
+
+// ───────── بنك الأسئلة الموسّع (التعديل 3) ─────────
+
+test('البنك الجديد: 148 سؤالًا و30 قضية بـ63 جزءًا، والمعرفات القديمة كلها محفوظة', () => {
+  assert.equal(questions.length, 148)
+  assert.equal(cases.length, 30)
+  assert.equal(caseParts.length, 63)
+  const ids = new Set([...questions, ...caseParts].map(q => q.id))
+  assert.equal(ids.size, questions.length + caseParts.length, 'بلا تكرار')
+  // المعرفات الـ106 القديمة (c1q01 …) باقية: لا يضيع تقدّم أحد
+  for (let ch = 1; ch <= 7; ch++) for (let k = 1; k <= 14; k++) {
+    const id = `c${ch}q${String(k).padStart(2, '0')}`
+    assert.ok(ids.has(id), id)
+  }
+})
+
+test('أجزاء القضايا: اختيار من متعدد يحمل قصته، والصحيح أولًا فيُخلط', () => {
+  for (const p of caseParts) {
+    assert.equal(p.type, 'mcq')
+    assert.ok(p.story && p.caseTitle && p.caseId, p.id)
+    const rng = seeded(11)
+    const positions = new Set(Array.from({ length: 30 }, () => prepare(p, rng).mcqOrder!.indexOf((p as Extract<Question, { type: 'mcq' }>).answer)))
+    assert.ok(positions.size > 1, `${p.id} لا يُخلط`)
+  }
+})
+
+test('«وليش مو غيره؟»: كل مفتاح في wrong خيار خاطئ موجود، ولا سطر لخيار بلا معنى', () => {
+  for (const q of [...questions, ...caseParts]) {
+    if (q.type !== 'mcq' || !q.wrong) continue
+    for (const k of Object.keys(q.wrong)) {
+      assert.ok(q.options.includes(k), `${q.id}: «${k}» ليس خيارًا`)
+      assert.notEqual(k, q.options[q.answer], `${q.id}: الصحيح ليس له «wrong»`)
+    }
   }
 })

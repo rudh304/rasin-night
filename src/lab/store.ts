@@ -32,3 +32,10 @@ export interface Attempt {
 export const history = persisted<Attempt[]>('rasin-night:history:v1', [], (x): x is Attempt[] => Array.isArray(x))
 
 export const addAttempt = (a: Attempt) => history.set(h => [...h, a].slice(-100))
+
+// ───────── القضايا: حُلّت أو مفتوحة ─────────
+
+export type CaseStatus = 'solved' | 'open'
+export const caseStatus = persisted<Record<string, CaseStatus>>('rasin-night:cases:v1', {}, (x): x is Record<string, CaseStatus> =>
+  isRecord(x) && Object.values(x).every(v => v === 'solved' || v === 'open'),
+)

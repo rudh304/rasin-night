@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
-import { cardsData } from '../data'
-import { cards, mistakes } from '../store'
+import { cardsData, cases } from '../data'
+import { cards, caseStatus, mistakes } from '../store'
 import { LabShell } from '../ui'
 
 /** أغراض الغرفة وأدواتها كما في DESIGN.md */
 const TOOLS = [
   { to: 'quiz', object: 'كرسي الاستجواب', tool: 'الاختبار التدريبي', desc: 'تدريب أو محاكاة بمؤقت، باختيار الفصول والأنواع.' },
+  { to: 'cases', object: 'رف ملفات القضايا', tool: 'القضايا', desc: 'قصة، ثم أسئلتها من فصول مختلفة. ختم «حُلّت» أو «مفتوحة».' },
   { to: 'cards', object: 'لوحة الفلين بالخيط الأحمر', tool: 'بطاقات المراجعة', desc: 'أعرفها أو أراجعها.' },
   { to: 'compare', object: 'طابور المشتبه بهم خلف الزجاج', tool: 'المقارنات', desc: 'وصف يُقرأ، وتختارين أي المتشابهين هو.' },
   { to: 'order', object: 'شريط كاميرا مقطّع', tool: 'الترتيب', desc: 'كل تسلسل في المحتوى وأسئلة الترتيب.' },
@@ -19,10 +20,12 @@ const TOOLS = [
 export function Hub() {
   const m = mistakes.use()
   const marks = cards.use()
+  const cs = caseStatus.use()
   const known = cardsData.filter(c => marks[c.id] === 'know').length
   const badge: Partial<Record<string, string>> = {
     mistakes: Object.keys(m).length ? `${Object.keys(m).length} معلّقة` : undefined,
     cards: known ? `${known} / ${cardsData.length}` : undefined,
+    cases: Object.values(cs).some(v => v === 'solved') ? `${Object.values(cs).filter(v => v === 'solved').length} / ${cases.length}` : undefined,
   }
   return (
     <LabShell title="غرفة التحقيق" sub="مفتوحة دائمًا" back="/">

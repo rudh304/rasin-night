@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { questions, questionSource } from '../data'
+import { everyQuestion, questionSource } from '../data'
 import { MISTAKE_EXIT } from '../logic'
 import { QuizRunner } from '../QuizRunner'
 import { mistakes } from '../store'
@@ -8,7 +8,7 @@ import { LabShell, SrcLink } from '../ui'
 
 export function MistakesPage() {
   const m = mistakes.use()
-  const list = questions.filter(q => q.id in m)
+  const list = everyQuestion.filter(q => q.id in m)
   const [drill, setDrill] = useState<{ key: number; qs: Question[] } | null>(null)
 
   if (drill) {
@@ -34,6 +34,7 @@ export function MistakesPage() {
             {list.map(q => (
               <li key={q.id} className="mistake">
                 <p className="q-meta">{TYPE_LABEL[q.type]} · الفصل {q.ch}</p>
+                {q.story && <p className="mistake-story">{q.caseTitle}: {q.story}</p>}
                 <p className="mistake-q">{q.q}</p>
                 <div className="mistake-foot">
                   <span className="dots" aria-label={`${m[q.id]} من ${MISTAKE_EXIT} إجابات صحيحة`}>

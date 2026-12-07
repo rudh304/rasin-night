@@ -2,10 +2,18 @@
 import chapters from 'virtual:content'
 import bank from '../../content/questions.json'
 import { deriveCards, deriveCompareItems, deriveNight, deriveOrderPuzzles, sectionForPage } from './derive'
-import type { Question } from './types'
+import { splitBank, type BankEntry, type Question } from './types'
 
 export { chapters }
-export const questions = bank as Question[]
+const split = splitBank(bank as BankEntry[])
+/** الأسئلة المستقلة (أنواع الاختبار الأربعة) */
+export const questions = split.questions
+/** القضايا (التعديل 3) */
+export const cases = split.cases
+/** أجزاء القضايا أسئلةً تحمل قصتها: للباب و«أخطائي» */
+export const caseParts = split.caseParts
+/** كل سؤال يُجاب عنه في الموقع، بمعرّفه */
+export const everyQuestion: Question[] = [...questions, ...caseParts]
 export const cardsData = deriveCards(chapters)
 export const compareItems = deriveCompareItems(chapters)
 export const orderPuzzles = deriveOrderPuzzles(chapters)

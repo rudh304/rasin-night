@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import chapters from 'virtual:content'
 import bank from '../../content/questions.json'
 import { sectionForPage } from '../lab/derive'
-import type { Question } from '../lab/types'
+import { splitBank, type BankEntry, type Question } from '../lab/types'
 import type { OmMood } from './Characters'
 import { emptyDoor, hintSection, MIZLAJ_AFTER, pickDoor, rankOf, recordDoor, type Result } from './logic'
 import { reduced } from './pieces'
@@ -14,7 +14,7 @@ import { MIZLAJ, NESYAN, OM, RANKS, ROOM_NAMES, SCENES } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { addUnique, patch, story } from './state'
 
-const questions = bank as Question[]
+const { questions, caseParts } = splitBank(bank as BankEntry[])
 export const sectionOf = (q: Question) => sectionForPage(chapters, q.ch, q.page)?.sectionId ?? null
 export const allSections = chapters.flatMap(c => c.parts.flatMap(p => p.sections))
 
@@ -257,7 +257,9 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
       return
     }
     sfx.click()
-    setSheet({ kind: 'quiz', qs: pickDoor(questions, ch) })
+    const qs = pickDoor(questions, ch, Math.random, { caseParts, avoid: new Set(rec.last ?? []) })
+    patch(st => ({ door: { ...st.door, [ch]: { ...(st.door[ch] ?? emptyDoor()), last: qs.map(q => q.id) } } }))
+    setSheet({ kind: 'quiz', qs })
   }
 
   const doorDone = (results: Result[]) => {

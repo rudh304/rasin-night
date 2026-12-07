@@ -21,8 +21,9 @@ export function QuestionView({
   return (
     <div className="q">
       <p className="q-meta">
-        {TYPE_LABEL[q.type]} · الفصل {q.ch}
+        {q.caseTitle ? `قضية: ${q.caseTitle}` : TYPE_LABEL[q.type]} · الفصل {q.ch}
       </p>
+      {q.story && <p className="q-story">{q.story}</p>}
       <h2 className="q-text">{q.q}</h2>
 
       {q.type === 'mcq' && (
@@ -83,6 +84,23 @@ export function QuestionView({
   )
 }
 
+/** «وليش مو غيره؟»: لكل خيار خاطئ معناه، إن وُجد في البنك فقط (لا نخترع سببًا) */
+export function WhyNot({ q }: { q: Question }) {
+  if (q.type !== 'mcq' || !q.wrong) return null
+  const lines = q.options.filter((o, i) => i !== q.answer && q.wrong?.[o])
+  if (!lines.length) return null
+  return (
+    <div className="why-not">
+      <p className="why-not-h">وليش مو غيره؟</p>
+      <ul>
+        {lines.map(o => (
+          <li key={o}><strong>{o}</strong>: {q.wrong![o]}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function correctText(q: Question): string | null {
   switch (q.type) {
     case 'mcq': return q.options[q.answer]
@@ -101,6 +119,7 @@ export function Feedback({ q, answer }: { q: Question; answer: Answer }) {
       <p className="verdict">{ok ? '✓ صحيح: اعتراف جديد' : '✗ ليست هذه'}</p>
       {!ok && right && <p>الصحيح: <strong>{right}</strong></p>}
       {q.why && <p className="why">{q.why}</p>}
+      <WhyNot q={q} />
       <SrcLink src={questionSource(q)} />
     </div>
   )

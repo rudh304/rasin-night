@@ -5,12 +5,25 @@ import type { Question } from '../lab/types'
 export const DOOR_SIZE = 5
 export const DOOR_PASS = 4
 
-/** 5 أسئلة عشوائية من الفصل؛ من الفصل الثاني واحد منها من فصل سابق */
-export function pickDoor(all: readonly Question[], ch: number, rng: Rng = Math.random): Question[] {
-  const own = shuffle(all.filter(q => q.ch === ch), rng)
-  if (ch === 1) return own.slice(0, DOOR_SIZE)
-  const earlier = shuffle(all.filter(q => q.ch < ch), rng)
-  return shuffle([...own.slice(0, DOOR_SIZE - 1), ...earlier.slice(0, 1)], rng)
+/**
+ * 5 أسئلة عشوائية من الفصل؛ من الفصل الثاني واحد منها من فصل سابق،
+ * وواحد منها جزء قضية من الفصل حين يوجد (مع قصتها). لا تكرار لأسئلة المحاولة السابقة ما أمكن.
+ */
+export function pickDoor(
+  all: readonly Question[],
+  ch: number,
+  rng: Rng = Math.random,
+  { caseParts = [], avoid = new Set<string>() }: { caseParts?: readonly Question[]; avoid?: ReadonlySet<string> } = {},
+): Question[] {
+  // الجديد أولًا، ثم المكرر إن لم يكفِ
+  const fresh = (pool: readonly Question[]) => {
+    const s = shuffle(pool, rng)
+    return [...s.filter(q => !avoid.has(q.id)), ...s.filter(q => avoid.has(q.id))]
+  }
+  const casePart = fresh(caseParts.filter(q => q.ch === ch)).slice(0, 1)
+  const earlier = ch === 1 ? [] : fresh(all.filter(q => q.ch < ch)).slice(0, 1)
+  const own = fresh(all.filter(q => q.ch === ch)).slice(0, DOOR_SIZE - casePart.length - earlier.length)
+  return shuffle([...own, ...casePart, ...earlier], rng)
 }
 
 export interface DoorRecord {
@@ -21,6 +34,8 @@ export interface DoorRecord {
   /** «أول إجابة غلط» و«أول رسوب» تظهر مرة لكل باب */
   wrongShown: boolean
   failShown: boolean
+  /** أسئلة المحاولة السابقة: لا تتكرر ما أمكن */
+  last?: string[]
 }
 
 export const emptyDoor = (): DoorRecord => ({ fails: 0, misses: {}, wrongShown: false, failShown: false })

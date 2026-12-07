@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import bank from '../../content/questions.json'
 import { seeded } from '../../src/lab/logic'
-import type { Question } from '../../src/lab/types'
+import { splitBank, type BankEntry } from '../../src/lab/types'
 import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, rankOf, recordDoor } from '../../src/story/logic'
 import { ENDING, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, RANKS, ROOM_NAMES, SCENES } from '../../src/story/script'
 
-const questions = bank as Question[]
+const { questions, caseParts } = splitBank(bank as BankEntry[])
 
 const root = resolve(import.meta.dirname, '../..')
 const sources = readFileSync(resolve(root, 'CHARACTERS.md'), 'utf8') + '\n' + readFileSync(resolve(root, 'DESIGN.md'), 'utf8')
@@ -98,4 +98,27 @@ test('الطباعة الحية: كلمة كاملة في كل خطوة، وال
   assert.equal(splitWisdom(OM.first[1]).wisdomAt, splitWisdom(OM.first[1]).words.length)
   // كل أوراق الغرف: النص كاملًا بلا نقص
   for (const r of OM.rooms) assert.equal(splitWisdom(r).words.join(' '), r.split(/\s+/).join(' '))
+})
+
+test('الباب: واحد من الخمسة جزء قضية من الفصل (مع قصتها)، والبقية كما كانت', () => {
+  for (let ch = 1; ch <= 7; ch++) {
+    for (let seed = 1; seed <= 10; seed++) {
+      const qs = pickDoor(questions, ch, seeded(seed * ch), { caseParts })
+      assert.equal(qs.length, DOOR_SIZE)
+      const parts = qs.filter(q => q.caseId)
+      assert.equal(parts.length, 1, `الفصل ${ch}`)
+      assert.equal(parts[0].ch, ch)
+      assert.ok(parts[0].story)
+      assert.equal(qs.filter(q => q.ch === ch).length, ch === 1 ? 5 : 4)
+      if (ch > 1) assert.equal(qs.filter(q => q.ch < ch).length, 1)
+      assert.equal(new Set(qs.map(q => q.id)).size, DOOR_SIZE)
+    }
+  }
+})
+
+test('الباب: لا تكرار لأسئلة المحاولة السابقة ما أمكن', () => {
+  const first = pickDoor(questions, 2, seeded(3), { caseParts })
+  const second = pickDoor(questions, 2, seeded(4), { caseParts, avoid: new Set(first.map(q => q.id)) })
+  const repeated = second.filter(q => first.some(f => f.id === q.id))
+  assert.equal(repeated.length, 0)
 })

@@ -6,15 +6,39 @@ interface Base {
   page: number
   q: string
   why?: string
+  /** جزء من قضية: قصتها تُعرض معه */
+  caseId?: string
+  caseTitle?: string
+  story?: string
 }
 
 export type Question =
-  | (Base & { type: 'mcq'; options: string[]; answer: number })
+  /** wrong: لكل خيار خاطئ معناه («وليش مو غيره؟»)، وقد يغيب لبعضها */
+  | (Base & { type: 'mcq'; options: string[]; answer: number; wrong?: Record<string, string> })
   | (Base & { type: 'tf'; answer: boolean })
   | (Base & { type: 'order'; items: string[] })
   | (Base & { type: 'match'; pairs: [string, string][] })
 
 export type QType = Question['type']
+
+/** قضية (التعديل 3): قصة، ثم أجزاء متتابعة من فصول مختلفة، كل جزء اختيار من متعدد (الصحيح أولًا) */
+export interface CaseFile {
+  id: string
+  type: 'case'
+  title: string
+  story: string
+  parts: { id: string; ch: number; page: number; q: string; options: string[]; answer: number; why?: string; wrong?: Record<string, string> }[]
+}
+
+export type BankEntry = Question | CaseFile
+
+/** بنك الأسئلة مقسومًا: الأسئلة، والقضايا، وأجزاء القضايا أسئلةً مستقلة تحمل قصتها */
+export function splitBank(bank: readonly BankEntry[]) {
+  const questions = bank.filter((x): x is Question => x.type !== 'case')
+  const cases = bank.filter((x): x is CaseFile => x.type === 'case')
+  const caseParts: Question[] = cases.flatMap(c => c.parts.map(p => ({ ...p, type: 'mcq' as const, caseId: c.id, caseTitle: c.title, story: c.story })))
+  return { questions, cases, caseParts }
+}
 
 export type Answer =
   | { type: 'mcq'; choice: number }

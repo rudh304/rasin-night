@@ -2,10 +2,14 @@
 // الاستعمال: npm run build ثم npx tsx scripts/e2e/story.ts، ثم شغّلي vite preview
 // وافتحي /e2e.html في متصفح (أو headless مع --dump-dom)، والنتيجة JSON في <pre id="o">.
 import { writeFileSync } from 'node:fs'
-import chapters from '../../content/questions.json'
+import bank from '../../content/questions.json'
+import { splitBank, type BankEntry } from '../../src/lab/types'
 import { parseAll } from '../content/parse'
 import { ENDING, INTRO, MIZLAJ, NESYAN, OM, SCENES } from '../../src/story/script'
 
+/** الأسئلة وأجزاء القضايا (بقصتها) */
+const split = splitBank(bank as BankEntry[])
+const BANK = [...split.questions, ...split.caseParts]
 const sections = Object.fromEntries(parseAll().map(c => [c.n, c.parts.flatMap(p => p.sections).map(s => s.num)]))
 const T = { OM, MIZLAJ: { ...MIZLAJ, hint: undefined }, INTRO, NESYAN, SCENES, ENDING, sections }
 
@@ -33,7 +37,7 @@ async function drain(max=20){
 async function answerDoor(correct, ch){
   const qs=[];
   for(let k=0;k<5;k++){
-    const d=D(); const qt=d.querySelector('.term-paper .q-text')?.textContent; const q=BANK.find(x=>x.q===qt); if(!q) throw new Error('q? '+qt); qs.push(q.ch);
+    const d=D(); const qt=d.querySelector('.term-paper .q-text')?.textContent; const st=d.querySelector('.term-paper .q-story')?.textContent; const q=BANK.find(x=>x.q===qt && (!st || x.story===st)); if(!q) throw new Error('q? '+qt); qs.push(q.ch); if(q.caseId) out.caseInDoor=(out.caseInDoor||0)+1;
     if(q.type==='mcq'){const want=q.options[q.answer]; [...d.querySelectorAll('.term-paper .opt')].find(o=>correct? o.textContent.startsWith(want): !o.textContent.startsWith(want)).click()}
     else if(q.type==='tf'){const want=q.answer?'صح':'خطأ'; [...d.querySelectorAll('.term-paper .opt')].find(o=>correct? o.textContent.startsWith(want): !o.textContent.startsWith(want)).click()}
     else if(q.type==='order'){ if(correct){for(const it of q.items){[...d.querySelectorAll('.pool-btn')].find(b=>b.textContent===it).click(); await sleep(30)}} else {[...d.querySelectorAll('.pool-btn')].forEach(b=>b.click())} await sleep(60); byText('.term-paper .btn','تحقّقي').click()}
@@ -134,6 +138,6 @@ async function room(ch, opts={}){
 
 writeFileSync(
   new URL('../../dist/e2e.html', import.meta.url),
-  `<!doctype html><meta charset="utf-8"><body><pre id="o">wait</pre><iframe id="f" style="width:360px;height:740px;border:0"></iframe><script>const BANK=${JSON.stringify(chapters)};const T=${JSON.stringify(T)};${js}</script>`,
+  `<!doctype html><meta charset="utf-8"><body><pre id="o">wait</pre><iframe id="f" style="width:360px;height:740px;border:0"></iframe><script>const BANK=${JSON.stringify(BANK)};const T=${JSON.stringify(T)};${js}</script>`,
 )
 console.log('dist/e2e.html')

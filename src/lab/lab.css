@@ -253,3 +253,61 @@ button:disabled { cursor: default; }
 }
 .chips.scroll::-webkit-scrollbar { display: none; }
 .chips.scroll .chip-n { flex: none; }
+
+/* قصة القضية فوق سؤالها، و«وليش مو غيره؟» */
+.q-story { margin: 0 0 10px; font: 15px/1.8 'Playpen Sans Arabic', var(--read); color: #4a3a6b; }
+.why-not { margin-top: 8px; }
+.why-not-h { margin: 0 0 2px !important; font-weight: 700; }
+.why-not ul { margin: 0; padding-inline-start: 18px; }
+.why-not li { margin-bottom: 2px; }
+.mistake-story { margin: 0 0 4px; font-size: 13.5px; line-height: 1.7; color: var(--paper-dim); }
+
+/* ───────── القضايا: بأسلوب «الخيط الأحمر»، بلا بوكسات ───────── */
+.cases-page {
+  --thread: #E0442C; --text: #E6E9E4; --label: #A3B1B6; --hand: 'Playpen Sans Arabic', 'Alexandria', cursive;
+  position: relative; margin: -20px calc(-1 * var(--gutter)) 0; padding: 22px var(--gutter) 30px; padding-inline-start: 44px;
+  background: #141C22; color: var(--text); min-height: 70vh;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 120'%3E%3Cpath d='M13 0C3 20 23 40 13 60S3 100 13 120' fill='none' stroke='%23E0442C' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: repeat-y; background-size: 26px 120px; background-position: right 8px top;
+}
+.cases-head h1, .run-title { margin: 0; font-size: 38px; line-height: 1.3; color: #F58A6F; }
+.cases-ico { color: #F58A6F; }
+.cases-count { margin: 4px 0 6px; color: var(--label); }
+.ink-num { color: #C9A6F0; font-weight: 800; font-size: 1.15em; }
+.cases-filter { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0 0 8px; }
+.cases-page .t-toggle { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--label); font: inherit; font-size: 14.5px; cursor: pointer; }
+.cases-page .t-toggle[aria-pressed='true'] { color: #F2C94C; text-decoration: underline 2px; text-underline-offset: 6px; }
+.shelf { list-style: none; margin: 0; padding: 0; }
+.shelf li { position: relative; }
+.shelf li::before { content: ''; position: absolute; inset-inline-start: -30px; top: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--thread); }
+.case-file { position: relative; display: grid; gap: 2px; width: 100%; min-height: 56px; padding: 10px 0 12px; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; }
+.case-title { font-size: 19px; font-weight: 700; line-height: 1.5; padding-inline-end: 70px; }
+.case-chs { font: 13.5px/1.6 var(--hand); color: var(--label); }
+.case-stamp { position: absolute; inset-inline-end: 0; top: 12px; padding: 0 8px; border: 2px solid; border-radius: 50%; font: 700 14px/1.6 var(--hand); transform: rotate(-10deg); }
+.case-stamp.solved, .big-stamp.solved { color: #8FD6A4; }
+.case-stamp.open, .big-stamp.open { color: #F9B7A6; }
+.run-story { margin: 12px 0; font: 17px/1.95 var(--read); color: var(--text); }
+.case-run .t-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: #8CC4F5; font: inherit; font-size: 15px; text-decoration: underline dotted; text-underline-offset: 6px; cursor: pointer; }
+.run-go { margin-top: 10px; }
+.run-q { margin-top: 18px; }
+.run-meta { margin: 0 0 4px; color: var(--label); font-size: 14px; }
+.run-text { margin: 0 0 10px; font-size: 21px; line-height: 1.6; }
+.run-opts { list-style: none; margin: 0; padding: 0; }
+.run-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 17px; text-align: start; cursor: pointer; }
+.run-opt svg { flex: none; color: var(--label); }
+.run-opt.ok { color: #8FD6A4; font-weight: 700; }
+.run-opt.ok svg { color: #8FD6A4; }
+.run-opt.bad { color: #F9B7A6; text-decoration: line-through 2px #F0583E; }
+.run-opt.bad svg { color: #F0583E; }
+.run-opt:disabled { cursor: default; }
+.run-fb { margin-top: 10px; font-family: var(--hand); line-height: 1.85; }
+.run-fb p { margin: 0 0 6px; }
+.fb-ok { color: #8FD6A4; font-weight: 700; }
+.fb-bad { color: #F9B7A6; font-weight: 700; }
+.fb-why { color: var(--text); }
+.run-fb .why-not { color: #8CC4F5; }
+.run-fb .src-link { color: #8CC4F5; }
+.run-fb .btn { margin-top: 10px; font-family: var(--read); }
+.run-end { margin-top: 24px; text-align: center; }
+.big-stamp { display: inline-block; margin: 10px 0; padding: 6px 26px; border: 4px solid; border-radius: 50%; font: 700 34px/1.4 var(--hand); transform: rotate(-12deg); }
+.run-end .row { justify-content: center; }
