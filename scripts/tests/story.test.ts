@@ -1,0 +1,81 @@
+// نصوص القصة حرفية: كل نص في src/story/script.ts موجود كما هو في CHARACTERS.md أو DESIGN.md.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import bank from '../../content/questions.json'
+import { seeded } from '../../src/lab/logic'
+import type { Question } from '../../src/lab/types'
+import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, rankOf, recordDoor } from '../../src/story/logic'
+import { INTRO, LOST, LOST_RETURNED, LOST_TITLE, OM, RANKS, RITAJ } from '../../src/story/script'
+
+const questions = bank as Question[]
+
+const root = resolve(import.meta.dirname, '../..')
+const sources = readFileSync(resolve(root, 'CHARACTERS.md'), 'utf8') + '\n' + readFileSync(resolve(root, 'DESIGN.md'), 'utf8')
+
+function strings(x: unknown): string[] {
+  if (typeof x === 'string') return [x]
+  if (Array.isArray(x)) return x.flatMap(strings)
+  if (x && typeof x === 'object') return Object.values(x).flatMap(strings)
+  return []
+}
+
+test('كل نصوص الشخصيات ورسالة البداية حرفية من CHARACTERS.md وDESIGN.md', () => {
+  const all = strings([INTRO, OM, RITAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS])
+  assert.ok(all.length > 40)
+  for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)
+})
+
+test('التلميح يستبدل [اسم القسم] فقط', () => {
+  assert.equal(RITAJ.hint('مقدمة'), RITAJ.hintTemplate.replace('[اسم القسم]', 'مقدمة'))
+})
+
+test('أوراق الغرف سبع، والمفقودات سبعة', () => {
+  assert.equal(OM.rooms.length, 7)
+  assert.equal(LOST.length, 7)
+})
+
+// ───────── منطق الأبواب ─────────
+
+test('باب الفصل 1: خمسة أسئلة عشوائية من الفصل 1 بلا تكرار', () => {
+  const seen = new Set<string>()
+  for (let seed = 1; seed <= 20; seed++) {
+    const qs = pickDoor(questions, 1, seeded(seed))
+    assert.equal(qs.length, DOOR_SIZE)
+    assert.ok(qs.every(q => q.ch === 1))
+    assert.equal(new Set(qs.map(q => q.id)).size, DOOR_SIZE)
+    qs.forEach(q => seen.add(q.id))
+  }
+  assert.ok(seen.size > DOOR_SIZE, 'الأسئلة تتغير بين المحاولات')
+})
+
+test('من الفصل الثاني: أربعة من الفصل وواحد من فصل سابق', () => {
+  for (const ch of [2, 5, 7]) {
+    const qs = pickDoor(questions, ch, seeded(ch))
+    assert.equal(qs.length, DOOR_SIZE)
+    assert.equal(qs.filter(q => q.ch === ch).length, DOOR_SIZE - 1)
+    assert.equal(qs.filter(q => q.ch < ch).length, 1)
+  }
+})
+
+test('الباب يُفتح بـ 4 من 5، والرسوب يُعد متتاليًا', () => {
+  assert.equal(DOOR_PASS, 4)
+  const r = (correct: boolean[], ids = ['s-1.1', 's-1.2', 's-1.10', 's-1.10', 's-1.3']) => correct.map((c, i) => ({ sectionId: ids[i], correct: c }))
+  let { rec, passed } = recordDoor(emptyDoor(), r([true, true, false, false, true]))
+  assert.equal(passed, false)
+  assert.equal(rec.fails, 1)
+  ;({ rec, passed } = recordDoor(rec, r([true, true, true, false, false])))
+  assert.equal(rec.fails, 2)
+  // الأكثر خطأ عبر المحاولتين: 1.10 (ثلاث مرات)
+  assert.equal(hintSection(rec), 's-1.10')
+  ;({ rec, passed } = recordDoor(rec, r([true, true, true, true, false])))
+  assert.equal(passed, true)
+  assert.equal(rec.fails, 0, 'النجاح يصفّر الرسوب المتتالي')
+})
+
+test('رتب البطاقة: زائرة ← محققة ← رئيسة التحقيق', () => {
+  assert.equal(rankOf([]), 0)
+  assert.equal(rankOf([1]), 1)
+  assert.equal(rankOf([1, 2, 3, 4, 5, 6, 7]), 2)
+})

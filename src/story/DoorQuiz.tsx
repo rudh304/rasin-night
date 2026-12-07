@@ -1,0 +1,105 @@
+// قارئ الباب: 5 أسئلة، يُفتح بـ 4. الإجابات تمر على «أخطائي» كأي أداة.
+import { useState } from 'react'
+import { grade, prepare } from '../lab/logic'
+import { QuestionView } from '../lab/QuestionView'
+import { recordAnswer } from '../lab/store'
+import type { Answer, Prepared, Question } from '../lab/types'
+import { DOOR_PASS, type Result } from './logic'
+import { OM } from './script'
+import { sfx } from './sound'
+
+export function DoorQuiz({
+  questions,
+  sectionOf,
+  showFirstWrong,
+  onFirstWrong,
+  onDone,
+  onWithdraw,
+}: {
+  questions: Question[]
+  sectionOf: (q: Question) => string | null
+  /** «أول إجابة غلط» لم تظهر بعد لهذا الباب، والشخصيات ظاهرة */
+  showFirstWrong: boolean
+  onFirstWrong: () => void
+  onDone: (results: Result[]) => void
+  onWithdraw: () => void
+}) {
+  const [prepared] = useState<Prepared[]>(() => questions.map(q => prepare(q)))
+  const [answers, setAnswers] = useState<(Answer | null)[]>(() => questions.map(() => null))
+  const [i, setI] = useState(0)
+  /** موضع أول إجابة غلط، لتظهر عنده ورقة أم ورق */
+  const [wrongAt, setWrongAt] = useState<number | null>(null)
+  const [finished, setFinished] = useState(false)
+
+  const results: Result[] = questions.map((q, k) => ({ sectionId: sectionOf(q), correct: !!answers[k] && grade(q, answers[k]!) }))
+  const score = results.filter(r => r.correct).length
+  const passed = score >= DOOR_PASS
+
+  const answer = (a: Answer) => {
+    if (answers[i]) return
+    const next = [...answers]
+    next[i] = a
+    setAnswers(next)
+    const ok = grade(questions[i], a)
+    recordAnswer(questions[i].id, ok)
+    if (ok) sfx.good()
+    else {
+      sfx.bad()
+      if (showFirstWrong && wrongAt === null) {
+        setWrongAt(i)
+        onFirstWrong()
+      }
+    }
+  }
+
+  const leds = (
+    <span className="leds" aria-hidden="true">
+      {questions.map((_, k) => <u key={k} className={answers[k] ? (results[k].correct ? 'y' : 'n') : ''} />)}
+    </span>
+  )
+
+  if (finished) {
+    return (
+      <div className="term">
+        <div className="scr">
+          <span>{passed ? 'مسموح' : 'مرفوض'}</span>
+          <span>{score} / {questions.length}</span>
+        </div>
+        {leds}
+        <h2 className="term-h">{passed ? 'الباب انفتح' : 'الباب باقي مقفل'}</h2>
+        <p className="term-p">{passed ? 'ترقّت بطاقتك، وتقدرين تدخلين المنطقة الثانية.' : `تحتاجين ${DOOR_PASS} إجابات. راجعي الأدلة وحاولي مرة ثانية.`}</p>
+        <button type="button" className="btn btn-torch btn-wide" autoFocus onClick={() => onDone(results)}>
+          {passed ? 'افتحي الباب' : 'ارجعي للغرفة'}
+        </button>
+      </div>
+    )
+  }
+
+  const current = answers[i]
+  return (
+    <div className="term">
+      <div className="scr">
+        <span>قارئ رَصين</span>
+        <span>{i + 1} / {questions.length}</span>
+      </div>
+      {leds}
+      <div className="term-paper">
+        <QuestionView key={questions[i].id} p={prepared[i]} answer={current} reveal onAnswer={answer} />
+        {wrongAt === i && (
+          <p className="om-note"><span className="om-note-who">أم ورق</span>{OM.firstWrong}</p>
+        )}
+      </div>
+      <div className="row">
+        <button type="button" className="btn btn-night" onClick={onWithdraw}>انسحبي</button>
+        <button
+          type="button"
+          className="btn btn-torch"
+          disabled={!current}
+          onClick={() => (i < questions.length - 1 ? setI(i + 1) : setFinished(true))}
+        >
+          {i < questions.length - 1 ? 'التالي' : 'النتيجة'}
+        </button>
+      </div>
+    </div>
+  )
+}
