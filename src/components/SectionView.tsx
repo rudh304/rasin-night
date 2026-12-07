@@ -3,9 +3,15 @@ import type { Section } from '../content/types'
 import { setDone, useDone } from '../progress'
 import { Blocks } from './Blocks'
 import { RedactContext } from './Inlines'
+import { hasThread, ThreadSection } from './thread/ThreadSection'
 
 /** كل قسم ورقة: العنوان ورقم الصفحة، المحتوى كاملًا، الحجب، «أنهيت القسم» */
 export function SectionView({ s }: { s: Section }) {
+  if (hasThread(s.id)) return <ThreadSection s={s} />
+  return <PaperSection s={s} />
+}
+
+function PaperSection({ s }: { s: Section }) {
   const [redact, setRedact] = useState(false)
   const done = useDone().has(s.id)
   return (

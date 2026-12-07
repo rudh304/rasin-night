@@ -5,6 +5,8 @@ import { Blocks, ChaptersContext } from '../components/Blocks'
 import { SectionSheet } from '../components/SectionSheet'
 import { SectionView } from '../components/SectionView'
 import { useDone } from '../progress'
+import { CHAPTER_COLOR } from '../content/annotations'
+import { hasThread, InkLegend } from '../components/thread/ThreadSection'
 
 /** القسم الظاهر الآن على الشاشة، ليظهر في الشريط السفلي */
 function useCurrentSection(ids: string[]): string | null {
@@ -37,14 +39,17 @@ export function ChapterView({ chapter, chapters }: { chapter: Chapter; chapters:
   const currentId = useCurrentSection(sections.map(s => s.id))
   const current = sections.find(s => s.id === currentId) ?? sections[0]
   const [sheet, setSheet] = useState(false)
+  /** «الخيط الأحمر» للفصول التي لها ملف تعليقات */
+  const thread = sections.some(x => hasThread(x.id))
 
   return (
     <ChaptersContext.Provider value={chapters}>
-      <main className="chapter">
+      <main className={thread ? 'chapter thread-chapter' : 'chapter'} style={thread ? { ['--ch1' as string]: CHAPTER_COLOR[chapter.n] } : undefined}>
         <header className="chapter-head">
           <p className="eyebrow">الفصل {chapter.n} من {chapters.length}</p>
           <h1 data-check="chapter">{chapter.title}</h1>
           <div className="chapter-intro"><Blocks blocks={chapter.intro} /></div>
+          {thread && <InkLegend />}
         </header>
 
         {chapter.parts.map((p, k) => (

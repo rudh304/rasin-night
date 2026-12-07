@@ -1,6 +1,7 @@
 // نوافذ الغرفة، مشتركة بين النسختين: الدليل، قارئ الباب، الجوال، الدرج، الأوراق، المصعد.
 import { Link } from 'react-router'
 import { SectionView } from '../components/SectionView'
+import { hasThread } from '../components/thread/ThreadSection'
 import { DoorQuiz } from './DoorQuiz'
 import { Modal } from './Modal'
 import { PhoneChat } from './Phone'
@@ -15,7 +16,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
   return (
     <>
       {evidenceSec && (
-        <Modal label={`دليل: ${evidenceSec.title}`} onClose={() => setSheet(null)} className="modal-paper">
+        <Modal label={`دليل: ${evidenceSec.title}`} onClose={() => setSheet(null)} className={hasThread(evidenceSec.id) ? 'modal-paper modal-thread' : 'modal-paper'}>
           <p className="evidence-tag">{r.evidenceLabel(evidenceSec.id)}</p>
           <SectionView s={evidenceSec} />
           <button type="button" className="btn btn-torch btn-wide modal-close" onClick={() => setSheet(null)}>ارجعي للغرفة</button>

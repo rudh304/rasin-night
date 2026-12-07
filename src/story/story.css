@@ -451,3 +451,7 @@
 .link-skip { min-height: 44px; border: 0; background: none; color: var(--dim); font-size: 14px; text-decoration: underline; }
 .pocket-phone { width: 44px; min-height: 64px; border: 0; padding: 0; background: none; filter: drop-shadow(0 6px 4px #0009); }
 .pocket-phone svg { display: block; width: 100%; }
+
+/* دليل بأسلوب «الخيط الأحمر» */
+.modal-thread { background: #141C22; }
+.modal-thread .evidence-tag { color: #F9B7A6; }

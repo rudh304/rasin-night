@@ -6,6 +6,7 @@ import { ChapterView } from './pages/ChapterView'
 import { IndexView } from './pages/IndexView'
 import { patch, story } from './story/state'
 import './styles.css'
+import './components/thread/thread.css'
 
 const LabRoutes = lazy(() => import('./lab/LabRoutes'))
 const StoryRoutes = lazy(() => import('./story/StoryRoutes'))

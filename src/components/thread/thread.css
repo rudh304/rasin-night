@@ -1,0 +1,220 @@
+/* «الخيط الأحمر» (التعديل 2): مشهد مفتوح بلون الليل، بلا بوكسات ولا بطاقات ولا حدود حول الفقرات ولا ظلال.
+   الفصل بين الأفكار بالمساحة والحجم واللون والرسم. للجوال أولًا (360px). */
+.thread-chapter, .thread-sec {
+  --page: #141C22;
+  --text: #E6E9E4;
+  --thread: #E0442C;
+  --term: #8CC4F5;
+  --key: #F2C94C;
+  --key-ink: #1B2226;
+  --example: #8FD6A4;
+  --trap: #F9B7A6;
+  --circle: #F0583E;
+  --num: #C9A6F0;
+  --label: #A3B1B6;
+  --hand: 'Playpen Sans Arabic', 'Alexandria', cursive;
+}
+.thread-chapter { background: var(--page); color: var(--text); }
+.thread-chapter .chapter-head h1 { color: var(--ch1, #F58A6F); font-size: 34px; }
+
+.thread-sec {
+  position: relative; margin: 0; padding: 30px var(--gutter, 16px) 26px; padding-inline-start: 46px;
+  background: var(--page); color: var(--text); font: 16px/1.9 var(--read);
+}
+/* الخيط المتعرج على حافة القسم: يُرسم مع التمرير */
+/* موجة متصلة تتكرر بطول القسم، تنكشف من أعلى لأسفل */
+.thread-line {
+  position: absolute; inset-inline-start: 8px; top: 0; bottom: 0; width: 26px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 120'%3E%3Cpath d='M13 0C3 20 23 40 13 60S3 100 13 120' fill='none' stroke='%23E0442C' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-y center top / 26px 120px;
+  clip-path: inset(0 0 100% 0); transition: clip-path 1.8s ease-out;
+}
+.thread-sec.drawn .thread-line { clip-path: inset(0 0 0 0); }
+.t-pin { position: absolute; inset-inline-start: 14px; top: 44px; width: 14px; height: 14px; border-radius: 50%; background: var(--thread); box-shadow: 0 0 0 4px var(--page); }
+
+.t-head { margin-bottom: 18px; }
+.sec-ico { display: block; color: var(--ch); margin-bottom: 4px; }
+.thread-sec h2 { margin: 0; font-size: 40px; line-height: 1.25; font-weight: 700; color: var(--ch); }
+.thread-sec h2 .num { font-size: 0.6em; opacity: 0.85; margin-inline-end: 4px; }
+.t-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0 0; }
+.t-page { color: var(--label); font-size: 14px; }
+.t-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none;
+  color: var(--text); font: inherit; font-size: 15px; text-decoration: underline dotted 1.5px; text-underline-offset: 6px; cursor: pointer;
+}
+.t-btn[aria-pressed='true'] { color: var(--key); }
+.t-foot { margin: 14px 0 0; }
+.t-done[aria-pressed='true'] { color: var(--example); }
+.stamp-done {
+  position: absolute; top: 6px; inset-inline-end: 4px; padding: 4px 14px; border: 3px solid var(--thread); border-radius: 50%;
+  font: 700 22px/1.3 var(--hand); color: var(--thread); transform: rotate(-14deg); animation: stamp 0.35s ease-out;
+}
+@keyframes stamp { from { transform: rotate(-14deg) scale(1.8); opacity: 0 } }
+
+.t-body > :first-child { margin-top: 0; }
+.t-p { margin: 0 0 14px; max-width: 62ch; }
+.t-h3 { margin: 30px 0 8px; font-size: 24px; line-height: 1.4; color: var(--ch); }
+.t-h3 .t-page { margin-inline-start: 10px; font-weight: 400; }
+
+/* ───────── لغة الحبر ───────── */
+.ink-term { color: var(--term); font-weight: 700; }
+.ink-term .en, .ink-term[dir='ltr'] { unicode-bidi: isolate; }
+.ink-bold { font-weight: 700; color: #fff; }
+.ink-key {
+  color: var(--key-ink); font-weight: 600; padding: 0 0.25em; margin: 0 -0.05em;
+  background: linear-gradient(100deg, transparent 0.25em, var(--key) 0.4em, var(--key) calc(100% - 0.4em), transparent calc(100% - 0.2em)) 0 60% / 100% 78% no-repeat;
+  border-radius: 0.6em 0.25em 0.5em 0.3em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.ink-num { color: var(--num); font-weight: 800; font-size: 1.18em; letter-spacing: 0.01em; }
+.ink-example { color: var(--example); font-family: var(--hand); }
+.hand-arrow { display: inline-block; width: 30px; height: 15px; vertical-align: middle; margin-inline-end: 4px; color: var(--example); transform: scaleX(-1); }
+.hand-label { display: block; margin-bottom: 2px; font: 700 15px/1.6 var(--hand); }
+
+.t-trap { margin: 18px 0; color: var(--trap); font-family: var(--hand); }
+.t-trap .hand-label { color: var(--circle); }
+.t-trap .t-p { margin-bottom: 6px; }
+.ink-circle {
+  display: inline-block; padding: 0 0.35em; border: 2px solid var(--circle); border-radius: 50% 46% 52% 48% / 60% 55% 62% 50%;
+  color: #fff; font-weight: 700; line-height: 1.45; transform: rotate(-2deg);
+}
+.t-discuss { position: relative; margin: 18px 0; padding-inline-start: 46px; color: var(--term); font-family: var(--hand); }
+.big-q { position: absolute; inset-inline-start: 0; top: -10px; font: 700 58px/1 var(--hand); color: var(--term); transform: rotate(-8deg); }
+.t-discuss .hand-label { color: var(--term); }
+
+/* ───────── القوائم ───────── */
+.t-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.t-list > li { position: relative; margin: 0 0 10px; padding-inline-start: 22px; }
+.t-list > li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 0.75em; width: 9px; height: 9px; border-radius: 50%; background: var(--thread); }
+.t-ol { counter-reset: n; }
+.t-ol > li { counter-increment: n; padding-inline-start: 32px; }
+.t-ol > li::before { content: counter(n); top: 0; width: auto; height: auto; background: none; font: 700 20px/1.6 var(--hand); color: var(--ch); }
+.t-list > li.has-ico { padding-inline-start: 44px; }
+.t-list > li.has-ico::before { display: none; }
+.t-list > li > .t-p { margin-bottom: 4px; }
+.ico { display: inline-flex; vertical-align: middle; color: var(--ch); }
+.item-ico { position: absolute; inset-inline-start: 0; top: 0.15em; }
+.ico.wig { animation: wiggle 0.4s ease-in-out; }
+@keyframes wiggle { 25% { transform: rotate(-10deg) } 75% { transform: rotate(10deg) } }
+
+/* ───────── الجداول بلا شبكة: على الجوال كل صف فقرة مفتوحة ───────── */
+.t-table { margin: 8px 0 18px; }
+.t-headrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.t-tr { position: relative; margin: 0 0 20px; }
+.t-td { display: block; }
+.t-td.empty { display: none; }
+.t-name { font-size: 20px; font-weight: 700; line-height: 1.5; margin-bottom: 2px; }
+.row-ico { margin-inline-end: 8px; vertical-align: -6px; }
+.t-label { display: block; font: 600 13px/1.6 var(--hand); color: var(--label); margin-top: 4px; }
+.tone-a .t-name { color: var(--ch); }
+.tone-b .t-name { color: var(--term); }
+.t-ex { color: var(--example); }
+
+/* جدول أصناف: كل عمود مجموعة (عمودي على الجوال، أعمدة على العريض) */
+.t-cols { margin: 8px 0 18px; }
+.sr-rows { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.t-cols-grid { display: grid; grid-template-columns: 1fr; gap: 4px 22px; }
+.t-cols-row { display: contents; }
+.t-col { order: var(--o); }
+.t-col-h { margin: 16px 0 4px; font-size: 19px; font-weight: 700; line-height: 1.5; color: var(--ch); }
+.t-cell { position: relative; order: var(--o); padding-inline-start: 34px; margin-bottom: 8px; }
+.t-cell .item-ico { top: 0.25em; }
+.t-cell.empty { display: none; }
+
+/* ───────── [مقارنة]: وجهًا لوجه بلونين، والخيط بينهما ───────── */
+.t-compare { margin: 14px 0 22px; }
+.t-cmp-intro { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 4px; }
+.t-cmp-intro .ico { color: var(--thread); }
+.t-tools { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 0 10px; }
+.t-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--label); font: inherit; font-size: 14px; cursor: pointer; }
+.t-toggle[aria-pressed='true'] { color: var(--key); }
+.faces { position: relative; }
+.faces::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 50%; width: 2px; margin-left: -1px; background: repeating-linear-gradient(var(--thread) 0 10px, transparent 10px 14px); }
+.face-heads, .face-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 26px; }
+.face-label-h { display: none; }
+.face-h { display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 18px; font-weight: 700; padding-bottom: 8px; }
+.face-label { grid-column: 1 / -1; justify-self: center; margin: 10px 0 2px; padding: 0 10px; background: var(--page); position: relative; font: 700 14px/1.6 var(--hand); color: var(--label); text-align: center; }
+.face-cell { font-size: 15.5px; line-height: 1.8; }
+.tone-a.face-h, .tone-a.face-cell .ink-bold { color: var(--ch); }
+.tone-b.face-h, .tone-b.face-cell .ink-bold { color: var(--term); }
+.face-cell.tone-a { text-align: right; }
+.face-cell.tone-b { text-align: right; }
+.t-cmpnote { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; font-family: var(--hand); color: var(--text); }
+.t-cmpnote .ico { color: var(--thread); flex: none; margin-top: 4px; }
+
+/* ───────── [تسلسل]: الخيط المتعرج ومحطاته ───────── */
+.t-seq { margin: 14px 0 22px; }
+.t-seq-intro { margin: 0 0 8px; font-weight: 700; }
+.stations { position: relative; list-style: none; margin: 0; padding: 0; }
+.stations::before {
+  content: ''; position: absolute; inset-inline-start: 15px; top: 27px; bottom: 27px; width: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 60'%3E%3Cpath d='M12 0C2 15 22 30 12 45S2 60 12 60' fill='none' stroke='%23E0442C' stroke-width='2.6'/%3E%3C/svg%3E") repeat-y center / 24px 60px;
+}
+.station { position: relative; display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: start; margin: 0 0 16px; }
+.station.zig .station-body { padding-inline-start: 8px; }
+.station-mark {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 54px; height: 54px; border: 0; border-radius: 50%;
+  background: var(--page); color: var(--ch); cursor: pointer;
+}
+.station-n { position: absolute; top: -6px; inset-inline-start: -4px; font: 700 15px/1 var(--hand); color: var(--key); }
+.station-mark:not(:has(svg)) .station-n { position: static; font-size: 24px; color: var(--ch); }
+.station.lit .station-mark { color: var(--key); filter: drop-shadow(0 0 10px rgb(242 201 76 / 0.7)); }
+.station.lit .station-body { color: #fff; }
+.station-body { padding-top: 10px; }
+.station-body > :last-child { margin-bottom: 0; }
+.t-loop { margin: 4px 0 0; font-family: var(--hand); color: var(--term); }
+.t-path { list-style: none; padding: 0; margin: 0; }
+.t-path li::before { content: '← '; color: var(--thread); }
+.t-cells { margin: 0; }
+.t-cells dt { font: 600 13px/1.6 var(--hand); color: var(--label); }
+.t-cells dd { margin: 0 0 6px; }
+
+/* ───────── رسمات الهجمات ───────── */
+.drawing { position: relative; display: grid; justify-items: start; margin: 6px 0 8px; min-height: 96px; }
+.draw-main { color: var(--ch); }
+.draw-with { position: absolute; top: 44px; inset-inline-start: 58px; color: var(--term); transform: rotate(-12deg); }
+.draw-key { margin-top: 4px; font: 700 15px/1.5 var(--hand); color: var(--key-ink); padding: 0 0.3em; background: linear-gradient(100deg, transparent 0.2em, var(--key) 0.35em, var(--key) calc(100% - 0.35em), transparent) 0 60% / 100% 80% no-repeat; }
+.t-tr .drawing { margin-bottom: 2px; }
+
+.t-xref { font-family: var(--hand); }
+.t-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--term); font-weight: 700; }
+
+/* ───────── «احجبي الكلمات»: لطخة حبر تُمسح ───────── */
+.blot {
+  position: relative; display: inline; padding: 0 0.3em; border: 0; font: inherit; font-weight: 700; color: transparent; cursor: pointer;
+  background: #05080a; border-radius: 42% 58% 46% 54% / 60% 44% 56% 40%; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.blot::after { content: ''; position: absolute; inset: -8px -2px; }
+.blot.on { color: var(--text); background: transparent; animation: wipe 0.45s ease-out; }
+@keyframes wipe { from { background: #05080a; clip-path: inset(0 0 0 0) } to { background: transparent } }
+.blot-cell { display: block; width: 100%; min-height: 44px; border: 0; border-radius: 40% 60% 45% 55% / 55% 45% 60% 40%; background: #05080a; cursor: pointer; }
+.blot-cell span { visibility: hidden; }
+
+/* مفتاح الألوان */
+.ink-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: 14px; }
+.t-trap-sample { font-family: var(--hand); color: var(--trap); }
+.t-discuss-sample { font-family: var(--hand); color: var(--term); }
+
+/* ───────── الشاشات الأعرض: أعمدة مصطفة بالمسافات ───────── */
+@media (min-width: 720px) {
+  .thread-sec { padding-inline-start: 64px; padding-inline-end: 24px; }
+  .thread-line { inset-inline-start: 18px; }
+  .t-pin { inset-inline-start: 24px; }
+  .thread-sec h2 { font-size: 46px; }
+  .t-table { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 22px; }
+  .t-table > [role='rowgroup'], .t-tr { display: contents; }
+  .t-headrow { position: static; width: auto; height: auto; clip: auto; display: contents; }
+  .t-th { font: 700 14px/1.6 var(--hand); color: var(--label); padding-bottom: 6px; }
+  .t-td { padding: 6px 0 14px; }
+  .t-label { display: none; }
+  .t-tr .drawing { grid-column: 1 / -1; }
+  .t-cols-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .t-col, .t-cell { order: 0; grid-column: var(--c); grid-row: var(--r); }
+  .face-heads, .face-row { grid-template-columns: 150px 1fr 1fr; }
+  .face-label-h { display: block; }
+  .face-label { grid-column: auto; justify-self: stretch; text-align: start; margin: 0; background: none; padding: 6px 0; }
+  .faces::before { left: calc(50% + 75px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread-line { clip-path: none; transition: none; }
+  .stamp-done, .ico.wig, .blot.on { animation: none; }
+}
