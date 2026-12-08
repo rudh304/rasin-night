@@ -121,6 +121,9 @@ try {
     const o = document.querySelector<HTMLElement>('.term-paper .opt')
     if (o) return o.click()
     document.querySelectorAll<HTMLElement>('.pool-btn').forEach(b => b.click())
+    // التوصيل: كل يسار ثم أي يمين
+    const cols = document.querySelectorAll('.term-paper .match-col')
+    if (cols.length) [...cols[0].querySelectorAll<HTMLElement>('.m-btn')].forEach(l => { l.click(); cols[1].querySelector<HTMLElement>('.m-btn:not(.linked)')?.click() })
     ;[...document.querySelectorAll<HTMLElement>('.term-paper .btn')].find(b => b.textContent!.startsWith('تحقّقي'))?.click()
   })
   await wait(300)
@@ -161,6 +164,8 @@ try {
     const o = document.querySelector<HTMLElement>('.opt')
     if (o) return o.click()
     document.querySelectorAll<HTMLElement>('.pool-btn').forEach(b => b.click())
+    const cols = document.querySelectorAll('.match-col')
+    if (cols.length) [...cols[0].querySelectorAll<HTMLElement>('.m-btn')].forEach(l => { l.click(); cols[1].querySelector<HTMLElement>('.m-btn:not(.linked)')?.click() })
     ;[...document.querySelectorAll<HTMLElement>('.btn')].find(b => b.textContent!.startsWith('تحقّقي'))?.click()
   })
   await wait(300)
