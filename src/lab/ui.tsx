@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Source } from './derive'
 import { StoryMenu } from '../story/StoryMenu'
+import { SiteFooter } from '../components/SiteFooter'
 import { useTitle } from '../useTitle'
 
 /** إطار أدوات الغرفة: المحتوى، وشريط سفلي في متناول الإبهام */
@@ -10,7 +11,7 @@ export function LabShell({ title, sub, back = '/lab', children }: { title: strin
   return (
     <>
       <div className="sc-top"><StoryMenu /></div>
-      <main className="lab">{children}</main>
+      <main className="lab">{children}<SiteFooter /></main>
       <nav className="dock" aria-label="التنقل">
         <Link className="dock-btn" to={back}>
           <span aria-hidden="true">→</span> {back === '/' ? 'الفهرس' : 'الغرفة'}

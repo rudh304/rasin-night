@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { Chapter } from '../content/types'
 import { useDone } from '../progress'
 import { useTitle } from '../useTitle'
+import { SiteFooter } from '../components/SiteFooter'
 import { WindowsBar } from '../story/WindowsBar'
 
 /** فهرس الفصول السبعة؛ كلها مفتوحة دون قفل */
@@ -64,6 +65,7 @@ export function IndexView({ chapters }: { chapters: Chapter[] }) {
           )
         })}
       </ol>
+      <SiteFooter />
     </main>
   )
 }

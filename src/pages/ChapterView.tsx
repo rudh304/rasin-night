@@ -8,6 +8,7 @@ import { useDone } from '../progress'
 import { CHAPTER_COLOR } from '../content/annotations'
 import { hasThread, InkLegend } from '../components/thread/ThreadSection'
 import { useTitle } from '../useTitle'
+import { SiteFooter } from '../components/SiteFooter'
 
 /** القسم الظاهر الآن على الشاشة، ليظهر في الشريط السفلي */
 function useCurrentSection(ids: string[]): string | null {
@@ -78,6 +79,7 @@ export function ChapterView({ chapter, chapters, story }: { chapter: Chapter; ch
             )}
           </nav>
         )}
+        <SiteFooter />
       </main>
 
       <nav className="dock" aria-label="التنقل">
