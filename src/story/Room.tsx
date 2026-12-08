@@ -7,7 +7,7 @@ import { CloudFog } from '@phosphor-icons/react'
 import { useFog } from './fog'
 import { ChaptersContext } from '../components/Blocks'
 import { Mizlaj, OmWaraq, SCARF } from './Characters'
-import { PhoneChat } from './Phone'
+import { PhoneReal } from './PhoneReal'
 import { CardOut, IdCard, PocketPhone, Printout, Shadow } from './pieces'
 import { FLOOR_LABEL, zoneColor } from './rooms'
 import { RoomSheets } from './RoomSheets'
@@ -240,7 +240,7 @@ export default function Room({ ch }: { ch: number }) {
       {/* النسخة الخفيفة لمن لم تمرّ بالبوابة والفحص: الجوال أولًا */}
       {!s.arrived && (
         <div className="intro">
-          <PhoneChat live onDone={() => patch(() => ({ arrived: true, phone: true }))} />
+          <PhoneReal first onClose={() => patch(() => ({ arrived: true, phone: true }))} onStudy={() => patch(() => ({ arrived: true, phone: true }))} />
         </div>
       )}
       <RoomSheets r={r} />

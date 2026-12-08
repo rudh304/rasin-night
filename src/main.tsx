@@ -12,7 +12,7 @@ import './components/thread/thread.css'
 
 const LabRoutes = lazy(() => import('./lab/LabRoutes'))
 const StoryRoutes = lazy(() => import('./story/StoryRoutes'))
-const StartScreen = lazy(() => import('./story/Phone').then(m => ({ default: m.StartScreen })))
+const StartScreen = lazy(() => import('./story/Start').then(m => ({ default: m.StartScreen })))
 
 function ScrollToTarget() {
   const { pathname, hash } = useLocation()

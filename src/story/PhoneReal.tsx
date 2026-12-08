@@ -1,16 +1,35 @@
 // جوالها (CHANGES-4 §6، §10، §11): يرتفع من الصينية إلى يدها ويملأ 88% من ارتفاع الشاشة.
 // شاشة قفل حية (بجعة على بحيرة ليلية)، القضية من رقم مجهول، ثم التذكير، ثم جوال يُستعمل بتطبيقاته الستة.
 // كل النصوص حرفية في script.ts (PHONE وINTRO). الخيارات تُحفظ في الجهاز فقط، ولا يُرسل شيء.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import monsterUrl from '../../reference/monster.svg?url'
 import { isRecord, persisted } from '../persist'
-import { Bold, ReminderText } from './Phone'
 import { QUOTE } from './quote'
 import { INTRO, PHONE } from './script'
 import { arm, sfx, vibrate } from './sound'
 import { reduced } from './pieces'
 import { toBody } from './portal'
 import './phone.css'
+
+/** «**…**» غامق */
+function Bold({ text }: { text: string }) {
+  return <>{text.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : <Fragment key={i}>{part}</Fragment>))}</>
+}
+
+/** نص التذكير حرفيًا، على شاشة الجوال مباشرة بلا ورقة، والاسم صغير في آخره */
+function ReminderText() {
+  return (
+    <div className="ph-rem">
+      <p className="ph-rem-verse">
+        <span>{INTRO.letter.verse[0]}</span>
+        <span>{INTRO.letter.verse[1]}</span>
+      </p>
+      <p className="ph-rem-poet">{INTRO.letter.poet}</p>
+      <p className="ph-rem-dua">{INTRO.letter.dua}</p>
+      <p className="ph-rem-sign">{INTRO.letter.sign}</p>
+    </div>
+  )
+}
 
 // ───────── ما يُحفظ من الجوال ─────────
 interface PhoneMemory {
@@ -257,7 +276,7 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
           {view === 'chat' && <CaseChat live={first && !caseDone} onFinish={() => { setCaseDone(true); setStack([]); setView('lock'); vibrate(30) }} />}
           {view === 'reminder' && (
             <AppFrame title={INTRO.reminder} onBack={back}>
-              <div className="ph-reminder"><ReminderText /></div>
+              <ReminderText />
               <button type="button" className="ph-btn" onClick={close}>{first ? PHONE.toReception : PHONE.close}</button>
             </AppFrame>
           )}

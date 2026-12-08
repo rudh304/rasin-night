@@ -1,16 +1,17 @@
 // نوافذ الغرفة، مشتركة بين النسختين: الدليل، قارئ الباب، الجوال، الدرج، الأوراق، المصعد.
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { SectionView } from '../components/SectionView'
 import { hasThread } from '../components/thread/ThreadSection'
 import { DoorQuiz } from './DoorQuiz'
 import { Modal } from './Modal'
-import { PhoneChat } from './Phone'
+import { PhoneReal } from './PhoneReal'
 import { FLOOR_LABEL, ROOMS, zoneColor } from './rooms'
 import { LOST, LOST_RETURNED, LOST_TITLE, OM, ROOM_NAMES } from './script'
 import { allSections, ar, sectionOf, unlocked, type RoomState } from './useRoom'
 
 export function RoomSheets({ r }: { r: RoomState }) {
   const { s, ch, sheet, setSheet, focus, rec } = r
+  const navigate = useNavigate()
   const quizSheet = sheet?.kind === 'quiz' ? sheet : null
   const evidenceSec = sheet?.kind === 'evidence' ? allSections.find(x => x.id === sheet.id) : null
   return (
@@ -39,9 +40,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
       )}
 
       {sheet?.kind === 'phone' && (
-        <Modal label="الجوال" onClose={() => setSheet(null)} className="modal-phone">
-          <PhoneChat live={false} onDone={() => setSheet(null)} doneLabel="أعيديه إلى جيبك" />
-        </Modal>
+        <PhoneReal first={false} onClose={() => setSheet(null)} onStudy={() => navigate('/')} />
       )}
 
       {sheet?.kind === 'drawer' && (

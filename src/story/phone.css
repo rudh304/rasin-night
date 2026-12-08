@@ -1,7 +1,12 @@
 /* جوالها (CHANGES-4 §6، §10، §11): يملأ 88% من ارتفاع الشاشة، بخط 14px فأكثر، بلا قص على 360×640 */
 .ph-layer {
   position: fixed;
-  inset: 0;
+  /* ارتفاع المساحة الظاهرة فعلًا: لا يختفي أسفله تحت شريط Safari السفلي */
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
   z-index: 60;
   display: grid;
   place-items: center;
@@ -13,7 +18,7 @@
 .ph-layer.up { background: rgba(8, 12, 20, 0.55); }
 @media (orientation: landscape) and (max-height: 500px) { .ph-device { --h: 92dvh; } }
 .ph-device {
-  --h: min(88dvh, calc(94vw / 0.47));
+  --h: min(calc(88dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), calc(94vw / 0.47));
   height: var(--h);
   /* أفقيًا: لا يضيق عن 300px فلا يتداخل شيء */
   width: max(calc(var(--h) * 0.47), min(300px, 94vw));
@@ -194,7 +199,13 @@
 .ph-btn { background: #F2C94C; color: #1b1505; border: 0; font-weight: 600; }
 .ph-btn.ghost { background: none; color: #7FA9DE; border: 1px solid #7FA9DE; align-self: flex-start; }
 .ph-toast { margin: 0; padding: 10px 12px; border-radius: 12px; background: #22395A; font-size: 14px; }
-.ph-reminder { font-size: 16px; }
+/* التذكير على الشاشة مباشرة: بلا ورقة ولا ظل، والاسم صغير في آخره */
+.ph-rem { padding: 8px 4px 4px; text-align: center; line-height: 1.8; }
+.ph-rem p { margin: 0; }
+.ph-rem-verse { display: grid; gap: 2px; font-size: 18px; font-weight: 600; }
+.ph-rem-poet { margin-top: 4px !important; font-size: 13px; opacity: 0.7; }
+.ph-rem-dua { margin-top: 22px !important; font-size: 15.5px; }
+.ph-rem-sign { margin-top: 14px !important; font-size: 12.5px; opacity: 0.75; }
 .ph-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ph-list button { width: 100%; min-height: 44px; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 0; border-radius: 12px; background: #16203a; color: inherit; text-align: start; font: 14px Alexandria, sans-serif; }
 .ph-list strong { font-size: 15px; }
