@@ -40,6 +40,16 @@ export interface EngineState {
   mizlajBusy: boolean
   /** الشخصيات ظاهرة (زر «تركيز» يخفيها) */
   characters: boolean
+  /** الكشاف البنفسجي: كلمات وبصمات على الجدران */
+  uv: boolean
+  /** ضباب النسيان: كثافته لكل دليل (0 بلا ضباب، 1 كثيف) */
+  fog: Record<string, number>
+  /** فُتح باب الغرفة: عادت أنوارها بلون منطقتها */
+  restored: boolean
+  /** من 1:47 إلى الفجر: 0 ليل، 1 شروق */
+  dawn: number
+  /** لون نافذة كل فصل على الواجهة ('' مطفأة) */
+  windows: string[]
 }
 
 const EYE = 1.6
@@ -48,6 +58,15 @@ const TURN = 1.9
 const R = 0.28
 const MIN_DPR = 0.75
 const SLOW_MS = 42
+
+/** لون السماء: ليل ← أزرق ← شروق */
+const NIGHT_C = new THREE.Color(C.night)
+const BLUE_C = new THREE.Color('#1f3a55')
+const SUN_C = new THREE.Color('#c98a62')
+function dawnColor(t: number) {
+  const c = new THREE.Color()
+  return t < 0.6 ? c.lerpColors(NIGHT_C, BLUE_C, t / 0.6) : c.lerpColors(BLUE_C, SUN_C, (t - 0.6) / 0.4)
+}
 
 export class Engine {
   readonly renderer: THREE.WebGLRenderer
@@ -111,11 +130,13 @@ export class Engine {
       force: (on: boolean) => { this.force = on; this.kick() },
       place: (x: number, z: number, yaw: number, pitch = -0.04) => { this.pitch = pitch; this.place(x, z, yaw) },
       area: () => this.area,
+      ids: () => this.world.hot.map(h => h.id),
       /** موضع شيء على الشاشة (لاختبار النقر الحقيقي) */
       screenOf: (id: string) => {
         const h = this.world.hot.find(x => x.id === id)
         if (!h) return null
         const v = new THREE.Vector3(...h.at).project(this.camera)
+        if (v.z > 1) return null
         const r = this.canvas.getBoundingClientRect()
         return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]
       },
@@ -129,8 +150,8 @@ export class Engine {
     }
   }
 
-  async load(tentIds: string[], start: [number, number, number]) {
-    this.world = await buildWorld(tentIds)
+  async load(tentIds: string[], uvWords: { id: string; word: string }[], start: [number, number, number]) {
+    this.world = await buildWorld(tentIds, uvWords)
     for (const g of Object.values(this.world.groups)) this.scene.add(g)
     this.world.groups.lobby.add(this.world.tentMesh)
 
@@ -191,6 +212,7 @@ export class Engine {
     this.placeCharacters()
     this.refreshGlows()
     this.refreshTents()
+    this.applyStudy()
     if (next.focus && next.focus !== prev.focus) this.approach(next.focus)
     if (next.phoneBuzz && !prev.phoneBuzz) this.scheduleBuzz()
     this.dirty = true
@@ -216,6 +238,21 @@ export class Engine {
       this.kick()
     }
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`
+  }
+
+  /** ما يعكس مذاكرتها: الضباب، الكشاف البنفسجي، نوافذ الفصول */
+  private applyStudy() {
+    const st = this.st
+    for (const [id, s] of Object.entries(this.world.fog)) {
+      const level = st.fog[id] ?? 0
+      s.visible = level > 0
+      s.material.opacity = 0.25 + 0.6 * level
+    }
+    this.world.uvMesh.visible = st.uv
+    const c = new THREE.Color()
+    st.windows.forEach((col, k) => this.world.windows.setColorAt(k, c.set(col || '#1c2a31')))
+    if (this.world.windows.instanceColor) this.world.windows.instanceColor.needsUpdate = true
+    this.dirty = true
   }
 
   setPaused(p: boolean) {
@@ -354,6 +391,11 @@ export class Engine {
       active = this.step(dt) || active
     }
     if (this.dirty || active) {
+      // الضباب يتمايل في الإطارات المرسومة أصلًا فقط (لا يطلب إطارات)، ويقف مع تقليل الحركة
+      if (!this.reduced && this.area === 'lobby') {
+        const w = t / 9000
+        for (const s of Object.values(this.world.fog)) if (s.visible) s.material.rotation = Math.sin(w + s.position.x) * 0.25
+      }
       const t0 = performance.now()
       this.renderer.render(this.scene, this.camera)
       this.frames++
@@ -533,6 +575,7 @@ export class Engine {
   }
 
   private isActive(id: string) {
+    if (id.startsWith('uv:')) return this.st.uv
     if (id === 'phone') return this.st.phoneBuzz
     if (['keys', 'cup', 'glasses', 'notebook'].includes(id)) return true
     if (id === 'om' || id === 'mizlaj') return this.st.characters
@@ -546,7 +589,7 @@ export class Engine {
     const c = new THREE.Color()
     this.world.hot.forEach((h, i) => {
       const d = Math.hypot(h.at[0] - this.pos.x, h.at[2] - this.pos.z)
-      const show = this.isActive(h.id) && h.area === this.area && d < h.near && !['keys', 'cup', 'glasses', 'notebook'].includes(h.id)
+      const show = this.isActive(h.id) && h.area === this.area && d < h.near && !['keys', 'cup', 'glasses', 'notebook'].includes(h.id) && !h.id.startsWith('uv:')
       const at = h.id === 'mizlaj' ? this.baseOf('mizlaj') : h.at
       m.makeScale(show ? 1 : 0, show ? 1 : 0, show ? 1 : 0).setPosition(at[0], at[1] + (h.id === 'mizlaj' ? 0.25 : 0.12), at[2])
       this.glows.setMatrixAt(i, m)
@@ -604,15 +647,24 @@ export class Engine {
   }
 
   private applyLights() {
-    // الخارج: ليل بإنارة السور. الداخل بعد البهو العازل: إنارة طوارئ والكشاف
-    const out = this.area === 'outside' || (this.area === 'vestibule' && !this.st.inside)
-    const dark = !out && !this.st.lit
-    this.ambient.intensity = out ? 0.7 : this.st.lit ? 1 : 0.26
-    this.hemi.intensity = out ? 0.75 : this.st.lit ? 0.6 : 0.2
-    this.torch.intensity = dark ? 30 : 0
+    // الخارج: ليل بإنارة السور، وسماؤه تتقدم نحو الفجر. الداخل بعد البهو العازل: إنارة طوارئ والكشاف.
+    // الغرفة التي فُتح بابها تستعيد أنوارها بلون منطقتها. الكشاف البنفسجي يخفت ما حوله لتبرز الكلمات.
+    const st = this.st
+    const out = this.area === 'outside' || (this.area === 'vestibule' && !st.inside)
+    const restored = this.area === 'lobby' && st.restored
+    const lit = st.lit || restored
+    const dark = !out && !lit
+    this.ambient.color.set(restored ? '#c4ecd4' : '#9fb4c8')
+    this.ambient.intensity = st.uv ? 0.2 : out ? 0.7 + 0.5 * st.dawn : lit ? (restored ? 0.85 : 1) : 0.26
+    this.hemi.intensity = st.uv ? 0.12 : out ? 0.75 : lit ? 0.6 : 0.2
+    this.torch.color.set(st.uv ? '#8f6bff' : '#ffe9a8')
+    this.torch.intensity = st.uv ? 34 : dark ? 30 : 0
+    const sky = dawnColor(st.dawn)
     const fog = this.scene.fog as THREE.Fog
+    fog.color.set(out ? sky : C.night)
+    this.renderer.setClearColor(out ? sky : C.night)
     fog.near = out ? 8 : 3
-    fog.far = out ? 40 : 18
+    fog.far = out ? 40 + 30 * st.dawn : 18
     this.dirty = true
   }
 

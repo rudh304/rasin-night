@@ -77,6 +77,12 @@ export interface World {
   sprites: { om: THREE.Sprite; mizlaj: THREE.Sprite }
   tents: { id: string; x: number; z: number }[]
   tentMesh: THREE.InstancedMesh
+  /** كلمات الكشاف البنفسجي وبصماته */
+  uvMesh: THREE.Mesh
+  /** ضباب النسيان حول كل دليل */
+  fog: Record<string, THREE.Sprite>
+  /** نوافذ الفصول السبعة على الواجهة */
+  windows: THREE.InstancedMesh
   start: [number, number, number]
   lobbyStart: [number, number, number]
   /** مواضع ثابتة يحتاجها المحرك */
@@ -89,7 +95,54 @@ const TENTS: [number, number][] = [
   [35.2, 31.2], [37.6, 33.6], [39.4, 30.8], [41.0, 34.8], [43.8, 31.9], [45.0, 34.7], [38.6, 35.3], [34.4, 34.0], [41.4, 32.4],
 ]
 
-export async function buildWorld(tentIds: string[]): Promise<World> {
+/** مواضع كلمات الكشاف البنفسجي على جدران الردهة: [x, y, z, الاتجاه] */
+const UV_SPOTS: [number, number, number, 'n' | 's' | 'e' | 'w'][] = [
+  [34.9, 2.85, 29.13, 's'], [37.8, 1.55, 29.13, 's'], [37.9, 2.55, 29.13, 's'], [45.7, 1.45, 29.13, 's'],
+  [32.13, 1.7, 30.4, 'e'], [32.13, 2.5, 31.2, 'e'], [32.13, 1.4, 35.4, 'e'], [32.13, 2.85, 35.2, 'e'],
+  [33.5, 2.5, 35.87, 'n'], [36.2, 1.75, 35.87, 'n'], [36.1, 2.75, 35.87, 'n'], [39.4, 2.75, 35.87, 'n'],
+  [43, 2.9, 35.87, 'n'], [46.2, 1.65, 35.87, 'n'], [46.6, 2.75, 35.87, 'n'], [48.2, 1.3, 35.87, 'n'],
+  [48.87, 2.75, 31.0, 'w'], [48.87, 2.75, 34.1, 'w'], [48.87, 0.6, 32.5, 'w'], [38.6, 2.2, 29.13, 's'],
+  [44.4, 2.65, 29.13, 's'], [32.13, 0.75, 30.6, 'e'],
+]
+/** بصمات تظهر بالكشاف البنفسجي */
+const FP_SPOTS: [number, number, number, 'n' | 's' | 'e' | 'w'][] = [
+  [36.9, 1.0, 29.13, 's'], [32.13, 1.15, 32.9, 'e'], [41.0, 1.1, 35.87, 'n'], [45.2, 1.0, 35.87, 'n'], [48.87, 1.6, 35.4, 'w'], [32.13, 2.2, 29.8, 'e'],
+]
+
+/** نسيج ضباب ناعم (مرسوم مرة واحدة) */
+function fogTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const ctx = c.getContext('2d')!
+  for (const [x, y, r] of [[64, 72, 50], [36, 66, 32], [92, 62, 34], [56, 44, 30], [80, 88, 28], [28, 88, 22], [102, 90, 22]]) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, 'rgba(214,222,228,0.8)')
+    g.addColorStop(0.55, 'rgba(206,214,222,0.35)')
+    g.addColorStop(1, 'rgba(200,208,216,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 128, 128)
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+/** بصمة إصبع بأقواس متداخلة */
+function drawPrint(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.save()
+  ctx.strokeStyle = '#c9b8ff'
+  ctx.lineWidth = 3
+  const cx = x + w / 2
+  const cy = y + h / 2 + 6
+  for (let r = 6; r < Math.min(w, h) / 2 - 4; r += 7) {
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, r * 0.8, r, 0, Math.PI * 1.1, Math.PI * 1.9 + (r % 14 ? 0.6 : 1))
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+export async function buildWorld(tentIds: string[], uvWords: { id: string; word: string }[] = []): Promise<World> {
   const mat = {
     solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
@@ -112,6 +165,8 @@ export async function buildWorld(tentIds: string[]): Promise<World> {
     guard: { text: 'نقطة الحراسة', size: 32, bg: '#1b2226', stripe: '#E1B04F' },
     booth: { text: 'الحارس', size: 36, bg: '#1b2226', stripe: '#E1B04F' },
     nums: { text: '1 2 3 4 5 6 7 8 9 10 11 12 13', size: 30, fg: '#ae3f2a' },
+    fp: { text: '', draw: { w: 90, h: 110, fn: drawPrint } },
+    ...Object.fromEntries(uvWords.map((u, i) => [`uv${i}`, { text: u.word, size: 40, weight: 700, fg: '#d8ccff' }])),
   }
   const { texture, slots } = await buildAtlas(signs)
   const signMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, vertexColors: true })
@@ -252,7 +307,6 @@ export async function buildWorld(tentIds: string[]): Promise<World> {
     o.glow.panel(47.5, 1.8, 43.65, 3, 3.2, 's', '#25333a')
     for (const x of [24, 29, 34, 38]) o.glow.panel(x, 3.0, 43.6, 1.6, 0.12, 's', '#a8b8bf')
     // نوافذ مضاءة قليلة في الطوابق العليا (ليل)
-    for (const [x, y] of [[24, 6], [30, 10], [36, 6], [26, 10], [47, 6]]) o.glow.panel(x, y, 43.7, 1.6, 2.2, 's', '#2b4a5c')
     o.solid.box(49, 0, 43.9, 60, 12, 44.2, C.concreteOut)
     sign('outside', 'rasinFacade', 54.5, 7.5, 44.22, 2.2, 's')
     o.glow.box(49, 0.02, 44.2, 60, 0.07, 44.25, C.z1)
@@ -427,6 +481,17 @@ export async function buildWorld(tentIds: string[]): Promise<World> {
     }
   }
 
+  // ───────── الكشاف البنفسجي: كلمات وبصمات على جدران الردهة ─────────
+  const uvB = new Batch()
+  const uvHot: Hot[] = []
+  uvWords.forEach((u, i) => {
+    const [x, y, z, f] = UV_SPOTS[i % UV_SPOTS.length]
+    const s = slots[`uv${i}`]
+    uvB.panel(x, y, z, 0.2 * s.aspect, 0.2, f, '#ffffff', s.uv)
+    uvHot.push({ id: `uv:${i}:${u.id}`, area: 'lobby', at: [x, y, z], near: 8, hit: Math.max(0.3, 0.1 * s.aspect) })
+  })
+  for (const [x, y, z, f] of FP_SPOTS) uvB.panel(x, y, z, 0.16, 0.2, f, '#ffffff', slots.fp.uv)
+
   // ───────── التجميع: رسمات قليلة لكل منطقة ─────────
   const groups = Object.fromEntries(areas.map(a => [a, new THREE.Group()])) as Record<Area, THREE.Group>
   const geos: THREE.BufferGeometry[] = []
@@ -561,14 +626,50 @@ export async function buildWorld(tentIds: string[]): Promise<World> {
     { x: 44.2, z: 31.4, area: 'lobby' as Area }, { x: 40.6, z: 30.5, area: 'lobby' as Area },
   ]
 
+  const uvMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true })
+  const uvGeo = uvB.geometry()
+  geos.push(uvGeo)
+  const uvMesh = new THREE.Mesh(uvGeo, uvMat)
+  uvMesh.visible = false
+  uvMesh.renderOrder = 3
+  groups.lobby.add(uvMesh)
+  hot.push(...uvHot)
+
+  // ضباب النسيان: سحابة خفيفة حول كل دليل (تظهر للأقسام التي فيها أخطاء)
+  const fogTex = fogTexture()
+  const fog: Record<string, THREE.Sprite> = {}
+  const fogAt = (id: string, x: number, y: number, z: number, w: number, h: number) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fogTex, transparent: true, depthWrite: false, opacity: 0, fog: false }))
+    s.position.set(x, y, z)
+    s.scale.set(w, h, 1)
+    s.visible = false
+    s.renderOrder = 4
+    groups.lobby.add(s)
+    fog[id] = s
+  }
+  tents.forEach(t => fogAt(t.id, t.x, 0.5, t.z, 2.1, 1.5))
+  fogAt('s-1.10', spots.board[0], 1.75, 29.7, 4.2, 2)
+
+  // نوافذ المبنى السبع (طابقان علويان): كل باب يُفتح يضيء نافذة فصله بلون منطقته
+  const winGeo = new THREE.PlaneGeometry(2.6, 2.2)
+  geos.push(winGeo)
+  const windows = new THREE.InstancedMesh(winGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }), 7)
+  const wm = new THREE.Matrix4()
+  for (let k = 0; k < 7; k++) {
+    windows.setMatrixAt(k, wm.makeTranslation(23.5 + k * 3.6, k % 2 ? 10 : 6, 43.68))
+    windows.setColorAt(k, new THREE.Color('#1c2a31'))
+  }
+  groups.outside.add(windows)
+
   const dispose = () => {
     geos.forEach(g => g.dispose())
     texture.dispose()
-    ;[mat.solid, mat.glow, mat.glass, signMat, leafMat, steelMat].forEach(m => m.dispose())
+    fogTex.dispose()
+    ;[mat.solid, mat.glow, mat.glass, signMat, leafMat, steelMat, uvMat].forEach(m => m.dispose())
   }
 
   return {
-    groups, colliders, hot, circles, doors, props, phoneScreen, sprites, tents, tentMesh,
+    groups, colliders, hot, circles, doors, props, phoneScreen, sprites, tents, tentMesh, uvMesh, fog, windows,
     start: [43, 65.5, 0],
     lobbyStart: [43, 34.6, 0],
     spots, dispose,

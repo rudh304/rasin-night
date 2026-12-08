@@ -64,3 +64,15 @@
   .w-counts { display: none; }
   .w-print .printout { max-height: 70vh; overflow: auto; }
 }
+
+/* الكشاف البنفسجي (التعديل 3) */
+.w-pill.w-uv { background: #2a2140; color: #d9ccff; box-shadow: 0 0 0 2px #8f6bff inset, 0 6px 18px rgb(0 0 0 / 0.5); }
+.w-pill.w-uv.on { background: #8f6bff; color: #fff; }
+.w-uv-hit {
+  position: absolute; z-index: 46; inset-inline: 16px; top: calc(70px + var(--safe-t, 0px)); max-width: 420px; margin-inline: auto;
+  display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-inline-start: 3px solid #8f6bff;
+  background: rgb(18 12 34 / 0.96); color: #e9e2ff;
+}
+.w-uv-word { margin: 0; font-size: 19px; font-weight: 700; color: #cbb8ff; text-shadow: 0 0 12px rgb(143 107 255 / 0.7); }
+.w-uv-src { margin: 0; font-size: 14px; opacity: 0.85; }
+.w-uv-hit .btn { min-height: 44px; }

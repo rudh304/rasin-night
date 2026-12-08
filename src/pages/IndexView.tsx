@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Chapter } from '../content/types'
 import { useDone } from '../progress'
+import { WindowsBar } from '../story/WindowsBar'
 
 /** فهرس الفصول السبعة؛ كلها مفتوحة دون قفل */
 export function IndexView({ chapters }: { chapters: Chapter[] }) {
@@ -14,6 +15,7 @@ export function IndexView({ chapters }: { chapters: Chapter[] }) {
         <Link className="lab-link story-link" to="/story">
           <span className="lab-link-name">القصة: ليلة في رَصين</span>
           <span className="lab-link-desc">غرف وأدلة وأبواب تُفتح بالإجابة</span>
+          <WindowsBar />
           <span className="lab-link-go" aria-hidden="true">←</span>
         </Link>
         <Link className="lab-link" to="/lab">

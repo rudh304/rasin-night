@@ -15,6 +15,9 @@ import { INTRO, LOST_TITLE, MIZLAJ, OM } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, story } from './state'
 import { ar, useRoom } from './useRoom'
+import { useFog } from './fog'
+import { ROOMS, zoneColor } from './rooms'
+import { uvWords } from '../content/annotations'
 import '../lab/lab.css'
 import './story.css'
 import './world3d.css'
@@ -42,6 +45,10 @@ export default function World3D() {
   const [vestibule, setVestibule] = useState(false)
   const [knockBusy, setKnockBusy] = useState(false)
   const still = useMemo(reduced, [])
+  const [uv, setUv] = useState(false)
+  const [uvHit, setUvHit] = useState<{ word: string; id: string } | null>(null)
+  const fogLevels = useFog(1)
+  const words = useMemo(() => uvWords(1), [])
 
   const inside = s.arrived || vestibule || (!!s.pos && areaAt(s.pos[0], s.pos[1]) !== 'outside')
   const phoneBuzz = !s.phone && !s.arrived
@@ -72,6 +79,11 @@ export default function World3D() {
     omBusy: beat?.who === 'om' || beat?.who === 'card' || omShake,
     mizlajBusy: mizlajAlert || knockBusy,
     characters: !focus,
+    uv: uv && !focus && area === 'lobby',
+    fog: fogLevels,
+    restored: s.doors.includes(1),
+    dawn: Math.min(1, s.doors.length / 7),
+    windows: ROOMS.map(d => (s.doors.includes(d.ch) ? zoneColor(d) : '')),
   }
   const stateRef = useRef(state)
   stateRef.current = state
@@ -89,6 +101,11 @@ export default function World3D() {
     if (id === 'reader') return s.card ? toReader() : undefined
     if (id === 'door') return doorOpen ? goNext() : s.card ? toReader() : undefined
     if (id.startsWith('s-')) return openEvidence(id)
+    if (id.startsWith('uv:')) {
+      const [, i, sec] = id.split(':')
+      sfx.click()
+      setUvHit({ word: words[Number(i)]?.word ?? '', id: sec })
+    }
   }
 
   useEffect(() => {
@@ -112,7 +129,7 @@ export default function World3D() {
     const start: [number, number, number] = st.arrived
       ? st.pos && ['lobby', 'security'].includes(areaAt(st.pos[0], st.pos[1])) ? st.pos : lobby
       : st.pos ?? [43, 65.5, 0]
-    e.load([...tents.map(t => t.id)], start).then(() => setLoaded(true))
+    e.load([...tents.map(t => t.id)], words, start).then(() => setLoaded(true))
     const ro = new ResizeObserver(() => e.resize())
     ro.observe(el)
     return () => { ro.disconnect(); e.dispose(); engine.current = null }
@@ -265,6 +282,15 @@ export default function World3D() {
         )}
         {omBubble && <p className="om-bubble w-om-bubble" role="status">{OM.nudge}</p>}
 
+        {/* الكشاف البنفسجي: كلمة ظهرت على الجدار، ومن أي دليل هي */}
+        {uv && uvHit && (
+          <div className="w-uv-hit" role="status">
+            <p className="w-uv-word">{uvHit.word}</p>
+            <p className="w-uv-src">{r.evidenceLabel(uvHit.id)}</p>
+            <button type="button" className="btn btn-torch" onClick={() => { const id = uvHit.id; setUvHit(null); openEvidence(id) }}>افتحي الدليل</button>
+          </div>
+        )}
+
         {/* عصا التحريك أسفل اليسار */}
         <Joystick onMove={(x, y) => engine.current?.setMove(x, y)} />
 
@@ -274,6 +300,11 @@ export default function World3D() {
             <button type="button" className="w-pill" onClick={skipIntro}>{INTRO.skip}</button>
           ) : (
             <button type="button" className="w-pill" onClick={nearest}>أقرب دليل</button>
+          )}
+          {s.arrived && area === 'lobby' && !focus && (
+            <button type="button" className={`w-pill w-uv ${uv ? 'on' : ''}`} aria-pressed={uv} onClick={() => { sfx.click(); setUv(v => !v); setUvHit(null) }}>
+              {uv ? 'أطفئي الكشاف' : 'كشاف بنفسجي'}
+            </button>
           )}
           {s.phone && <PocketPhone onOpen={() => setSheet({ kind: 'phone' })} className="w-phone" />}
           {s.card && (

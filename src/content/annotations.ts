@@ -126,3 +126,14 @@ export const ANNOTATIONS: Record<string, SectionAnn> = {
 export const annOf = (sectionId: string): SectionAnn | undefined => ANNOTATIONS[sectionId]
 
 export const chapterOfSection = (sectionId: string) => Number(sectionId.slice(2).split('.')[0])
+
+/** كلمات الكشاف البنفسجي (التعديل 3): الكلمات المميزة لأقسام فصل، دون أسماء أقسامها */
+export function uvWords(ch: number): { id: string; word: string }[] {
+  const out: { id: string; word: string }[] = []
+  for (const [id, a] of Object.entries(ANNOTATIONS)) {
+    if (chapterOfSection(id) !== ch) continue
+    for (const w of a.keys ?? []) out.push({ id, word: w })
+    for (const [, d] of a.drawings ?? []) out.push({ id, word: d.key })
+  }
+  return out
+}

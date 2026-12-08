@@ -84,7 +84,7 @@
   display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start;
 }
 .obj {
-  display: grid; justify-items: center; gap: 3px; min-width: 44px; min-height: 44px; padding: 4px; border: 0; border-radius: 8px;
+  position: relative; display: grid; justify-items: center; gap: 3px; min-width: 44px; min-height: 44px; padding: 4px; border: 0; border-radius: 8px;
   background: rgb(11 16 17 / 0.35); transition: transform 0.15s;
 }
 .obj:active { transform: scale(0.96); }
@@ -455,3 +455,10 @@
 /* دليل بأسلوب «الخيط الأحمر» */
 .modal-thread { background: #141C22; }
 .modal-thread .evidence-tag { color: #F9B7A6; }
+
+/* ضباب النسيان (التعديل 3): غشاء فوق الدليل الذي له أسئلة في «أخطائي» */
+.tent .fog-mark, .obj .fog-mark { position: absolute; z-index: 2; color: #c9d3d6; pointer-events: none; filter: drop-shadow(0 0 6px rgb(201 211 214 / 0.6)); }
+.tent .fog-mark { top: -10px; right: -12px; }
+.obj .fog-mark { top: 2px; inset-inline-start: 2px; }
+.tent.fogged::before, .obj.fogged .obj-art { filter: blur(0.6px) saturate(0.55); }
+

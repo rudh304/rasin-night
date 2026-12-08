@@ -3,6 +3,8 @@
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { Link } from 'react-router'
 import chapters from 'virtual:content'
+import { CloudFog } from '@phosphor-icons/react'
+import { useFog } from './fog'
 import { ChaptersContext } from '../components/Blocks'
 import { Mizlaj, OmWaraq, SCARF } from './Characters'
 import { PhoneChat } from './Phone'
@@ -21,6 +23,7 @@ export { unlocked } from './useRoom'
 
 export default function Room({ ch }: { ch: number }) {
   const r = useRoom(ch)
+  const fog = useFog(ch)
   const {
     def, sections, tents, s, focus, beat, setSheet, knockAnim, mizlajLine, omBubble, omShake, mizlajAlert, lit, setLit, catcherRef,
     doorOpen, mizlajAwake, covering, tip, found, next, rank, shadowAt, goal, advance, tapAdvance, skipAll, tapOm, knock, toggleFocus, openEvidence, toReader, goNext,
@@ -123,8 +126,9 @@ export default function Room({ ch }: { ch: number }) {
               const sec = allSections.find(x => x.id === o.id)!
               const seen = s.evidence.includes(o.id)
               return (
-                <button key={o.id} type="button" className={`obj ${seen ? 'seen' : ''}`} onClick={() => openEvidence(o.id)} aria-label={`${o.tag}: ${sec.num} ${sec.title}`}>
+                <button key={o.id} type="button" className={`obj ${seen ? 'seen' : ''} ${fog[o.id] ? 'fogged' : ''}`} onClick={() => openEvidence(o.id)} aria-label={`${o.tag}: ${sec.num} ${sec.title}${fog[o.id] ? ' (عليه ضباب النسيان)' : ''}`}>
                   <span className="obj-art">{o.art(seen)}</span>
+                  {!!fog[o.id] && <CloudFog className="fog-mark" size={26} weight="duotone" aria-hidden="true" style={{ opacity: 0.45 + 0.55 * fog[o.id] }} />}
                   <span className="tag">{o.tag}</span>
                 </button>
               )
@@ -170,8 +174,9 @@ export default function Room({ ch }: { ch: number }) {
         {/* ───────── الأرض: أرقام الأدلة ───────── */}
         <section className="floor" aria-label="الأدلة">
           {tents.map((sec, i) => (
-            <button key={sec.id} type="button" className={`tent ${s.evidence.includes(sec.id) ? 'seen' : ''}`} onClick={() => openEvidence(sec.id)} aria-label={`دليل ${i + 1}: ${sec.num} ${sec.title}`}>
+            <button key={sec.id} type="button" className={`tent ${s.evidence.includes(sec.id) ? 'seen' : ''} ${fog[sec.id] ? 'fogged' : ''}`} onClick={() => openEvidence(sec.id)} aria-label={`دليل ${i + 1}: ${sec.num} ${sec.title}${fog[sec.id] ? ' (عليه ضباب النسيان)' : ''}`}>
               <span aria-hidden="true">{i + 1}</span>
+              {!!fog[sec.id] && <CloudFog className="fog-mark" size={22} weight="duotone" aria-hidden="true" style={{ opacity: 0.45 + 0.55 * fog[sec.id] }} />}
             </button>
           ))}
         </section>

@@ -2,6 +2,8 @@
 // يُستعمل في الفحص الأمني (ثلاثي الأبعاد)، وفي النسخة الخفيفة، ومن زر الجوال في الجيب.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { INTRO } from './script'
+import { ROOMS, zoneColor } from './rooms'
+import { story } from './state'
 import { arm, sfx, vibrate } from './sound'
 import './story.css'
 
@@ -109,14 +111,22 @@ export function PhoneChat({ live, onDone, doneLabel = 'ضعي الجوال في 
 }
 
 /** شاشة البدء: رَصين من الخارج ليلًا */
+/** من 1:47 إلى الفجر: أسفل السماء يزرقّ ثم يحمرّ مع الأبواب (كالمشهد ثلاثي الأبعاد) */
+function dawnSky(t: number) {
+  const mix = (a: number[], b: number[], k: number) => '#' + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join('')
+  const night = [0x12, 0x1a, 0x1d], blue = [0x1f, 0x3a, 0x55], sun = [0xc9, 0x8a, 0x62]
+  return t < 0.6 ? mix(night, blue, t / 0.6) : mix(blue, sun, (t - 0.6) / 0.4)
+}
+
 export function StartScreen({ onEnter, onStudy, onSkip }: { onEnter: () => void; onStudy: () => void; onSkip: () => void }) {
+  const doors = story.use().doors
   return (
     <div className="start" role="dialog" aria-modal="true" aria-label="رَصين">
       <svg className="start-art" viewBox="0 0 360 260" aria-hidden="true">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#05080a" />
-            <stop offset="1" stopColor="#121a1d" />
+            <stop offset="0" stopColor={doors.length >= 5 ? '#1f3a55' : '#05080a'} />
+            <stop offset="1" stopColor={dawnSky(doors.length / 7)} />
           </linearGradient>
         </defs>
         <rect width="360" height="260" fill="url(#sky)" />
@@ -125,7 +135,11 @@ export function StartScreen({ onEnter, onStudy, onSkip }: { onEnter: () => void;
         <rect x="40" y="70" width="280" height="130" fill="#1a2326" />
         <rect x="40" y="70" width="200" height="130" fill="#16242c" />
         {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M${62 + i * 22} 70v130`} stroke="#0d1417" strokeWidth="2" />)}
-        {[[84, 96], [150, 140], [194, 96]].map(([x, y]) => <rect key={x} x={x} y={y} width="18" height="24" fill="#2b4a5c" />)}
+        {/* نافذة لكل فصل: تُضاء بلون منطقته حين يُفتح بابه */}
+        {ROOMS.map((d, k) => {
+          const on = doors.includes(d.ch)
+          return <rect key={d.ch} x={56 + k * 26} y={k % 2 ? 128 : 92} width="16" height="22" fill={on ? zoneColor(d) : '#1c2a31'} opacity={on ? 0.95 : 1} />
+        })}
         <rect x="132" y="160" width="30" height="40" fill="#3a5f93" opacity="0.8" />
         <text x="285" y="108" textAnchor="middle" fill="#e2e7e5" fontSize="26" fontWeight="600" fontFamily="Alexandria">رَصين</text>
         <rect x="40" y="198" width="280" height="3" fill="#6CC296" />

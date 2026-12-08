@@ -1,5 +1,6 @@
 // لقطات رَصين ثلاثي الأبعاد بمقاس جوال من كل محطة.
 // الاستعمال: npm run build ثم vite preview --port 4180، ثم: npx tsx scripts/e2e/shots3d.ts <مجلد اللقطات>
+import { readFileSync } from 'node:fs'
 import puppeteer, { type Page } from 'puppeteer-core'
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
@@ -11,9 +12,13 @@ const BASE = {
 }
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-async function station(page: Page, name: string, state: object, opts: { place?: [number, number, number, number?]; wait?: number; then?: (p: Page) => Promise<void> } = {}) {
+async function station(page: Page, name: string, state: object, opts: { place?: [number, number, number, number?]; wait?: number; then?: (p: Page) => Promise<void>; store?: Record<string, unknown> } = {}) {
   await page.goto(`${URL0}/`, { waitUntil: 'load' })
-  await page.evaluate(s => { localStorage.clear(); localStorage.setItem('rasin-night:story:v1', JSON.stringify(s)) }, { ...BASE, ...state })
+  await page.evaluate((s, extra) => {
+    localStorage.clear()
+    localStorage.setItem('rasin-night:story:v1', JSON.stringify(s))
+    for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, JSON.stringify(v))
+  }, { ...BASE, ...state }, opts.store ?? {})
   await page.goto(`${URL0}/story/1`, { waitUntil: 'load' })
   await wait(2500)
   if (opts.place) await page.evaluate(`window.__rasin.place(${opts.place.join(',')})`)
@@ -52,6 +57,38 @@ try {
   await run('09-lobby-north', { arrived: true, phone: true, card: true, omMet: true, pos: [43, 35.2, 0] }, { place: [41, 35.4, 0] })
   await run('10-lobby-west', { arrived: true, phone: true, card: true, omMet: true, pos: [36, 33, 0] }, { place: [36.5, 33.2, 1.45, -0.05] })
   await run('11-lobby-east', { arrived: true, phone: true, card: true, omMet: true, mizlajMet: true, pos: [41, 33, 0] }, { place: [41, 32.4, -1.5, -0.08] })
+  // التعديل 3: الكشاف البنفسجي، ضباب النسيان، عودة الأنوار، الفجر
+  const met = { arrived: true, phone: true, card: true, omMet: true, mizlajMet: true }
+  const uvOn = async (p: Page) => {
+    await p.evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent === 'كشاف بنفسجي').click()`)
+    await wait(700)
+  }
+  await run('13-uv-a', { ...met, pos: [40.5, 32.5, 0] }, { place: [40.5, 32.5, 0], then: uvOn })
+  await run('14-uv-b', { ...met, pos: [40.5, 32.5, 0] }, { place: [40.5, 32.5, Math.PI], then: uvOn })
+  await run('15-uv-tap', { ...met, pos: [40.5, 32.5, 0] }, {
+    place: [40.5, 32.5, Math.PI, 0.1],
+    then: async p => {
+      await uvOn(p)
+      // أول كلمة ظاهرة في وسط الشاشة
+      const at = (await p.evaluate("(() => { for (const id of window.__rasin.ids()) { if (!id.startsWith('uv:')) continue; const s = window.__rasin.screenOf(id); if (s && s[0] > 40 && s[0] < 320 && s[1] > 180 && s[1] < 600) return s } return null })()")) as [number, number] | null
+      const xy = at ?? [180, 300]
+      await p.touchscreen.tap(Math.round(xy[0]), Math.round(xy[1]))
+      await wait(600)
+    },
+  })
+  const ch1 = (JSON.parse(readFileSync('content/questions.json', 'utf8')) as { id: string; ch: number; type: string }[]).filter(q => q.ch === 1 && q.type !== 'case')
+  const fog = Object.fromEntries(ch1.map((q, i) => [q.id, i % 3 === 0 ? 1 : 0]))
+  await run('16-fog', { ...met, pos: [40.5, 32.5, 0] }, {
+    store: { 'rasin-night:mistakes:v1': fog },
+    then: async p => {
+      await p.evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent === 'أقرب دليل').click()`)
+      await wait(1500)
+    },
+  })
+  await run('17-restored', { ...met, doors: [1], evidence: [], pos: [40.5, 32.5, 0] }, { place: [40.5, 32.5, 0] })
+  await run('18-dawn-none', {}, { place: [43, 62, 0, 0.12] })
+  await run('18-dawn-half', { doors: [1, 2, 3] }, { place: [43, 62, 0, 0.12] })
+  await run('19-dawn-full', { doors: [1, 2, 3, 4, 5, 6, 7] }, { place: [43, 62, 0, 0.12] })
   await page.setViewport({ width: 740, height: 360, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   await run('12-landscape', { arrived: true, phone: true, card: true, omMet: true, pos: [41, 35, 0] }, { place: [41, 35.3, 0.35] })
 } finally {
