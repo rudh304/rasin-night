@@ -69,8 +69,6 @@ export class EntranceEngine {
   private led: THREE.MeshBasicMaterial
   private yaw = 0
   private pitch = 0
-  private gyro = { q: new THREE.Quaternion(), on: false, base: null as number | null, yaw: 0, pitch: 0, p0: 0 }
-  private onOrientRef = (e: DeviceOrientationEvent) => this.onOrient(e)
   private opening = -1
   private finished = false
   private last = 0
@@ -256,7 +254,6 @@ export class EntranceEngine {
       const d = drag
       drag = null
       if (!d || d.moved > 10) return
-      this.enableGyro()
       if (this.hitDoor(e.clientX, e.clientY)) this.ev.onDoor()
     }
     c.addEventListener('pointerdown', down)
@@ -279,36 +276,6 @@ export class EntranceEngine {
     return !!hit && Math.abs(hit.x) < DOOR_W / 2 + 0.45 && hit.y > 0 && hit.y < DOOR_H + 0.8
   }
 
-  /** داخل click أو pointerup (Safari يطلب الإذن داخل لمسة) */
-  enableGyro() {
-    if (this.gyro.on) return
-    const D = (globalThis as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent
-    if (!D || !matchMedia('(pointer: coarse)').matches) return
-    const start = () => {
-      if (this.gyro.on) return
-      this.gyro.on = true
-      window.addEventListener('deviceorientation', this.onOrientRef)
-      this.disposers.push(() => window.removeEventListener('deviceorientation', this.onOrientRef))
-    }
-    if (!D.requestPermission) return start()
-    D.requestPermission().then(r => { if (r === 'granted') start() }).catch(() => {})
-  }
-
-  private onOrient(e: DeviceOrientationEvent) {
-    if (e.alpha == null || e.beta == null || e.gamma == null) return
-    const d = THREE.MathUtils.degToRad
-    const orient = d((screen.orientation?.angle ?? 0) as number)
-    const q = this.gyro.q
-    q.setFromEuler(new THREE.Euler(d(e.beta), d(e.alpha), -d(e.gamma), 'YXZ'))
-    q.multiply(new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2))
-    q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -orient))
-    const ex = new THREE.Euler().setFromQuaternion(q, 'YXZ')
-    // أول قراءة: يبقى الاتجاه الحالي، وكيفما أمسكت جوالها يبدأ النظر أفقيًا
-    if (this.gyro.base === null) { this.gyro.base = -ex.y; this.gyro.p0 = -ex.x }
-    this.gyro.yaw = ex.y + this.gyro.base
-    this.gyro.pitch = ex.x + this.gyro.p0
-  }
-
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth
     const h = this.canvas.clientHeight || window.innerHeight
@@ -325,8 +292,8 @@ export class EntranceEngine {
     const dt = Math.min(0.1, (t - this.last) / 1000)
     this.last = t
     const cam = this.camera
-    let yaw = this.yaw + (this.gyro.on ? this.gyro.yaw : 0)
-    let pitch = this.pitch - (this.gyro.on ? this.gyro.pitch : 0)
+    let yaw = this.yaw
+    let pitch = this.pitch
     if (this.opening >= 0) {
       this.opening += dt
       const o = this.opening

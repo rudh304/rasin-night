@@ -5,7 +5,6 @@ import chapters from 'virtual:content'
 import { ChapterView } from './pages/ChapterView'
 import { IndexView } from './pages/IndexView'
 import { Gate, LAB_GATE } from './story/Gate'
-import { requestGyro } from './story/gyro'
 import { patch, story } from './story/state'
 import './styles.css'
 import './components/thread/thread.css'
@@ -34,8 +33,7 @@ function Home() {
       {!seen && (
         <Suspense fallback={<div className="intro" />}>
           <StartScreen
-            // إذن الجيروسكوب داخل النقرة نفسها (iOS)
-            onEnter={() => { requestGyro(); patch(() => ({ introSeen: true })); navigate('/story') }}
+            onEnter={() => { patch(() => ({ introSeen: true })); navigate('/story') }}
             onStudy={() => patch(() => ({ introSeen: true }))}
           />
         </Suspense>

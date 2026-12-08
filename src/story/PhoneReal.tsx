@@ -86,13 +86,12 @@ const NOTE_ICON = (app: string) => (app.startsWith('سوسي') ? 'chat' : APP_IC
 
 // ───────── خلفية القفل: سماء ليلية وقمر وبحيرة، وبجعة بيضاء كاملة بانعكاسها في مساحتها أسفل الشاشة ─────────
 // dawn: الختام عند الفجر، السماء والبحيرة في ضوء الشروق بدل القمر
-export function Wallpaper({ tilt, dawn = false }: { tilt: [number, number]; dawn?: boolean }) {
-  const [tx, ty] = tilt
+export function Wallpaper({ dawn = false }: { dawn?: boolean }) {
   const sky = dawn ? ['#1f2d55', '#8a6f93', '#f2b98a'] : ['#0b1330', '#1c2b5a', '#2a3b6e']
   const lake = dawn ? ['#c99a8c', '#2a2d4a'] : ['#22336a', '#050916']
   return (
     <div className="ph-wall" aria-hidden="true">
-      <svg viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice" style={{ transform: `translate(${tx * -4}px, ${ty * -4}px) scale(1.06)` }}>
+      <svg viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id={`ph-sky${dawn ? 'd' : ''}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={sky[0]} /><stop offset=".7" stopColor={sky[1]} /><stop offset="1" stopColor={sky[2]} /></linearGradient>
           <linearGradient id={`ph-lake${dawn ? 'd' : ''}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={lake[0]} /><stop offset="1" stopColor={lake[1]} /></linearGradient>
@@ -118,7 +117,7 @@ export function Wallpaper({ tilt, dawn = false }: { tilt: [number, number]; dawn
 }
 
 /** بجعة أنيقة كاملة، وجهها إلى اليسار، وانعكاسها يتلاشى في الماء */
-export function Swan({ tilt }: { tilt: [number, number] }) {
+export function Swan() {
   const body = (
     <>
       <path d="M64 92C58 74 80 63 108 63c34 0 62 7 86-5 8-4 15-9 22-11-3 19-14 35-34 43-34 11-86 10-118 2z" fill="url(#sw-body)" />
@@ -133,7 +132,7 @@ export function Swan({ tilt }: { tilt: [number, number] }) {
   )
   return (
     <div className="ph-swan" aria-hidden="true">
-      <svg viewBox="0 0 260 190" preserveAspectRatio="xMidYMax meet" style={{ transform: `translate(${tilt[0] * 6}px, ${tilt[1] * 2}px)` }}>
+      <svg viewBox="0 0 260 190" preserveAspectRatio="xMidYMax meet">
         <defs>
           <linearGradient id="sw-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#d7deee" /></linearGradient>
           <linearGradient id="sw-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
@@ -166,7 +165,6 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
   // القضية: هل قُرئت، وهل نزل التذكير
   const [caseDone, setCaseDone] = useState(!first)
   const [unknown, setUnknown] = useState(false)
-  const [tilt, setTilt] = useState<[number, number]>([0, 0])
   const [up, setUp] = useState(false)
 
   // يرتفع إلى يدها
@@ -200,16 +198,6 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
   // إغلاقه أول مرة: يصغر ويطير إلى ☰
   const device = useRef<HTMLDivElement>(null)
   const [flyTo, setFlyTo] = useState<string | null>(null)
-  // ميل الجوال: الخلفية تنزاح قليلًا
-  useEffect(() => {
-    if (still) return
-    const on = (e: DeviceOrientationEvent) => {
-      if (e.beta == null || e.gamma == null) return
-      setTilt([Math.max(-1, Math.min(1, e.gamma / 30)), Math.max(-1, Math.min(1, (e.beta - 60) / 30))])
-    }
-    window.addEventListener('deviceorientation', on)
-    return () => window.removeEventListener('deviceorientation', on)
-  }, [still])
 
   const go = (v: View) => { arm(); sfx.click(); if (v === 'chat') setOpened(true); setStack(s => [...s, view]); setView(v) }
   const back = () => {
@@ -260,7 +248,6 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
         <div className="ph-screen">
           {view === 'lock' && (
             <LockScreen
-              tilt={tilt}
               notices={notices}
               onOpen={n => n.open && go(n.open)}
               onUnlock={() => go('home')}
@@ -280,13 +267,13 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
               <button type="button" className="ph-btn" onClick={close}>{first ? PHONE.toReception : PHONE.close}</button>
             </AppFrame>
           )}
-          {view === 'home' && <Home tilt={tilt} onOpen={app => go(({ القضية: 'chat', البريد: 'mail', المحادثات: 'sosi', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes' } as Record<string, View>)[app])} />}
+          {view === 'home' && <Home onOpen={app => go(({ القضية: 'chat', البريد: 'mail', المحادثات: 'sosi', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes' } as Record<string, View>)[app])} />}
           {view === 'mail' && <MailApp onBack={back} />}
           {view === 'sosi' && <SosiApp onBack={back} />}
           {view === 'cal' && <CalendarApp onBack={back} />}
           {view === 'alarm' && <AlarmApp onBack={back} onStudy={() => { close(); onStudy() }} />}
           {view === 'notes' && <NotesApp onBack={back} />}
-          <div className="ph-glare" style={{ transform: `translate(${tilt[0] * 30}px, ${tilt[1] * 20}px)` }} aria-hidden="true" />
+          <div className="ph-glare" aria-hidden="true" />
           {/* شريط الرجوع: سحب للأعلى أو نقرة */}
           {/* على شاشة القفل: السحب للأعلى يفتح الجوال؛ وفي غيرها رجوع */}
           {!waiting && <HomeBar onBack={view === 'lock' ? () => go('home') : back} />}
@@ -313,8 +300,7 @@ function HomeBar({ onBack }: { onBack: () => void }) {
 }
 
 /** guided: أول مرة ينبض الإشعار المطلوب وتخفت البقية، وتحته hint. locked: لا يُفتح الجوال قبل الرسالة */
-function LockScreen({ tilt, notices, onOpen, onUnlock, guided = false, locked = false, hint }: {
-  tilt: [number, number]
+function LockScreen({ notices, onOpen, onUnlock, guided = false, locked = false, hint }: {
   notices: Notice[]
   onOpen: (n: Notice) => void
   onUnlock: () => void
@@ -324,7 +310,7 @@ function LockScreen({ tilt, notices, onOpen, onUnlock, guided = false, locked = 
 }) {
   return (
     <div className={`ph-lock ${guided && notices.some(n => n.hot) ? 'guided' : ''}`}>
-      <Wallpaper tilt={tilt} />
+      <Wallpaper />
       <p className="ph-city">{PHONE.city.split(' ')[0]} <span dir="ltr">{PHONE.city.split(' ')[1]}</span></p>
       <p className="ph-time" dir="ltr">1:47</p>
       <ul className="ph-notices">
@@ -348,7 +334,7 @@ function LockScreen({ tilt, notices, onOpen, onUnlock, guided = false, locked = 
           )
         })}
       </ul>
-      <Swan tilt={tilt} />
+      <Swan />
       {!locked && <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="افتحي الجوال" />}
     </div>
   )
@@ -400,10 +386,10 @@ function CaseChat({ live, onFinish }: { live: boolean; onFinish: () => void }) {
   )
 }
 
-function Home({ tilt, onOpen }: { tilt: [number, number]; onOpen: (app: string) => void }) {
+function Home({ onOpen }: { onOpen: (app: string) => void }) {
   return (
     <div className="ph-home">
-      <Wallpaper tilt={tilt} />
+      <Wallpaper />
       <p className="ph-time small" dir="ltr">1:47</p>
       <ul className="ph-apps">
         {PHONE.apps.map(a => (

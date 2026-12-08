@@ -89,7 +89,6 @@ const RAD = 0.26
 const EYE = 1.65
 const SPEED = 2.4
 const LIM = THREE.MathUtils.degToRad(75)
-const UP = new THREE.Vector3(0, 1, 0)
 
 export interface RealState {
   /** مِزلاج يغطي القارئ (قبل الطقتين) */
@@ -161,9 +160,6 @@ export class RealEngine {
   private selKey = ''
   private miz = { off: 0 }
   private reduced: boolean
-  /** الجيروسكوب */
-  private gyro = { q: new THREE.Quaternion(), on: false, base: null as number | null, p0: 0, asking: false, denied: false }
-  private gyroListener = (e: DeviceOrientationEvent) => this.onOrient(e)
   private disposers: (() => void)[] = []
 
   constructor(
@@ -257,7 +253,6 @@ export class RealEngine {
     this.camera.rotation.set(this.pitch, yaw, 0, 'YXZ')
     this.vel.set(0, 0)
     this.tween = null
-    this.gyro.base = null
     this.checkArea()
   }
 
@@ -276,28 +271,6 @@ export class RealEngine {
   }
 
   hotspots() { return HOTS }
-
-  /**
-   * يطلب الإذن داخل click أو touchend (Safari يرفضه في pointerdown)، وأول مرة عند «ادخلي رَصين».
-   * إن رُفض لأنه خارج نقرة يُعاد في النقرة التالية؛ ومن ترفض صراحة يبقى لها السحب ولا يُسأل ثانية.
-   */
-  enableGyro() {
-    if (this.gyro.on || this.gyro.asking || this.gyro.denied) return
-    const D = (globalThis as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent
-    if (!D) return
-    const start = () => {
-      if (this.gyro.on) return
-      this.gyro.on = true
-      window.addEventListener('deviceorientation', this.gyroListener)
-      this.disposers.push(() => window.removeEventListener('deviceorientation', this.gyroListener))
-    }
-    if (!D.requestPermission) return start()
-    this.gyro.asking = true
-    D.requestPermission()
-      .then(r => { if (r === 'granted') start(); else this.gyro.denied = true })
-      .catch(() => {})
-      .finally(() => { this.gyro.asking = false })
-  }
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth
@@ -399,9 +372,6 @@ export class RealEngine {
     c.addEventListener('pointermove', moveEv)
     c.addEventListener('pointerup', up)
     c.addEventListener('pointercancel', cancel)
-    const ask = () => this.enableGyro()
-    c.addEventListener('click', ask)
-    c.addEventListener('touchend', ask)
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
     window.addEventListener('blur', blur)
@@ -410,8 +380,6 @@ export class RealEngine {
       c.removeEventListener('pointermove', moveEv)
       c.removeEventListener('pointerup', up)
       c.removeEventListener('pointercancel', cancel)
-      c.removeEventListener('click', ask)
-      c.removeEventListener('touchend', ask)
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
       window.removeEventListener('blur', blur)
@@ -433,25 +401,6 @@ export class RealEngine {
   }
   private hideStick() { this.ui.stick.style.opacity = '0' }
 
-  private onOrient(e: DeviceOrientationEvent) {
-    if (e.alpha == null || e.beta == null || e.gamma == null) return
-    const d = THREE.MathUtils.degToRad
-    const orient = d((screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) as number)
-    const q = this.gyro.q
-    q.setFromEuler(new THREE.Euler(d(e.beta), d(e.alpha), -d(e.gamma), 'YXZ'))
-    q.multiply(new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2))
-    q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -orient))
-    // أول قراءة: يبقى الاتجاه الذي تنظر إليه الآن، ويصير السحب إضافة عليه
-    if (this.gyro.base === null) {
-      const ex = new THREE.Euler().setFromQuaternion(q, 'YXZ')
-      this.gyro.base = this.yaw - ex.y
-      // معايرة الميل: كيفما أمسكت جوالها أول مرة يبدأ النظر أفقيًا
-      this.gyro.p0 = -ex.x
-      this.yaw = this.lookYaw = 0
-      this.pitch = this.lookPitch = 0
-    }
-  }
-
   // ───────── الإطار ─────────
   private frame(t: number) {
     if (!this.running) return
@@ -470,13 +419,7 @@ export class RealEngine {
     const k = this.reduced ? 1 : Math.min(1, dt * 14)
     this.yaw += (this.lookYaw - this.yaw) * k
     this.pitch += (this.lookPitch - this.pitch) * k
-    // مع الجيروسكوب: اتجاه الجوال نفسه، والسحب يضيف إليه التفاتًا
-    if (this.gyro.on && this.gyro.base !== null) {
-      this.camera.quaternion.setFromAxisAngle(UP, this.gyro.base + this.yaw).multiply(this.gyro.q)
-      this.camera.rotateX(this.pitch + this.gyro.p0)
-    } else {
-      this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
-    }
+    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
     const heading = new THREE.Euler().setFromQuaternion(this.camera.quaternion, 'YXZ').y
     if (!this.looked && Math.abs(Math.atan2(Math.sin(heading - this.startYaw), Math.cos(heading - this.startYaw))) > 0.45) {
       this.looked = 1
@@ -491,8 +434,7 @@ export class RealEngine {
       this.pos.lerpVectors(tw.from, tw.to, e)
       let dy = tw.y1 - tw.y0
       dy = Math.atan2(Math.sin(dy), Math.cos(dy))
-      // مع الجيروسكوب تلتفت هي بجوالها؛ المشي يغير الموضع فقط
-      if (!this.gyro.on) this.lookYaw = this.yaw = tw.y0 + dy * e
+      this.lookYaw = this.yaw = tw.y0 + dy * e
       if (tw.t >= 1) { this.tween = null; tw.done?.() }
     } else {
       // العصا أو المفاتيح

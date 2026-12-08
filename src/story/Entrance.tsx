@@ -40,7 +40,6 @@ export default function Entrance({ name, sub, zone, onDone }: { name: string; su
     if (openedAt.current && performance.now() - openedAt.current < 400) return
     if (!opening) { sfx.door(); vibrate(20); openedAt.current = performance.now() }
     setOpening(true)
-    engine.current?.enableGyro()
     engine.current?.open()
   }
   // نقرة الباب يكتشفها المحرك

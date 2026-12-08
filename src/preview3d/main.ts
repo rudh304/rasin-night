@@ -48,14 +48,13 @@ function ambience() {
 
 // ───────── النظر: سحب الإصبع أو الفأرة، والجيروسكوب على الجوال ─────────
 const dir = shot.at.clone().sub(shot.pos).normalize()
-const look = { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.asin(dir.y), gYaw: 0, gPitch: 0, uYaw: 0 }
+const look = { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.asin(dir.y), uYaw: 0 }
 const LIM = THREE.MathUtils.degToRad(75)
 let drag: { x: number; y: number; moved: number } | null = null
 const el = renderer.domElement
 el.addEventListener('pointerdown', e => {
   drag = { x: e.clientX, y: e.clientY, moved: 0 }
   el.setPointerCapture(e.pointerId)
-  enableGyro()
 })
 el.addEventListener('pointermove', e => {
   if (!drag) return
@@ -68,23 +67,6 @@ el.addEventListener('pointerup', () => {
   if (drag && drag.moved < 8) tap()
   drag = null
 })
-let gyroBase: { a: number; b: number } | null = null
-let gyroOn = false
-function enableGyro() {
-  if (gyroOn) return
-  gyroOn = true
-  const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }
-  const start = () => addEventListener('deviceorientation', e => {
-    if (e.alpha == null || e.beta == null) return
-    gyroBase ??= { a: e.alpha, b: e.beta }
-    look.gYaw = THREE.MathUtils.degToRad(e.alpha - gyroBase.a)
-    look.gPitch = THREE.MathUtils.degToRad(e.beta - gyroBase.b)
-  })
-  // iOS يطلب الإذن داخل نقرة؛ من ترفض يبقى لها السحب
-  if (D.requestPermission) D.requestPermission().then(r => { if (r === 'granted') start() }).catch(() => {})
-  else start()
-}
-
 // ───────── المشي: من البوابة إلى الاستقبال على مسار الزائر ─────────
 const PATH = [[3, -31.4], [3, -16.8], [3, -12.0], [3, -10.3], [2.2, -8.7], [2.2, -7.3], [3, -5.6], [3, -3.6], [3.35, -2.75]]
   .map(([x, y]) => new THREE.Vector2(x, y))
@@ -96,7 +78,7 @@ const hint = document.createElement('div')
 hint.style.cssText = 'position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;font:14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9);pointer-events:none;transition:opacity .6s'
 document.body.appendChild(hint)
 function say(t: string) { hint.textContent = t; hint.style.opacity = t ? '1' : '0' }
-if (!shotName) say('المسي الشاشة لتمشي، واسحبي أو حرّكي جوالك لتنظري حولك')
+if (!shotName) say('لمس الشاشة للمشي، والسحب للنظر حولك')
 function tap() {
   if (shotName) return
   if (walk.done) { walk.s = 0; walk.done = false; look.uYaw = 0 }
@@ -147,6 +129,6 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1)
   if (!shotName) stepWalk(dt)
   ambience()
-  camera.rotation.set(look.pitch + look.gPitch, look.yaw + look.uYaw + look.gYaw, 0, 'YXZ')
+  camera.rotation.set(look.pitch, look.yaw + look.uYaw, 0, 'YXZ')
   composer.render()
 })

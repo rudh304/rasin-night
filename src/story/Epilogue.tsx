@@ -8,7 +8,6 @@ import { EPILOGUE, PHONE, X_URL } from './script'
 import { arm, sfx, vibrate } from './sound'
 import './phone.css'
 
-const STILL: [number, number] = [0, 0]
 /** بين فقرة وأخرى، ووقفة قبل السطر الأخير (ملّي ثانية) */
 const STEP = 1300
 const PAUSE = 1600
@@ -85,7 +84,7 @@ export function Epilogue({ onDone }: { onDone: () => void }) {
         <div className="ph-screen" ref={screen}>
           {!post ? (
             <div className="ph-lock ep-lock">
-              <Wallpaper tilt={STILL} dawn />
+              <Wallpaper dawn />
               <p className="ph-city">{PHONE.city.split(' ')[0]} <span dir="ltr">{PHONE.city.split(' ')[1]}</span></p>
               <p className="ph-time" dir="ltr">{EPILOGUE.time}</p>
               <ul className="ph-notices">
@@ -99,7 +98,7 @@ export function Epilogue({ onDone }: { onDone: () => void }) {
                   </button>
                 </li>
               </ul>
-              <div ref={swan} className="ep-swan"><Swan tilt={STILL} /></div>
+              <div ref={swan} className="ep-swan"><Swan /></div>
             </div>
           ) : (
             <div className={`ep-post ${still ? 'ep-fade' : ''}`} onClick={all}>
@@ -126,7 +125,7 @@ export function Epilogue({ onDone }: { onDone: () => void }) {
           )}
           {fly && (
             <div ref={flyEl} className="ep-fly" aria-hidden="true">
-              <span className="ep-fly-swan"><Swan tilt={STILL} /></span>
+              <span className="ep-fly-swan"><Swan /></span>
               <Avatar className="ep-fly-av" />
             </div>
           )}
