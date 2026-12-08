@@ -294,7 +294,7 @@
 
 
 /* ───────── ملف القضية (CHANGES-5 §6): كحلي بخيط أحمر، ينزلق إلى المنتصف، ويُختم حين يُفتح ───────── */
-.case-file { position: relative; width: min(100%, 300px, calc((100dvh - 230px) * 0.74)); aspect-ratio: 0.74; margin: 0 auto; perspective: 1100px; animation: cf-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.case-folder { position: relative; width: min(100%, 300px, calc((100dvh - 230px) * 0.74)); aspect-ratio: 0.74; margin: 0 auto; perspective: 1100px; animation: cf-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 @keyframes cf-in { from { transform: translateY(70vh) rotate(-8deg); opacity: 0.4; } }
 .cf-inner, .cf-cover { position: absolute; inset: 0; border-radius: 6px 14px 14px 6px; }
 /* داخل الملف: كرتون داكن لا ورق أبيض */
@@ -308,7 +308,7 @@
   font: 700 26px/1.4 var(--read); transform: rotate(-9deg) scale(1); opacity: 0;
   box-shadow: inset 0 0 0 2px rgb(242 201 76 / 0.35); mix-blend-mode: screen;
 }
-.case-file.open .cf-stamp { animation: cf-stamp 0.45s 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
+.case-folder.open .cf-stamp { animation: cf-stamp 0.45s 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
 @keyframes cf-stamp { from { transform: rotate(-9deg) scale(2.4); opacity: 0; } to { transform: rotate(-9deg) scale(1); opacity: 1; } }
 .cf-words { display: grid; gap: 10px; opacity: 0; transition: opacity 0.8s; }
 .cf-words.on { opacity: 1; }
@@ -321,7 +321,7 @@
   box-shadow: inset 0 0 0 1px #34507a, inset 10px 0 0 #1a2d48, 0 24px 50px rgb(0 0 0 / 0.6);
   transform-origin: right center; transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.9s; backface-visibility: hidden;
 }
-.case-file.open .cf-cover { transform: rotateY(-165deg); opacity: 0; pointer-events: none; }
+.case-folder.open .cf-cover { transform: rotateY(-165deg); opacity: 0; pointer-events: none; }
 .cf-tab { position: absolute; top: -14px; inset-inline-end: 22px; padding: 2px 14px 10px; border-radius: 8px 8px 0 0; background: #22395A; font-size: 12px; color: #9FB8D6; }
 .cf-title { position: relative; z-index: 1; padding: 6px 16px; border: 1px solid #4b6a95; font: 700 20px/1.5 var(--read); letter-spacing: 0.02em; }
 .cf-string { position: absolute; inset: 0; pointer-events: none; }
@@ -330,10 +330,10 @@
 .cf-hint { position: absolute; bottom: 18px; font-size: 13px; color: #9FB8D6; }
 .cf-next { position: absolute; left: 0; right: 0; bottom: -64px; }
 @media (prefers-reduced-motion: reduce) {
-  .case-file, .case-file.open .cf-stamp { animation: none; opacity: 1; }
+  .case-folder, .case-folder.open .cf-stamp { animation: none; opacity: 1; }
   .cf-cover, .cf-words { transition: none; }
 }
-.stage:has(.case-file) { padding-top: 70px; padding-bottom: 96px; }
+.stage:has(.case-folder) { padding-top: 70px; padding-bottom: 96px; }
 
 /* ───────── ما بعد الختام: بأسلوب «الخيط الأحمر»، بلا صناديق ولا ورق أبيض ───────── */
 .ending-done { display: block; }

@@ -167,7 +167,7 @@ function CaseFile({ auto, onDone }: { auto: boolean; onDone: () => void }) {
     return () => clearTimeout(t)
   })
   return (
-    <div className={`case-file ${open ? 'open' : ''}`}>
+    <div className={`case-folder ${open ? 'open' : ''}`}>
       <div className="cf-inner" aria-hidden={!open}>
         <p className="cf-stamp">{ENDING.stamp}</p>
         <div className={`cf-words ${signed ? 'on' : ''}`}>
