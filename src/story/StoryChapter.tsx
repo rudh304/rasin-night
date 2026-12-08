@@ -85,8 +85,9 @@ export default function StoryChapter({ ch }: { ch: number }) {
   const extra = (
     <>
       <div className="sc-top">
-        {!doorOpen && <button type="button" className="sc-quiz" onClick={toReader} aria-label="أسئلة الباب مباشرة">الباب ←</button>}
-        <StoryMenu ch={ch} open={menu} setOpen={setMenu} onCard={toReader} />
+        {/* إلى باب الفصل في آخر الصفحة؛ أسئلته من زر «فتح الباب» هناك */}
+        {!doorOpen && <button type="button" className="sc-quiz" onClick={() => document.querySelector('.sc-door')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' })} aria-label="إلى باب الفصل">الباب ←</button>}
+        <StoryMenu ch={ch} open={menu} setOpen={setMenu} />
       </div>
       {line && <Subtitle key={line.text} who={line.who} text={line.text} onDone={advance} still={still} className="on-page" />}
       <RoomSheets r={{ ...r, doorDone }} />

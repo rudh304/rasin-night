@@ -1,11 +1,14 @@
-// تقدّم القصة: الأبواب المفتوحة دائمة في الجهاز، وكل ما عداها للزيارة نفسها (sessionStorage).
+// تقدّم القصة محفوظ كاملًا في الجهاز بشكل دائم (localStorage): الأبواب، والمكان في القصة، والبطاقة، والجوال…
+// شاشة البداية وحدها تظهر من جديد في كل زيارة، و«دخول رَصين» يكمل من حيث توقفت.
 import { useSyncExternalStore } from 'react'
 import { isRecord, persisted } from '../persist'
 import type { DoorRecord } from './logic'
 
 export interface Story {
-  /** شاشة البدء ظهرت */
+  /** شاشة البدء ظهرت في هذه الزيارة (لا يبقى بعد إعادة التحميل) */
   introSeen: boolean
+  /** آخر فصل كانت فيه: «دخول رَصين» يكمل منه */
+  lastCh: number
   /** وصلت الردهة (انتهى مسار البوابة والفحص، أو تخطّته) */
   arrived: boolean
   /** التقطت الجوال: زره في الجيب متاح */
@@ -38,6 +41,7 @@ export interface Story {
 
 export const DEFAULT_STORY: Story = {
   introSeen: false,
+  lastCh: 0,
   arrived: false,
   phone: false,
   pos: null,
@@ -59,21 +63,31 @@ export const DEFAULT_STORY: Story = {
 
 const isDoors = (x: unknown): x is number[] => Array.isArray(x) && x.every(n => Number.isInteger(n) && n >= 1 && n <= 7)
 
-/** الأبواب المفتوحة: الشيء الوحيد من القصة المحفوظ دائمًا في الجهاز */
+/** الأبواب المفتوحة: مفتاحها القديم نفسه، فلا يضيع ما فُتح من قبل */
 const opened = persisted<number[]>('rasin-night:doors:v1', [], isDoors)
 
-/** بقية القصة للزيارة نفسها فقط: البداية والموقع والبطاقة واللقاءات والمشاهد والمداخل والأوراق */
+/** بقية القصة دائمة أيضًا: الموقع والبطاقة والجوال واللقاءات والمشاهد والمداخل والأوراق. شاشة البداية تعود مع كل تحميل */
+const STORY_KEY = 'rasin-night:story:v3'
 const visit = persisted<Story>(
-  'rasin-night:story:v2',
+  STORY_KEY,
   DEFAULT_STORY,
   (x): x is Story => isRecord(x) && Array.isArray(x.doors) && Array.isArray(x.papers),
-  x => ({ ...DEFAULT_STORY, ...x }),
-  'session',
+  x => ({ ...DEFAULT_STORY, ...x, introSeen: false }),
 )
 
-/** حفظ ما قبل هذا التعديل (كله في الجهاز): تُنقل الأبواب المفتوحة، ويُحذف الباقي مرة واحدة */
-export function migrateOldSave(ls: Pick<Storage, 'getItem' | 'removeItem'> | undefined = globalThis.localStorage) {
+/**
+ * الحفظ القديم لا يضيع: v1 (كله في الجهاز) تُنقل أبوابه المفتوحة؛ وحفظ الزيارة (sessionStorage، v2)
+ * والجوال يُنقلان إلى الحفظ الدائم مرة واحدة إن لم يكن فيه شيء بعد.
+ */
+export function migrateOldSave(
+  ls: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined = globalThis.localStorage,
+  ss: Pick<Storage, 'getItem'> | undefined = globalThis.sessionStorage,
+) {
   try {
+    for (const [from, to] of [['rasin-night:story:v2', STORY_KEY], ['rasin-night:phone:v1', 'rasin-night:phone:v2']]) {
+      const raw = ss?.getItem(from)
+      if (raw && !ls?.getItem(to)) ls?.setItem(to, raw)
+    }
     const raw = ls?.getItem('rasin-night:story:v1')
     if (raw) {
       const old: unknown = JSON.parse(raw)

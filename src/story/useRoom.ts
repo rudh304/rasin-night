@@ -221,8 +221,10 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     setSheet({ kind: 'evidence', id })
   }
 
+  /** أسئلة الباب، من الباب نفسه فقط؛ وإن كان مفتوحًا من قبل فلا تُعاد: إلى التالي */
   const toReader = () => {
     if (!s.card) return
+    if (doorOpen) return goNext()
     if (!readerFree) {
       setMizlajLine(knocks ? MIZLAJ.knock1 : MIZLAJ.asleep)
       vibrate(20)

@@ -43,13 +43,11 @@ interface PhoneMemory {
   checks: Record<string, boolean>
 }
 const memory = persisted<PhoneMemory>(
-  'rasin-night:phone:v1',
+  'rasin-night:phone:v2',
   { sosi: [], alarm: false, checks: {} },
   (x): x is PhoneMemory => isRecord(x) && Array.isArray(x.sosi),
   // حقول نسخة أقدم ناقصة: تُكمَّل بقيمها الافتراضية
   x => Object.assign({ sosi: [], alarm: false, checks: {} }, x),
-  // الجوال ومحادثاته وملاحظاته للزيارة نفسها فقط
-  'session',
 )
 
 // ───────── أيقونات أصلية بعمق وتدرج ─────────

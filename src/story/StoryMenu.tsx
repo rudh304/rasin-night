@@ -1,10 +1,11 @@
-// القائمة ☰ نفسها في كل صفحات القصة وغرفة التحقيق (CHANGES-5 §9)، بهذا الترتيب فقط:
-// الجوال، دليل المهمة، دفتر الأدلة، أقرب دليل، تقدمي، درج المفقودات، البطاقة، المصعد، تبليغ عن خطأ.
-// ما يخص الاستقبال ثلاثي الأبعاد (الجوال الأول، الدفتر بالأوراق، توجيه النظر، المشي إلى القارئ) يُمرَّر من الخارج.
+// القائمة ☰ نفسها في كل صفحات القصة وغرفة التحقيق (CHANGES-5 §9)، بهذا الترتيب:
+// الجوال، دليل المهمة، دفتر الأدلة، أقرب دليل، تقدمي، غرفة التحقيق، درج المفقودات، البطاقة، المصعد، تبليغ عن خطأ.
+// البطاقة تُعرض فقط؛ أسئلة الباب من الباب نفسه. ما يخص الاستقبال ثلاثي الأبعاد (الجوال الأول، الدفتر بالأوراق، توجيه النظر) يُمرَّر من الخارج.
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import chapters from 'virtual:content'
 import { ReportSheet, reportText } from '../components/Report'
+import { ResetProgress } from '../components/ResetProgress'
 import { history } from '../lab/store'
 import { percent } from '../lab/logic'
 import { useDone } from '../progress'
@@ -29,17 +30,15 @@ const isOpen = (doors: readonly number[], ch: number) => ch === 1 || doors.inclu
 export const currentChapter = (doors: readonly number[]) => [1, 2, 3, 4, 5, 6, 7].find(c => !doors.includes(c)) ?? 7
 const sectionsOf = (ch: number) => chapters.find(c => c.n === ch)!.parts.flatMap(p => p.sections)
 
-type Sheet = 'notebook' | 'progress' | 'drawer' | 'lift' | 'report'
+type Sheet = 'notebook' | 'progress' | 'drawer' | 'lift' | 'report' | 'card'
 
-export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, onCard, onNotebook, onNearest, className = '' }: {
+export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, onNotebook, onNearest, className = '' }: {
   /** الفصل الحالي؛ خارج الفصول (غرفة التحقيق والختام): أول فصل لم يُفتح بابه */
   ch?: number
   open?: boolean
   setOpen?: (v: boolean) => void
   /** الاستقبال يفتح جواله بنفسه (أول مرة وإيقاف المشي) */
   onPhone?: (app?: 'mission') => void
-  /** البطاقة: إلى قارئ الباب */
-  onCard?: () => void
   onNotebook?: () => void
   onNearest?: () => void
   className?: string
@@ -73,7 +72,7 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
     const next = sectionsOf(here).find(x => !read(x.id)) ?? sectionsOf(here)[0]
     navigate(`/story/${here}#${next.id}`)
   }
-  const card = () => (onCard ? onCard() : navigate(`/story/${here}`))
+  const inLab = pathname.startsWith('/lab')
 
   const dot = <button type="button" className={`w-dot ${className}`} aria-label="القائمة" aria-expanded={open} onClick={() => { arm(); sfx.click(); setOpen(true) }}>☰</button>
   const rank = RANKS[rankOf(s.doors)]
@@ -92,9 +91,15 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
             </button>
             <button type="button" className="w-mi" onClick={pick(nearest)}>{GUIDE.menu.nearest}</button>
             <button type="button" className="w-mi" onClick={pick(() => setSheet('progress'))}>{GUIDE.menu.progress}<small>الأبواب المفتوحة {ar(s.doors.length)} من {ar(7)}</small></button>
+            {/* غرفة التحقيق من أي مكان؛ المكان في القصة محفوظ ويعود إليه «دخول رَصين» */}
+            {inLab ? (
+              <button type="button" className="w-mi" disabled aria-disabled="true">{GUIDE.menu.lab}<small>{GUIDE.menu.here}</small></button>
+            ) : (
+              <button type="button" className="w-mi" onClick={pick(() => navigate('/lab'))}>{GUIDE.menu.lab}</button>
+            )}
             <button type="button" className="w-mi" onClick={pick(() => setSheet('drawer'))}>{LOST_TITLE}</button>
             {s.card ? (
-              <button type="button" className="w-mi w-mi-card" onClick={pick(card)} aria-label={`${GUIDE.menu.card} (${rank}): إلى قارئ الباب`}>
+              <button type="button" className="w-mi w-mi-card" onClick={pick(() => setSheet('card'))} aria-label={`${GUIDE.menu.card} (${rank})`}>
                 <span className="w-mi-cardart"><IdCard rank={rank} /></span>{GUIDE.menu.card}
               </button>
             ) : (
@@ -142,6 +147,18 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
 
       {sheet === 'report' && <ReportSheet text={reportText.site()} onClose={() => setSheet(null)} />}
 
+      {/* البطاقة فقط: كبيرة في المنتصف، وتُغلق بالنقر خارجها */}
+      {sheet === 'card' && toBody(
+        <div className="card-view" role="dialog" aria-modal="true" aria-label={GUIDE.menu.card} onClick={e => e.target === e.currentTarget && setSheet(null)}>
+          <div className="card-view-body">
+            <span className="card-view-art"><IdCard rank={rank} /></span>
+            <p className="card-view-rank">{rank}</p>
+            <p className="card-view-doors">الأبواب المفتوحة {ar(s.doors.length)} من {ar(7)}</p>
+            <p className="card-view-use">{GUIDE.menu.cardUse}</p>
+          </div>
+        </div>
+      )}
+
       {phone && (
         <Suspense fallback={null}>
           <PhoneReal first={false} app={phone === 'mission' ? 'mission' : undefined} onClose={() => setPhone(null)} onStudy={() => navigate('/')} />
@@ -182,6 +199,7 @@ function ProgressSheet({ read, onClose }: { read: (id: string) => boolean; onClo
         })}
       </ol>
       {h.length > 0 && <p className="empty-note">آخر اختبار في غرفة التحقيق: {ar(percent(h[h.length - 1].correct, h[h.length - 1].total))}٪</p>}
+      <ResetProgress className="reset-in-sheet" />
       <button type="button" className="btn btn-night btn-wide modal-close" onClick={onClose}>إغلاق</button>
     </Modal>
   )

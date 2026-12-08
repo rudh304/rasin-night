@@ -366,3 +366,14 @@
 @media (prefers-reduced-motion: reduce) {
   .plot-gate img, .plot-cap, .plot-stage, .plot-card, .plot-door2d-leaf { animation: none; }
 }
+
+/* ───────── البطاقة من ☰: تُعرض فقط، كبيرة في المنتصف ───────── */
+.card-view { position: fixed; inset: 0; z-index: 75; display: grid; place-items: center; padding: 24px; background: rgba(8, 11, 16, 0.78); }
+.card-view-body { display: grid; justify-items: center; gap: 6px; text-align: center; color: #fff; animation: card-view 0.3s ease-out; }
+@keyframes card-view { from { transform: translateY(24px) scale(0.92); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .card-view-body { animation: none; } }
+.card-view-art { width: min(60vw, 230px); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6)); }
+.card-view-art svg { display: block; width: 100%; }
+.card-view-rank { margin: 10px 0 0; font: 700 22px Alexandria, sans-serif; color: #F2C94C; }
+.card-view-doors { margin: 0; font-size: 15px; color: #c9d3d6; }
+.card-view-use { margin: 8px 0 0; font-size: 14px; color: #9FB8D6; }

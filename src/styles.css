@@ -413,3 +413,13 @@ h3 .page { margin-inline-start: 8px; background: var(--paper-tint); color: var(-
 .sf-links { margin-top: 6px !important; display: flex; justify-content: center; gap: 4px; }
 .sf-links a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--dim); }
 .sf-links a:hover, .sf-links a:focus-visible { color: var(--ink); }
+
+/* ───────── تصفير التقدم: زر صغير هادئ، وتأكيد ───────── */
+.reset-btn { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--dim); font: 13px inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.index-reset { margin: 28px 0 0; text-align: center; }
+.reset-in-sheet { display: block; margin: 4px auto 14px; }
+.reset-dialog { width: min(92vw, 380px); padding: 22px 18px 18px; border: 0; border-radius: 14px; background: var(--surface, #1a2226); color: var(--ink); text-align: center; }
+.reset-dialog::backdrop { background: rgb(8 12 14 / 0.8); }
+.reset-dialog p { margin: 0 0 18px; font-size: 16px; line-height: 1.8; }
+.reset-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.reset-yes { background: #B8321C; color: #fff; }

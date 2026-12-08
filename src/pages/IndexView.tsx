@@ -3,6 +3,7 @@ import type { Chapter } from '../content/types'
 import { useDone } from '../progress'
 import { useTitle } from '../useTitle'
 import { SiteFooter } from '../components/SiteFooter'
+import { ResetProgress } from '../components/ResetProgress'
 import { WindowsBar } from '../story/WindowsBar'
 
 /** فهرس الفصول السبعة؛ كلها مفتوحة دون قفل */
@@ -12,7 +13,7 @@ export function IndexView({ chapters }: { chapters: Chapter[] }) {
   return (
     <main className="index">
       <header className="index-head">
-        <p className="eyebrow">أمن المعلومات وإدارة المخاطر · <bdi dir="ltr">603417-3</bdi></p>
+        <p className="eyebrow">أمن المعلومات وإدارة المخاطر</p>
         <h1>ليلة في رَصين</h1>
         <p className="lede">وضع المذاكرة: كل الفصول مفتوحة، وكل قسم ورقة كاملة.</p>
         <Link className="lab-link story-link" to="/story">
@@ -65,6 +66,7 @@ export function IndexView({ chapters }: { chapters: Chapter[] }) {
           )
         })}
       </ol>
+      <p className="index-reset"><ResetProgress /></p>
       <SiteFooter />
     </main>
   )

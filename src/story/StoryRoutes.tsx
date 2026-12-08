@@ -1,5 +1,5 @@
 // مسارات القصة: /story إلى أول غرفة بابها مقفل، والقفل على القصة فقط.
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import Ending from './Ending'
 import { Gate, use3d } from './Gate'
@@ -21,10 +21,11 @@ const ROOMS_3D = [1]
 
 const current = currentChapter
 
-/** كل زيارة جديدة تبدأ من البوابة؛ الفصول المفتوحة من قبل في المصعد. وأثناء الزيارة: أول فصل لم يُفتح */
+/** «دخول رَصين» يكمل من حيث توقفت: آخر فصل كانت فيه إن بقي مفتوحًا، وإلا أول فصل لم يُفتح بابه؛ وقبل الوصول: البوابة */
 function Current() {
   const s = story.use()
-  return <Navigate to={`/story/${s.arrived ? current(s.doors) : 1}`} replace />
+  const ch = !s.arrived ? 1 : s.lastCh >= 1 && s.lastCh <= 7 && unlocked(s.doors, s.lastCh) ? s.lastCh : current(s.doors)
+  return <Navigate to={`/story/${ch}`} replace />
 }
 
 function RoomRoute() {
@@ -32,7 +33,10 @@ function RoomRoute() {
   const s = story.use()
   const doors = s.doors
   useTitle(ROOM_NAMES[n - 1] ?? 'القصة')
-  if (!(n >= 1 && n <= 7) || !unlocked(doors, n)) return <Navigate to={`/story/${current(doors)}`} replace />
+  const valid = n >= 1 && n <= 7 && unlocked(doors, n)
+  // المكان في القصة: يُحفظ ليكمل منه «دخول رَصين»
+  useEffect(() => { if (valid && story.get().lastCh !== n) patch(() => ({ lastCh: n })) }, [valid, n])
+  if (!valid) return <Navigate to={`/story/${current(doors)}`} replace />
   // بلا WebGL: «جولة سريعة» مباشرة
   if (!use3d()) {
     patch(() => ({ introSeen: true }))

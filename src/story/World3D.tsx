@@ -7,7 +7,6 @@ import { useNavigate } from 'react-router'
 import chapters from 'virtual:content'
 import { ChaptersContext } from '../components/Blocks'
 import { HOTS, RealEngine, areaAt, type Area, type RealState } from '../rasin3d/real'
-import { cardTap } from './cardTap'
 import { Modal } from './Modal'
 import { PhoneReal } from './PhoneReal'
 import { IdCard, reduced } from './pieces'
@@ -191,12 +190,6 @@ export default function World3D() {
   }, [knockAnim])
 
   // ───────── القائمة ─────────
-  const useCard = () => {
-    const e = engine.current
-    if (!e) return
-    if (cardTap(e.where(), HOTS) === 'open') toReader()
-    else e.walkTo('reader', () => toReader())
-  }
   /** أقرب دليل: يوجّه النظر إليه */
   const nearest = () => {
     const e = engine.current
@@ -235,7 +228,6 @@ export default function World3D() {
           open={menu}
           setOpen={setMenu}
           onPhone={app => { setPhoneApp(app); setPhoneOpen(true) }}
-          onCard={useCard}
           onNotebook={() => setNotebook(true)}
           onNearest={nearest}
           className={phoneOpen ? 'over-phone' : ''}
