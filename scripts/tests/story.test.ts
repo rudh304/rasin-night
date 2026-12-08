@@ -32,8 +32,10 @@ test('التلميح يستبدل [اسم القسم] فقط', () => {
   assert.equal(MIZLAJ.hint('مقدمة'), MIZLAJ.hintTemplate.replace('[اسم القسم]', 'مقدمة'))
 })
 
-test('أوراق الغرف سبع، والمفقودات سبعة', () => {
+test('أوراق الغرف ست (الفصل 3 بلا ورقة)، والمفقودات سبعة', () => {
   assert.equal(OM.rooms.length, 7)
+  assert.equal(OM.rooms[2], null)
+  assert.equal(OM.rooms.filter(Boolean).length, 6)
   assert.equal(LOST.length, 7)
 })
 
@@ -83,9 +85,9 @@ test('رتب البطاقة: زائرة ← محققة ← رئيسة التحق
 
 test('ورقة الخريجة ذهبية لمن جمعت أوراق أم ورق السبع فقط', async () => {
   const { isGold } = await import('../../src/story/logic')
-  assert.equal(isGold([1, 2, 3, 4, 5, 6, 7]), true)
-  assert.equal(isGold([1, 2, 3, 4, 5, 6]), false)
-  assert.equal(isGold([1, 1, 2, 3, 4, 5, 6]), false, 'التكرار لا يُحسب')
+  assert.equal(isGold([1, 2, 4, 5, 6, 7]), true)
+  assert.equal(isGold([1, 2, 4, 5, 6]), false)
+  assert.equal(isGold([1, 1, 2, 4, 5, 6]), false, 'التكرار لا يُحسب')
 })
 
 test('الطباعة الحية: كلمة كاملة في كل خطوة، والحكمة هي الجملة الأخيرة', async () => {
@@ -97,7 +99,7 @@ test('الطباعة الحية: كلمة كاملة في كل خطوة، وال
   // جملة واحدة: لا حكمة منفصلة
   assert.equal(splitWisdom(OM.first[1]).wisdomAt, splitWisdom(OM.first[1]).words.length)
   // كل أوراق الغرف: النص كاملًا بلا نقص
-  for (const r of OM.rooms) assert.equal(splitWisdom(r).words.join(' '), r.split(/\s+/).join(' '))
+  for (const r of OM.rooms.filter((x): x is string => !!x)) assert.equal(splitWisdom(r).words.join(' '), r.split(/\s+/).join(' '))
 })
 
 test('الباب: واحد من الخمسة جزء قضية من الفصل (مع قصتها)، والبقية كما كانت', () => {

@@ -81,7 +81,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   const scene = useMemo(() => sceneOf(ch), [ch])
   const sceneDone = !scene.length || s.scenes.includes(ch)
   /** طرف ورقة الغرفة يبقى حتى يُسحب */
-  const tip = ready && !focus && s.omMet && (ch !== 1 || s.mizlajMet || s.focusSkip) && sceneDone && !s.papers.includes(ch) && !beat
+  const tip = ready && !focus && s.omMet && (ch !== 1 || s.mizlajMet || s.focusSkip) && sceneDone && !!OM.rooms[ch - 1] && !s.papers.includes(ch) && !beat
   const found = sections.filter(x => s.evidence.includes(x.id)).length
   const next = ch < 7 ? ROOM_NAMES[ch] : null
 
@@ -172,7 +172,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   const pullPaper = () => {
     if (!tip) return
     setOmBubble(false)
-    say({ who: 'om', text: OM.rooms[ch - 1], paper: true, done: () => patch(st => ({ papers: addUnique(st.papers, ch) })) })
+    say({ who: 'om', text: OM.rooms[ch - 1]!, paper: true, done: () => patch(st => ({ papers: addUnique(st.papers, ch) })) })
   }
 
   const tapOm = () => {

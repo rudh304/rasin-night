@@ -442,7 +442,7 @@ function SosiApp({ onBack }: { onBack: () => void }) {
   return (
     <AppFrame title={PHONE.sosi.name} onBack={onBack}>
       <div className="ph-thread">
-        {PHONE.sosi.messages.map((m, i) => <p key={i} className="ph-bubble in">{m}<time>{i ? '9:13 م' : '9:12 م'}</time></p>)}
+        {PHONE.sosi.messages.map((m, i) => <p key={i} className="ph-bubble in">{m}<time>{PHONE.sosi.times[i]}</time></p>)}
         {mem.sosi.map(i => (
           <div key={i}>
             <p className="ph-bubble out">{PHONE.sosi.replies[i][0]}</p>

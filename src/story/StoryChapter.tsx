@@ -9,7 +9,7 @@ import { zoneColor } from './rooms'
 import { RoomSheets } from './RoomSheets'
 import { StoryMenu } from './StoryMenu'
 import { Subtitle, type Speaker } from './Subtitle'
-import { MIZLAJ, ROOM_NAMES } from './script'
+import { MIZLAJ, OM, ROOM_NAMES } from './script'
 import { addUnique, patch } from './state'
 import { allSections, useRoom } from './useRoom'
 import type { Result } from './logic'
@@ -44,7 +44,7 @@ export default function StoryChapter({ ch }: { ch: number }) {
   const doorDone = (results: Result[]) => {
     const res = r.doorDone(results)
     // نجحت قبل أن تصلها ورقة الغرفة: تُحفظ في «أوراق أم ورق» ولا تضيع
-    if (res.passed && !s.focus) patch(st => ({ papers: addUnique(st.papers, ch) }))
+    if (res.passed && !s.focus && OM.rooms[ch - 1]) patch(st => ({ papers: addUnique(st.papers, ch) }))
     const id = res.hint
     setHint(id)
     const sec = id ? allSections.find(x => x.id === id) : null

@@ -66,4 +66,4 @@ export function hintSection(rec: DoorRecord): string | null {
 export const rankOf = (doors: readonly number[]) => (doors.includes(7) ? 2 : doors.length ? 1 : 0)
 
 /** ورقة الخريجة ذهبية لمن جمعت أوراق أم ورق السبع */
-export const isGold = (papers: readonly number[]) => new Set(papers).size >= 7
+export const isGold = (papers: readonly number[]) => new Set(papers).size >= 6

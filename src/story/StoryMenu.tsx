@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { ReportSheet, reportText } from '../components/Report'
 import { useNavigate } from 'react-router'
 import { IdCard } from './pieces'
-import { GUIDE, LOST_TITLE, OM } from './script'
+import { GUIDE, LOST_TITLE, OM, PAPERS } from './script'
 import { arm, sfx } from './sound'
 import { patch } from './state'
 import { ar, type RoomState } from './useRoom'
@@ -40,7 +40,7 @@ export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className 
               </button>
             )}
             {extra}
-            <button type="button" className="w-mi" onClick={() => sheet('papers')}>{OM.counter}<small>{ar(s.papers.length)} من {ar(7)}</small></button>
+            <button type="button" className="w-mi" onClick={() => sheet('papers')}>{OM.counter}<small>{ar(s.papers.length)} من {ar(PAPERS)}</small></button>
             <button type="button" className="w-mi" onClick={() => sheet('drawer')}>{LOST_TITLE}</button>
             <button type="button" className="w-mi" onClick={() => sheet('lift')}>المصعد</button>
             <button type="button" className="w-mi" aria-pressed={s.sound} onClick={() => patch(st => ({ sound: !st.sound }))}>{GUIDE.menu.sound}<small>{s.sound ? 'يعمل' : 'مكتوم'}</small></button>

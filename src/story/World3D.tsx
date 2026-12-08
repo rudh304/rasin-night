@@ -14,7 +14,7 @@ import { IdCard, reduced } from './pieces'
 import { RoomSheets } from './RoomSheets'
 import { StoryMenu } from './StoryMenu'
 import { Subtitle } from './Subtitle'
-import { GUIDE, MIZLAJ, OM, PHONE } from './script'
+import { GUIDE, MIZLAJ, OM, PAPERS, PHONE } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, story } from './state'
 import { ar, useRoom } from './useRoom'
@@ -249,7 +249,7 @@ export default function World3D() {
           extra={
             <>
               <button type="button" className="w-mi" onClick={() => { setMenu(false); setNotebook(true) }}>
-                {GUIDE.menu.notebook}<small>{ar(found)} من {ar(sections.length)} · {OM.counter} {ar(s.papers.length)} من {ar(7)}</small>
+                {GUIDE.menu.notebook}<small>{ar(found)} من {ar(sections.length)} · {OM.counter} {ar(s.papers.length)} من {ar(PAPERS)}</small>
               </button>
               <button type="button" className="w-mi" onClick={nearest}>{GUIDE.menu.nearest}</button>
               {(!s.arrived || beat) && <button type="button" className="w-mi" onClick={skip}>{GUIDE.menu.skip}</button>}
@@ -289,7 +289,7 @@ export default function World3D() {
                 )
               })}
             </ol>
-            <h3 className="drawer-h">{OM.counter} {ar(s.papers.length)} من {ar(7)}</h3>
+            <h3 className="drawer-h">{OM.counter} {ar(s.papers.length)} من {ar(PAPERS)}</h3>
             {s.papers.length ? (
               <ul className="papers">{[...s.papers].sort((a, b) => a - b).map(n => <li key={n} className="paper-slip">{OM.rooms[n - 1]}</li>)}</ul>
             ) : <p className="empty-note">لا أوراق بعد.</p>}

@@ -6,7 +6,7 @@ import { DoorQuiz } from './DoorQuiz'
 import { Modal } from './Modal'
 import { PhoneReal } from './PhoneReal'
 import { FLOOR_LABEL, ROOMS, zoneColor } from './rooms'
-import { LOST, LOST_RETURNED, LOST_TITLE, OM, ROOM_NAMES } from './script'
+import { LOST, LOST_RETURNED, LOST_TITLE, OM, PAPERS, ROOM_NAMES } from './script'
 import { allSections, ar, sectionOf, unlocked, type RoomState } from './useRoom'
 
 export function RoomSheets({ r }: { r: RoomState }) {
@@ -52,7 +52,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
 
       {sheet?.kind === 'papers' && (
         <Modal label={OM.counter} onClose={() => setSheet(null)} className="modal-drawer">
-          <h2 className="drawer-h">{OM.counter} {ar(s.papers.length)} من {ar(7)}</h2>
+          <h2 className="drawer-h">{OM.counter} {ar(s.papers.length)} من {ar(PAPERS)}</h2>
           {s.papers.length ? (
             <ul className="papers">{[...s.papers].sort((a, b) => a - b).map(n => <li key={n} className="paper-slip">{OM.rooms[n - 1]}</li>)}</ul>
           ) : (
