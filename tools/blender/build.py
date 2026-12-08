@@ -94,6 +94,8 @@ def materials():
     image_mat('control_wall', os.path.join(GEN, 'control_wall.png'), strength=1.6, rough=0.1)
     image_mat('sign_lobby', os.path.join(GEN, 'sign_lobby.png'), strength=0.5, rough=0.5)
     image_mat('sign_door', os.path.join(GEN, 'sign_door.png'), strength=0.5, rough=0.4)
+    image_mat('art_moon', os.path.join(GEN, 'art_moon.png'), strength=0.0, rough=0.6, emissive=False)
+    image_mat('art_thread', os.path.join(GEN, 'art_thread.png'), strength=0.0, rough=0.6, emissive=False)
     image_mat('sign_reception', os.path.join(GEN, 'sign_reception.png'), strength=0.6, rough=0.4)
     characters.materials()
 
@@ -628,7 +630,7 @@ def iot(g):
     for (bx, by, d) in ((12.4, 21.6, 325), (28.6, 22.4, 185), (28.6, 15.4, 160)):   # CF-G03 / G02 / G04
         x, y = B(bx, by)
         yaw = math.radians(-d)   # اتجاه security.json: 0 شرقًا ويزداد نحو الجنوب (y المخطط للأسفل)
-        camera_fixed(g, 'int', (x, y, CEIL - 0.25), yaw)
+        camera_fixed(g, 'ev_cam' if bx == 12.4 else 'int', (x, y, CEIL - 0.25), yaw)
         g.cyl('int', 'red_led', x, y, CEIL - 0.06, CEIL - 0.055, 0.008, seg=8)
 
 
@@ -684,16 +686,16 @@ def screening(g):
     wall(g, 'stone_int', -3.0, -10.0, -3.0, -6.0)
     # الجدار الشرقي: نافذة مقاومة لغرفة التحكم
     wall(g, 'stone_int', 9.0, -10.0, 9.0, -6.0, holes=[(-9.6, -6.4, 2.35, 0.95)])
-    g.box('int', 'glass_int', 8.97, -9.6, F + 0.95, 9.03, -6.4, F + 2.35, bev=0)
+    g.box('ev_ctrl_s', 'glass_int', 8.97, -9.6, F + 0.95, 9.03, -6.4, F + 2.35, bev=0)
     ceiling_lines(g, -3.0, -10.0, 9.0, -6.0, 2, along='x', power=95, name='فحص')
     cove(g, -3.0, -10.0, 9.0, -6.0, 'فحص', power=25)
     # بوابة كشف المعادن MD-G01: قوس عند X≈1.4
     mx, my = 2.2, -8.0   # على مسار الزائر من باب البهو (X=3) إلى فتحة الردهة
     for sx in (-1, 1):
-        g.box('int', 'paint', mx + sx * 0.45 - 0.08, my - 0.32, F, mx + sx * 0.45 + 0.08, my + 0.32, F + 2.2, bev=0.03)
-        g.box('int', 'black', mx + sx * 0.45 - 0.085, my - 0.2, F + 0.3, mx + sx * 0.45 + 0.085, my - 0.18, F + 2.0, bev=0)
-    g.box('int', 'paint', mx - 0.55, my - 0.32, F + 2.2, mx + 0.55, my + 0.32, F + 2.42, bev=0.03)
-    g.box('int', 'green_led', mx - 0.25, my - 0.325, F + 2.27, mx + 0.25, my - 0.32, F + 2.33, bev=0)
+        g.box('ev_md', 'paint', mx + sx * 0.45 - 0.08, my - 0.32, F, mx + sx * 0.45 + 0.08, my + 0.32, F + 2.2, bev=0.03)
+        g.box('ev_md', 'black', mx + sx * 0.45 - 0.085, my - 0.2, F + 0.3, mx + sx * 0.45 + 0.085, my - 0.18, F + 2.0, bev=0)
+    g.box('ev_md', 'paint', mx - 0.55, my - 0.32, F + 2.2, mx + 0.55, my + 0.32, F + 2.42, bev=0.03)
+    g.box('ev_md', 'green_led', mx - 0.25, my - 0.325, F + 2.27, mx + 0.25, my - 0.32, F + 2.33, bev=0)
     # أعمدة وأشرطة توجيه من باب البهو إلى بوابة المعادن
     for (x, y) in ((3.9, -9.6), (3.9, -8.7), (1.3, -9.4)):
         g.cyl('int', 'steel', x, y, F, F + 0.95, 0.028, seg=16)
@@ -702,10 +704,10 @@ def screening(g):
     g.box('int', 'black', 3.89, -9.6, F + 0.86, 3.91, -8.7, F + 0.91, bev=0)
     # جهاز الأشعة XR-G01 عند X≈5.8 باتجاه الحركة شمالًا، وبكرات من الطرفين
     xx = 5.8
-    g.box('int', 'paint', xx - 0.62, -8.9, F, xx + 0.62, -7.1, F + 1.35, bev=0.05)
-    g.box('int', 'black', xx - 0.42, -8.92, F + 0.72, xx + 0.42, -7.08, F + 1.18, bev=0.02)  # فتحة النفق
-    g.box('int', 'rubber', xx - 0.42, -8.95, F + 0.72, xx + 0.42, -8.9, F + 1.15, bev=0)
-    g.box('int', 'rubber', xx - 0.42, -7.1, F + 0.72, xx + 0.42, -7.05, F + 1.15, bev=0)
+    g.box('ev_xray', 'paint', xx - 0.62, -8.9, F, xx + 0.62, -7.1, F + 1.35, bev=0.05)
+    g.box('ev_xray', 'black', xx - 0.42, -8.92, F + 0.72, xx + 0.42, -7.08, F + 1.18, bev=0.02)  # فتحة النفق
+    g.box('ev_xray', 'rubber', xx - 0.42, -8.95, F + 0.72, xx + 0.42, -8.9, F + 1.15, bev=0)
+    g.box('ev_xray', 'rubber', xx - 0.42, -7.1, F + 0.72, xx + 0.42, -7.05, F + 1.15, bev=0)
     for (ya, yb) in ((-9.85, -8.9), (-7.1, -6.2)):
         g.box('int', 'steel', xx - 0.42, ya, F + 0.66, xx + 0.42, yb, F + 0.72, bev=0.01)
         k = ya + 0.06
@@ -790,20 +792,20 @@ def lobby(g):
     g.box('int', 'bronze', -8.06, -3.1, F, -7.88, -2.95, F + 2.65, bev=0.01)
     g.box('int', 'bronze', -8.06, -5.05, F + 2.5, -7.88, -2.95, F + 2.65, bev=0.01)
     for (ya, yb) in ((-4.9, -4.0), (-4.0, -3.1)):
-        g.box('int', 'bronze', -8.04, ya + 0.01, F, -7.96, yb - 0.01, F + 2.5, bev=0.008)
+        g.box('ev_door', 'bronze', -8.04, ya + 0.01, F, -7.96, yb - 0.01, F + 2.5, bev=0.008)
         for zz in (0.6, 1.25, 1.9):
-            g.box('int', 'black', -7.962, ya + 0.08, F + zz, -7.958, yb - 0.08, F + zz + 0.012, bev=0)
+            g.box('ev_door', 'black', -7.962, ya + 0.08, F + zz, -7.958, yb - 0.08, F + zz + 0.012, bev=0)
         hy = (yb - 0.1) if ya < -4 else (ya + 0.1)
-        g.box('int', 'steel', -7.93, hy - 0.02, F + 0.5, -7.89, hy + 0.02, F + 1.8, bev=0.01)
+        g.box('ev_door', 'steel', -7.93, hy - 0.02, F + 0.5, -7.89, hy + 0.02, F + 1.8, bev=0.01)
     img_plane('لافتة_الباب', 'int', 'sign_door', (-7.88, -5.05, F + 2.75), (-7.88, -2.95, F + 2.75),
               (-7.88, -2.95, F + 3.1), (-7.88, -5.05, F + 3.1))
     # قارئ البطاقة بجانب الباب
-    g.box('int', 'black', -7.9, -2.78, F + 1.15, -7.86, -2.62, F + 1.42, bev=0.008)
-    g.box('int', 'red_led', -7.859, -2.73, F + 1.36, -7.857, -2.67, F + 1.38, bev=0)
-    g.box('int', 'blue_led', -7.859, -2.75, F + 1.2, -7.857, -2.65, F + 1.25, bev=0)
+    g.box('ev_reader', 'black', -7.9, -2.78, F + 1.15, -7.86, -2.62, F + 1.42, bev=0.008)
+    g.box('ev_reader', 'red_led', -7.859, -2.73, F + 1.36, -7.857, -2.67, F + 1.38, bev=0)
+    g.box('ev_reader', 'blue_led', -7.859, -2.75, F + 1.2, -7.857, -2.65, F + 1.25, bev=0)
     # الجدار الشرقي: نافذة مقاومة طويلة على غرفة التحكم
     wall(g, 'stone_int', 9.0, -6.0, 9.0, 1.0, holes=[(-5.4, 0.4, 2.35, 0.95)])
-    g.box('int', 'glass_int', 8.97, -5.4, F + 0.95, 9.03, 0.4, F + 2.35, bev=0)
+    g.box('ev_ctrl_l', 'glass_int', 8.97, -5.4, F + 0.95, 9.03, 0.4, F + 2.35, bev=0)
     g.box('int', 'bronze', 8.9, -5.45, F + 0.9, 9.1, 0.45, F + 0.95, bev=0.005)
     g.box('int', 'bronze', 8.9, -5.45, F + 2.35, 9.1, 0.45, F + 2.4, bev=0.005)
     # الجدار الشمالي: خشب بأضلاع رأسية، والبوابات الدوارة (19,15)×6 → X -1..5
@@ -825,6 +827,11 @@ def lobby(g):
     # مقعد خشبي وطاولة ونبات في الركن الشمالي الغربي، بعيدًا عن المركز
     g.box('int', 'walnut', -7.5, 0.05, F, -4.2, 0.55, F + 0.42, bev=0.03)
     g.box('int', 'leather', -7.45, 0.1, F + 0.42, -4.25, 0.5, F + 0.48, bev=0.03)
+    # لوحتان فنيتان على الأطراف (المركز يبقى فارغًا): يمين البوابات الدوارة، وعلى الجدار الجنوبي شرق الفتحة
+    g.box('int', 'bronze', 5.88, 0.68, F + 1.43, 8.12, 0.74, F + 2.97, bev=0.01)
+    img_plane('لوحة_القمر', 'int', 'art_moon', (5.95, 0.675, F + 1.5), (8.05, 0.675, F + 1.5), (8.05, 0.675, F + 2.9), (5.95, 0.675, F + 2.9))
+    g.box('int', 'bronze', 6.16, -5.94, F + 1.33, 7.34, -5.88, F + 2.87, bev=0.01)
+    img_plane('لوحة_الخيط', 'int', 'art_thread', (7.275, -5.875, F + 1.4), (6.225, -5.875, F + 1.4), (6.225, -5.875, F + 2.8), (7.275, -5.875, F + 2.8))
     # لوحة الإرشاد على الجدار الجنوبي
     g.box('int', 'bronze', -2.65, -5.92, F + 1.5, 0.35, -5.88, F + 2.82, bev=0.01)
     img_plane('لوحة_الإرشاد', 'int', 'sign_lobby', (0.3, -5.875, F + 1.53), (-2.6, -5.875, F + 1.53),
@@ -836,14 +843,14 @@ def turnstiles(g):
     y = 1.0
     xs = [-1.0 + k * 1.0 for k in range(7)]
     for x in xs:
-        g.box('int', 'steel', x - 0.1, y - 0.7, F, x + 0.1, y + 0.7, F + 1.0, bev=0.04)
-        g.box('int', 'black', x - 0.101, y - 0.5, F + 0.95, x + 0.101, y + 0.5, F + 1.0, bev=0)
-        g.box('int', 'green_led', x - 0.102, y - 0.62, F + 0.75, x + 0.102, y - 0.58, F + 0.85, bev=0)
+        g.box('ev_turn', 'steel', x - 0.1, y - 0.7, F, x + 0.1, y + 0.7, F + 1.0, bev=0.04)
+        g.box('ev_turn', 'black', x - 0.101, y - 0.5, F + 0.95, x + 0.101, y + 0.5, F + 1.0, bev=0)
+        g.box('ev_turn', 'green_led', x - 0.102, y - 0.62, F + 0.75, x + 0.102, y - 0.58, F + 0.85, bev=0)
     for k in range(6):
         cx = -0.5 + k
         for sx in (-1, 1):
-            g.obox('int', 'glass_int', (cx + sx * 0.22, y + 0.05, F + 1.0), (0.4, 0.012, 0.9), bev=0.01)
-        g.box('int', 'black', cx - 0.06, y - 0.7, F + 0.98, cx + 0.06, y - 0.62, F + 1.06, bev=0.01)  # قارئ البطاقة
+            g.obox('ev_turn', 'glass_int', (cx + sx * 0.22, y + 0.05, F + 1.0), (0.4, 0.012, 0.9), bev=0.01)
+        g.box('ev_turn', 'black', cx - 0.06, y - 0.7, F + 0.98, cx + 0.06, y - 0.62, F + 1.06, bev=0.01)  # قارئ البطاقة
 
 
 def reception(g):
@@ -875,7 +882,7 @@ def reception(g):
     g.box('int', 'leather', 7.5, -2.75, F + 0.45, 8.0, -2.25, F + 0.55, bev=0.04)
     g.box('int', 'leather', 7.95, -2.75, F + 0.55, 8.03, -2.25, F + 1.05, bev=0.03)
     # ملف على المكتب (دليل) ولافتة الاستقبال
-    g.obox('int', 'line_red', (x0 + 0.9, -3.2, F + 0.765), (0.24, 0.32, 0.01), rot_z=math.radians(12), bev=0.003)
+    g.obox('ev_file', 'line_red', (x0 + 0.9, -3.2, F + 0.765), (0.24, 0.32, 0.01), rot_z=math.radians(12), bev=0.003)
     g.box('int', 'bronze', x0 - 0.07, -3.35, F + 0.55, x0 - 0.06, -2.15, F + 0.75, bev=0)
     img_plane('لافتة_الاستقبال', 'int', 'sign_reception', (x0 - 0.072, -2.17, F + 0.57), (x0 - 0.072, -3.33, F + 0.57),
               (x0 - 0.072, -3.33, F + 0.73), (x0 - 0.072, -2.17, F + 0.73))
@@ -974,6 +981,9 @@ def props():
     place(plant, (-7.35, 0.35, F), scale=1.5)
     instance(plant, 'int', (8.35, -5.4, F), rot_z=2.0, scale=1.5)
     instance(plant, 'int', (-2.6, -9.5, F), rot_z=1.0, scale=1.3)
+    # نباتات على أطراف الردهة
+    instance(plant, 'int', (-7.35, -5.4, F), rot_z=0.4, scale=1.5)
+    instance(plant, 'int', (-1.6, 0.4, F), rot_z=2.4, scale=1.3)
     # كاميرات المراقبة
     cam = import_model('security_camera_02', 'site')
     place(cam, (-19.55, -14.4, 3.4), rot_z=math.radians(-60))
@@ -989,6 +999,10 @@ def props():
         instance(ch, 'int', (-7.2, -12.6 + k * 1.6, F), rot_z=math.radians(-90))
     tb = import_model('modern_coffee_table_01', 'int')
     place(tb, (-5.8, -11.0, F))
+    # جلسة في الردهة تحت لوحة الإرشاد، على الطرف الجنوبي
+    instance(ch, 'int', (-2.4, -5.25, F))
+    instance(ch, 'int', (-0.2, -5.25, F))
+    instance(tb, 'int', (-1.3, -5.2, F))
 
 
 def chars():

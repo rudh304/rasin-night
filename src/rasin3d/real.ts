@@ -7,7 +7,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { C, F, radial } from './look'
+import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js'
+import { C, F } from './look'
 import { buildRasin, type Rasin } from './rasin'
 
 export type Area = 'outside' | 'vestibule' | 'security' | 'lobby'
@@ -41,7 +42,7 @@ export const HOTS: Hot[] = [
   { id: 'mizlaj', at: [32.45, 1.3, 31.9], stand: [34.6, 32.4, E], near: 3.4 },
   { id: 'reader', at: [32.12, 1.43, 32.7], stand: [33.9, 32.7, E], near: 2.8 },
   { id: 'door', at: [32.0, 1.45, 34.0], stand: [34.2, 34.0, E], near: 3.4 },
-  { id: 's-1.1', at: [38.85, 2.31, 35.88], stand: [38.85, 33.6, Math.PI], near: 4.5 },
+  { id: 's-1.1', at: [38.85, 2.31, 35.88], stand: [38.85, 31.2, Math.PI], near: 5.6 },
   { id: 's-1.2', at: [48.75, 2.1, 32.75], stand: [44.3, 32.9, -E], near: 5.0 },
   { id: 's-1.3', at: [49.0, 1.8, 30.4], stand: [46.0, 30.0, -E], near: 4.5 },
   { id: 's-1.4', at: [42.0, 1.15, 29.1], stand: [42.0, 31.2, 0], near: 4.0 },
@@ -50,7 +51,7 @@ export const HOTS: Hot[] = [
   { id: 's-1.7', at: [32.4, 3.3, 35.6], stand: [35.6, 33.6, E], near: 5.0 },
   { id: 's-1.8', at: [42.2, 1.6, 38.0], stand: [40.2, 37.4, -E], near: 3.6 },
   { id: 's-1.9', at: [49.0, 1.8, 38.0], stand: [46.8, 36.9, -E], near: 4.0 },
-  { id: 's-1.10', at: [34.2, 2.05, 29.28], stand: [34.2, 31.6, 0], near: 4.2 },
+  { id: 's-1.10', at: [34.2, 2.05, 29.28], stand: [34.2, 33.8, 0], near: 5.6 },
 ]
 
 /** أين يمكن أن يقف مركزها (من المخطط، والجدران بهامش نصف القطر) */
@@ -79,13 +80,14 @@ const BLOCK: [number, number, number, number][] = [
 const POSTS: [number, number, number][] = [
   [43.9, 39.6, 0.16], [43.9, 38.7, 0.16], [41.3, 39.4, 0.16], [37.4, 39.5, 0.3], // أعمدة التوجيه ونبتة
   [32.65, 29.65, 0.35], [48.35, 35.4, 0.35],
+  [37.6, 35.25, 0.45], [39.8, 35.25, 0.45], [38.7, 35.2, 0.4], [32.65, 35.4, 0.35], [38.4, 29.6, 0.35], // جلسة الردهة ونباتاتها
   ...Array.from({ length: 25 }, (_, k) => [22 + k * 1.5, 52, 0.13] as [number, number, number]), // الحواجز الثابتة
 ]
 
 const MIZ = HOTS.find(h => h.id === 'mizlaj')!
 const RAD = 0.26
 const EYE = 1.65
-const SPEED = 1.45
+const SPEED = 2.4
 const LIM = THREE.MathUtils.degToRad(75)
 const UP = new THREE.Vector3(0, 1, 0)
 
@@ -155,12 +157,12 @@ export class RealEngine {
   private restTimer = 0
   private doorT = { main: 0, inner: 0 }
   private tween: { from: THREE.Vector3; to: THREE.Vector3; y0: number; y1: number; t: number; done?: () => void } | null = null
-  private halo: THREE.Sprite
-  private hint: THREE.Sprite
+  private outline: OutlinePass
+  private selKey = ''
   private miz = { off: 0 }
   private reduced: boolean
   /** الجيروسكوب */
-  private gyro: { q: THREE.Quaternion; on: boolean; base: number | null } = { q: new THREE.Quaternion(), on: false, base: null }
+  private gyro = { q: new THREE.Quaternion(), on: false, base: null as number | null, p0: 0, asking: false, denied: false }
   private gyroListener = (e: DeviceOrientationEvent) => this.onOrient(e)
   private disposers: (() => void)[] = []
 
@@ -187,14 +189,18 @@ export class RealEngine {
     this.torch.target.position.set(0, -0.3, -1)
     this.camera.add(this.torch, this.torch.target)
     this.scene.add(this.camera)
-    // لمعة الدليل التالي، ولمعة ما تنظر إليه
-    const haloTex = radial([[0, 'rgba(242,201,76,.75)'], [0.35, 'rgba(242,201,76,.25)'], [1, 'rgba(242,201,76,0)']])
-    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
-    this.hint = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial([[0, 'rgba(255,255,255,.35)'], [0.4, 'rgba(220,232,255,.12)'], [1, 'rgba(220,232,255,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
-    this.halo.visible = this.hint.visible = false
-    this.scene.add(this.halo, this.hint)
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
+    // لمعة على حواف الغرض نفسه (الدليل التالي، وما تنظر إليه)؛ ما يخفيه جدار لا يظهر
+    this.outline = new OutlinePass(new THREE.Vector2(256, 256), this.scene, this.camera)
+    this.outline.visibleEdgeColor.set(C.yellow)
+    this.outline.hiddenEdgeColor.set('#000000')
+    this.outline.edgeStrength = 4
+    this.outline.edgeGlow = 0.7
+    this.outline.edgeThickness = 1.6
+    this.outline.pulsePeriod = this.reduced ? 0 : 2.4
+    this.outline.enabled = false
+    this.composer.addPass(this.outline)
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.45, 0.9)
     this.composer.addPass(this.bloom)
     this.composer.addPass(new OutputPass())
@@ -271,19 +277,26 @@ export class RealEngine {
 
   hotspots() { return HOTS }
 
-  /** يطلب الإذن داخل نقرة (iOS)؛ من ترفض يبقى لها السحب */
+  /**
+   * يطلب الإذن داخل click أو touchend (Safari يرفضه في pointerdown)، وأول مرة عند «ادخلي رَصين».
+   * إن رُفض لأنه خارج نقرة يُعاد في النقرة التالية؛ ومن ترفض صراحة يبقى لها السحب ولا يُسأل ثانية.
+   */
   enableGyro() {
-    if (this.gyro.on) return
-    const D = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined
+    if (this.gyro.on || this.gyro.asking || this.gyro.denied) return
+    const D = (globalThis as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent
+    if (!D) return
     const start = () => {
       if (this.gyro.on) return
       this.gyro.on = true
       window.addEventListener('deviceorientation', this.gyroListener)
       this.disposers.push(() => window.removeEventListener('deviceorientation', this.gyroListener))
     }
-    if (!D) return
-    if (D.requestPermission) D.requestPermission().then(r => { if (r === 'granted') start() }).catch(() => {})
-    else start()
+    if (!D.requestPermission) return start()
+    this.gyro.asking = true
+    D.requestPermission()
+      .then(r => { if (r === 'granted') start(); else this.gyro.denied = true })
+      .catch(() => {})
+      .finally(() => { this.gyro.asking = false })
   }
 
   resize() {
@@ -316,7 +329,6 @@ export class RealEngine {
     const STICK = 52
     const down = (e: PointerEvent) => {
       if (this.paused) return
-      this.enableGyro()
       // الفأرة: نقرة تقفل المؤشر (وتلمس ما في الوسط إن كان مقفلًا)
       if (e.pointerType === 'mouse') {
         if (document.pointerLockElement !== c) {
@@ -387,6 +399,9 @@ export class RealEngine {
     c.addEventListener('pointermove', moveEv)
     c.addEventListener('pointerup', up)
     c.addEventListener('pointercancel', cancel)
+    const ask = () => this.enableGyro()
+    c.addEventListener('click', ask)
+    c.addEventListener('touchend', ask)
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
     window.addEventListener('blur', blur)
@@ -395,6 +410,8 @@ export class RealEngine {
       c.removeEventListener('pointermove', moveEv)
       c.removeEventListener('pointerup', up)
       c.removeEventListener('pointercancel', cancel)
+      c.removeEventListener('click', ask)
+      c.removeEventListener('touchend', ask)
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
       window.removeEventListener('blur', blur)
@@ -426,7 +443,10 @@ export class RealEngine {
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -orient))
     // أول قراءة: يبقى الاتجاه الذي تنظر إليه الآن، ويصير السحب إضافة عليه
     if (this.gyro.base === null) {
-      this.gyro.base = this.yaw - new THREE.Euler().setFromQuaternion(q, 'YXZ').y
+      const ex = new THREE.Euler().setFromQuaternion(q, 'YXZ')
+      this.gyro.base = this.yaw - ex.y
+      // معايرة الميل: كيفما أمسكت جوالها أول مرة يبدأ النظر أفقيًا
+      this.gyro.p0 = -ex.x
       this.yaw = this.lookYaw = 0
       this.pitch = this.lookPitch = 0
     }
@@ -453,7 +473,7 @@ export class RealEngine {
     // مع الجيروسكوب: اتجاه الجوال نفسه، والسحب يضيف إليه التفاتًا
     if (this.gyro.on && this.gyro.base !== null) {
       this.camera.quaternion.setFromAxisAngle(UP, this.gyro.base + this.yaw).multiply(this.gyro.q)
-      this.camera.rotateX(this.pitch)
+      this.camera.rotateX(this.pitch + this.gyro.p0)
     } else {
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
     }
@@ -583,14 +603,7 @@ export class RealEngine {
     MIZ.at[2] = 31.9 + this.miz.off // اسمه ولمعته يتبعانه
     this.r.mizlaj.group.rotation.x = s.mizlajBusy && !this.reduced ? Math.sin(t / 60) * 0.01 : 0
     this.r.om.position.y = s.omBusy && !this.reduced ? Math.abs(Math.sin(t / 70)) * 0.006 : 0
-    // الدليل الذي يلمع (نبض هادئ)
-    const g = s.glow ? HOTS.find(h => h.id === s.glow) : null
-    this.halo.visible = !!g
-    if (g) {
-      this.halo.position.set(...g.at)
-      const k = this.reduced ? 1 : 0.85 + 0.15 * Math.sin(t / 380)
-      this.halo.scale.setScalar(1.3 * k)
-    }
+
   }
 
   /** ما تنظر إليه وهي قريبة منه: لمعة خفيفة واسمه تحته */
@@ -613,13 +626,17 @@ export class RealEngine {
       this.focus = id
       this.ev.onFocus(id)
     }
-    this.hint.visible = !!best && best.id !== this.st.glow
+    // الحواف التي تلمع: الدليل التالي وما تنظر إليه
+    const ids = [this.st.glow, best?.id].filter((x): x is string => !!x)
+    const key = ids.join('|')
+    if (key !== this.selKey) {
+      this.selKey = key
+      this.outline.selectedObjects = [...new Set(ids)].flatMap(i => this.r.objects[i] ?? [])
+      this.outline.enabled = this.outline.selectedObjects.length > 0
+    }
+    void t
     const label = this.ui.label
     if (best) {
-      if (this.hint.visible) {
-        this.hint.position.set(...best.at)
-        this.hint.scale.setScalar(0.7 + 0.05 * Math.sin(t / 300))
-      }
       const s = this.screenOf(best.id)
       if (s) {
         label.style.opacity = '1'

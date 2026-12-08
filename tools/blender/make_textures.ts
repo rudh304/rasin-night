@@ -134,6 +134,25 @@ const pages: Record<string, { w: number; h: number; html: string }> = {
     </style><svg viewBox="0 0 600 180"><g fill="none" stroke="#6fcf97" stroke-width="20" stroke-linecap="round">
       <path d="M150 112 Q200 52 250 112"/><path d="M350 112 Q400 52 450 112"/></g></svg>`,
   },
+  // لوحتان فنيتان أصليتان للردهة: حصن وقمر، والخيط الأحمر
+  art_moon: {
+    w: 900, h: 600, html: `<style>${base}body{width:900px;height:600px;background:linear-gradient(#0b1330,#22395A)}</style>
+    <svg viewBox="0 0 900 600" style="position:absolute;inset:0">
+      <circle cx="640" cy="170" r="150" fill="#F2C94C" opacity=".08"/><circle cx="640" cy="170" r="90" fill="#F2C94C" opacity=".9"/>
+      <path d="M0 470 L180 470 L180 330 L260 330 L260 300 L300 300 L300 330 L420 330 L420 260 L520 260 L520 470 L900 470 L900 600 L0 600Z" fill="#0F1416"/>
+      <g fill="#E1B04F"><rect x="210" y="380" width="22" height="30"/><rect x="450" y="310" width="22" height="30"/><rect x="360" y="400" width="22" height="30"/></g>
+      <path d="M0 520 Q450 480 900 530" stroke="#6CC296" stroke-width="4" fill="none" opacity=".7"/>
+    </svg>`,
+  },
+  art_thread: {
+    w: 600, h: 800, html: `<style>${base}body{width:600px;height:800px;background:#EFE6D2}</style>
+    <svg viewBox="0 0 600 800" style="position:absolute;inset:0">
+      <g fill="#22395A"><circle cx="150" cy="160" r="40"/><rect x="360" y="120" width="90" height="90" rx="8"/><path d="M120 560 l70 -120 l70 120z"/></g>
+      <circle cx="430" cy="620" r="55" fill="none" stroke="#22395A" stroke-width="14"/>
+      <path d="M150 160 L405 165 L190 500 L430 620" stroke="#AE3F2A" stroke-width="6" fill="none"/>
+      <g fill="#F2C94C"><circle cx="150" cy="160" r="9"/><circle cx="405" cy="165" r="9"/><circle cx="190" cy="500" r="9"/><circle cx="430" cy="620" r="9"/></g>
+    </svg>`,
+  },
   // شاشة جهاز الأشعة عند الحارس
   xray_screen: {
     w: 640, h: 400, html: `<style>${base}

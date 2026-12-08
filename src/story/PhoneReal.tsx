@@ -60,7 +60,7 @@ const APP_ICON: Record<string, Parameters<typeof Icon>[0]['kind']> = {
 }
 const NOTE_ICON = (app: string) => (app.startsWith('سوسي') ? 'chat' : APP_ICON[app] ?? 'notes')
 
-// ───────── خلفية القفل: بجعة بيضاء على بحيرة ليلية وقمر، بطبقات تنزاح مع الميل ─────────
+// ───────── خلفية القفل: سماء ليلية وقمر وبحيرة، وبجعة بيضاء كاملة بانعكاسها في مساحتها أسفل الشاشة ─────────
 function Wallpaper({ tilt }: { tilt: [number, number] }) {
   const [tx, ty] = tilt
   return (
@@ -68,24 +68,47 @@ function Wallpaper({ tilt }: { tilt: [number, number] }) {
       <svg viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice" style={{ transform: `translate(${tx * -4}px, ${ty * -4}px) scale(1.06)` }}>
         <defs>
           <linearGradient id="ph-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1330" /><stop offset=".7" stopColor="#1c2b5a" /><stop offset="1" stopColor="#2a3b6e" /></linearGradient>
-          <linearGradient id="ph-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1d2c58" /><stop offset="1" stopColor="#050916" /></linearGradient>
-          <radialGradient id="ph-glow"><stop offset="0" stopColor="#fff6dc" stopOpacity=".8" /><stop offset=".3" stopColor="#f6e7b8" stopOpacity=".25" /><stop offset="1" stopColor="#f6e7b8" stopOpacity="0" /></radialGradient>
+          <linearGradient id="ph-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#22336a" /><stop offset="1" stopColor="#050916" /></linearGradient>
+          <radialGradient id="ph-glow"><stop offset="0" stopColor="#fff6dc" stopOpacity=".7" /><stop offset=".3" stopColor="#f6e7b8" stopOpacity=".2" /><stop offset="1" stopColor="#f6e7b8" stopOpacity="0" /></radialGradient>
         </defs>
-        <rect width="300" height="560" fill="url(#ph-sky)" />
-        <circle cx="222" cy="470" r="70" fill="url(#ph-glow)" />
-        <circle cx="222" cy="470" r="18" fill="#fbf3dc" />
-        <rect y="545" width="300" height="105" fill="url(#ph-lake)" />
-        <ellipse cx="222" cy="575" rx="10" ry="26" fill="#f6e7b8" opacity=".18" />
+        <rect width="300" height="650" fill="url(#ph-sky)" />
+        <circle cx="236" cy="96" r="58" fill="url(#ph-glow)" />
+        <circle cx="236" cy="96" r="15" fill="#fbf3dc" />
+        <rect y="505" width="300" height="145" fill="url(#ph-lake)" />
       </svg>
-      <svg viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice" style={{ transform: `translate(${tx * 6}px, ${ty * 3}px) scale(1.06)` }}>
-        <g transform="translate(70 570) scale(.32)">
-          <path d="M0 0 C 40 -70 150 -80 230 -40 C 260 -30 280 -10 290 0 Z" fill="#fff" />
-          <path d="M60 -30 C 10 -60 -10 -120 40 -190 C 70 -230 120 -230 128 -195 C 132 -175 118 -160 100 -168 C 80 -176 70 -150 74 -120 C 80 -80 110 -55 120 -40 Z" fill="#f3f5fb" />
-          <path d="M128 -200 l40 14 l-36 6 z" fill="#e2913b" />
-          <circle cx="114" cy="-198" r="5" fill="#1b2340" />
-          <g opacity=".25" transform="scale(1 -1)"><path d="M0 0 C 40 -70 150 -80 230 -40 C 260 -30 280 -10 290 0 Z" fill="#dfe6f5" /></g>
+    </div>
+  )
+}
+
+/** بجعة أنيقة كاملة، وجهها إلى اليسار، وانعكاسها يتلاشى في الماء */
+function Swan({ tilt }: { tilt: [number, number] }) {
+  const body = (
+    <>
+      <path d="M64 92C58 74 80 63 108 63c34 0 62 7 86-5 8-4 15-9 22-11-3 19-14 35-34 43-34 11-86 10-118 2z" fill="url(#sw-body)" />
+      <path d="M96 76c24-19 64-22 100-14-19 9-44 17-74 19-11 1-20-1-26-5z" fill="#e6ebf6" />
+      <path d="M118 74c18-6 38-9 58-9M130 79c16-4 32-6 48-6M108 70c10-6 22-9 34-10" stroke="#c9d2e6" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M77 74C61 62 57 45 65 32c6-10 6-18-3-20" stroke="#fff" strokeWidth="9" fill="none" strokeLinecap="round" />
+      <ellipse cx="58" cy="14" rx="9.5" ry="7" transform="rotate(-12 58 14)" fill="#fff" />
+      <path d="M50 12.5 35 19.5 49.5 19.8z" fill="#e2913b" />
+      <path d="M49 10.5c3 0 4.5 3 4 6.5l-4 1z" fill="#1b2340" />
+      <circle cx="58" cy="11.5" r="1.6" fill="#1b2340" />
+    </>
+  )
+  return (
+    <div className="ph-swan" aria-hidden="true">
+      <svg viewBox="0 0 260 190" preserveAspectRatio="xMidYMax meet" style={{ transform: `translate(${tilt[0] * 6}px, ${tilt[1] * 2}px)` }}>
+        <defs>
+          <linearGradient id="sw-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#d7deee" /></linearGradient>
+          <linearGradient id="sw-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+          <mask id="sw-mask"><rect x="0" y="93" width="260" height="97" fill="url(#sw-fade)" /></mask>
+        </defs>
+        <g transform="translate(14 0)">{body}</g>
+        <g mask="url(#sw-mask)" opacity=".55"><g transform="translate(14 186) scale(1 -1)">{body}</g></g>
+        <g fill="none" stroke="#9fb3e6" strokeLinecap="round">
+          <path d="M40 94c40-5 140-5 196 0" strokeOpacity=".35" strokeWidth="1.4" />
+          <path d="M70 108c30-3 90-3 120 0" strokeOpacity=".22" strokeWidth="1.2" />
+          <path d="M96 124c20-2 50-2 70 0" strokeOpacity=".15" strokeWidth="1" />
         </g>
-        <g stroke="#9fb3e6" strokeOpacity=".25" strokeWidth="1.5" fill="none"><path d="M30 600q20-3 40 0" /><path d="M190 615q30-4 60 0" /></g>
       </svg>
     </div>
   )
@@ -96,7 +119,7 @@ type Notice = { key: string; app: string; time: string; body: string; more?: str
 
 /**
  * first: أول مرة (من الصينية): القضية ثم التذكير. onClose: يعود الجوال إلى جيبها (القائمة).
- * onStudy: «أبغى أذاكر بس» من المنبّه يفتح وضع المذاكرة فعلًا.
+ * onStudy: «جولة سريعة» من المنبّه يفتح وضع المذاكرة فعلًا.
  */
 export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose: () => void; onStudy: () => void }) {
   const still = useMemo(reduced, [])
@@ -222,6 +245,7 @@ function LockScreen({ tilt, notices, onOpen, onUnlock }: { tilt: [number, number
           </li>
         ))}
       </ul>
+      <Swan tilt={tilt} />
       <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="افتحي الجوال" />
     </div>
   )

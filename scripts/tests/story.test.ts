@@ -138,3 +138,10 @@ test('بطاقة ثلاثي الأبعاد: تفتح الأسئلة قرب ال�
   assert.equal(cardTap([43, 34.6, 0], hot), 'walk')
   assert.equal(cardTap([36.0, 32.4, 0], hot), 'walk')
 })
+
+test('لوحة المطلوبين: أسماء الهجمات الثلاثة عشر حرفية من ch1.md', async () => {
+  const { WANTED } = await import('../../src/rasin3d/wanted')
+  const ch1 = readFileSync(resolve(root, 'content/ch1.md'), 'utf8')
+  assert.equal(WANTED.length, 13)
+  for (const w of WANTED) assert.ok(ch1.includes(w), `غير موجود حرفيًا: «${w}»`)
+})

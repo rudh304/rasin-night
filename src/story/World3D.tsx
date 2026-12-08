@@ -160,6 +160,15 @@ export default function World3D() {
     return () => clearInterval(t)
   }, [ringing, phoneOpen, loaded])
 
+  // سطر مِزلاج بعد الطقة: يُمسح بعد 3 ثوانٍ
+  const [lineFresh, setLineFresh] = useState(false)
+  useEffect(() => {
+    if (!mizlajLine) return
+    setLineFresh(true)
+    const t = setTimeout(() => setLineFresh(false), 3000)
+    return () => clearTimeout(t)
+  }, [mizlajLine, knockAnim])
+
   // طقة على مِزلاج: رجفة قصيرة
   useEffect(() => {
     if (!knockAnim) return
@@ -199,7 +208,8 @@ export default function World3D() {
     beat?.who === 'om' || beat?.who === 'mizlaj' ? { who: beat.who, text: beat.text, done: advance }
       : omBubble ? { who: 'om', text: OM.nudge }
         : mizlajAlert ? { who: 'mizlaj', text: MIZLAJ.nudge }
-          : s.card && !beat && (mizlajLine || (covering && focusId === 'mizlaj')) ? { who: 'mizlaj', text: mizlajLine ?? MIZLAJ.asleep }
+          // كلامه بعد الطقة يبقى 3 ثوانٍ وما دامت تنظر إليه، ثم يعود إلى نومه
+          : s.card && !beat && focusId === 'mizlaj' && (mizlajLine && lineFresh ? true : covering) ? { who: 'mizlaj', text: mizlajLine && lineFresh ? mizlajLine : MIZLAJ.asleep }
             : null
 
   return (

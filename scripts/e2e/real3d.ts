@@ -64,6 +64,14 @@ try {
     // 6. الباب: مِزلاج نائم على القارئ
     await open(page, { phone: true, arrived: true, card: true, omMet: true, evidence: ['s-1.1'] }, [35.2, 32.6, 1.5707, -0.05])
     await shot(page, `${tag}-9-door`)
+    // 7. الردهة من الفتحة: إنارة دافئة وأطراف مؤثثة ومركز فارغ
+    await open(page, { phone: true, arrived: true, card: true, omMet: true, evidence: ['s-1.1', 's-1.2', 's-1.3'] }, [43, 35.3, 0.35, -0.08])
+    await shot(page, `${tag}-10-lobby`)
+    // 8. لوحة المطلوبين من موقفها، ولوحة الإرشاد من موقفها
+    await open(page, { phone: true, arrived: true, card: true, omMet: true, evidence: ['s-1.1'] }, [34.2, 33.8, 0, 0.1])
+    await shot(page, `${tag}-11-wanted`)
+    await open(page, { phone: true, arrived: true, card: true, omMet: true }, [38.85, 31.2, Math.PI, 0.12])
+    await shot(page, `${tag}-12-sign`)
     await page.close()
   }
 } finally {

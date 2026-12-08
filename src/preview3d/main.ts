@@ -28,6 +28,8 @@ scene.add(camera)
 type Shot = { pos: THREE.Vector3; at: THREE.Vector3; fov: number }
 const SHOTS: Record<string, Shot> = {
   gate: { pos: site(3, -31.4, 1.65), at: site(3, -14, 5.6), fov: 68 },
+  // لقطة شاشة البدء: أبعد قليلًا لتبقى سماء بين العنوان والمبنى، والقمر فيها
+  intro: { pos: site(3, -36, 1.65), at: site(3, -14, 8.2), fov: 68 },
   reception: { pos: site(3.35, -2.75, F + 1.65), at: site(6.2, -2.75, F + 1.1), fov: 66 },
 }
 const shotName = new URLSearchParams(location.search).get('shot')
@@ -130,7 +132,7 @@ composer.addPass(new RenderPass(scene, camera))
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.38, 0.45, 0.9))
 composer.addPass(new OutputPass())
 
-buildRasin(scene, renderer).then(() => {
+buildRasin(scene, renderer, { intro: shotName === 'intro' }).then(() => {
   ;(window as unknown as { __ready: boolean }).__ready = true
 })
 

@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { C, F, glow, lookFor, painted, radial, screen, v } from './look'
+import { WANTED } from './wanted'
 
 /** نقطة Blender → إحداثيات الموقع في three */
 export const site = (x: number, y: number, z: number) => v(x, y, z).add(new THREE.Vector3(40, 0, 30))
@@ -20,9 +21,11 @@ export interface Rasin {
   mizlaj: { group: THREE.Group; eyes: THREE.Group }
   /** أم ورق (للهزة حين تطبع) */
   om: THREE.Group
+  /** أجزاء كل شيء يُلمس (للمعة حوافه) */
+  objects: Record<string, THREE.Object3D[]>
 }
 
-function sky(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+function sky(scene: THREE.Scene, renderer: THREE.WebGLRenderer, moonAt: THREE.Vector3) {
   // قبة سماء كحلية متدرجة
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
@@ -72,58 +75,90 @@ function sky(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   }))
   disc.scale.setScalar(22)
   for (const o of [halo, disc]) {
-    o.position.copy(v(70, 258, 268))
+    o.position.copy(moonAt)
     scene.add(o)
   }
   const moonLight = new THREE.DirectionalLight('#9FB8D6', 0.7)
-  moonLight.position.copy(v(70, 258, 268))
+  moonLight.position.copy(moonAt)
   scene.add(moonLight)
 }
 
-/** لوحة المطلوبين (دليل 1.10): ثلاثة عشر ملصقًا مرقمًا، كرسمها في النسخة الثنائية */
-function wantedTexture(): THREE.CanvasTexture {
+/** لوحة المطلوبين (دليل 1.10): ثلاثة عشر ملصقًا، على كل منها اسم الهجوم حرفيًا من ch1.md ورقمه */
+async function wantedTexture(): Promise<THREE.CanvasTexture> {
+  try { await document.fonts?.load('700 34px Alexandria') } catch { /* الخط الاحتياطي */ }
   const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = 512
+  c.width = 2048
+  c.height = 1024
   const g = c.getContext('2d')!
   g.fillStyle = '#5B4334'
-  g.fillRect(0, 0, 1024, 512)
+  g.fillRect(0, 0, 2048, 1024)
   g.fillStyle = '#4A3628'
-  g.fillRect(12, 12, 1000, 488)
-  for (let i = 0; i < 13; i++) {
-    const col = i % 7, row = Math.floor(i / 7)
-    const x = 40 + col * 138 + (row ? 69 : 0), y = 40 + row * 230
+  g.fillRect(16, 16, 2016, 992)
+  const W = 250, H = 440
+  // يلتف النص داخل عرض الملصق دون تغيير كلماته
+  const wrap = (text: string, max: number) => {
+    const out: string[] = []
+    for (const w of text.split(' ')) {
+      const last = out[out.length - 1]
+      if (last && g.measureText(last + ' ' + w).width <= max) out[out.length - 1] = last + ' ' + w
+      else out.push(w)
+    }
+    return out
+  }
+  WANTED.forEach((name, i) => {
+    const row = i < 7 ? 0 : 1, col = row ? i - 7 : i
+    const x = 59 + col * 280 + (row ? 140 : 0), y = 40 + row * 500
     g.save()
-    g.translate(x + 55, y + 95)
-    g.rotate(((i * 37) % 9 - 4) * 0.012)
+    g.translate(x + W / 2, y + H / 2)
+    g.rotate(((i * 37) % 9 - 4) * 0.01)
     g.fillStyle = '#EFE6D2'
-    g.fillRect(-55, -95, 110, 190)
+    g.fillRect(-W / 2, -H / 2, W, H)
     g.fillStyle = '#AE3F2A'
-    g.fillRect(-55, -95, 110, 26)
+    g.fillRect(-W / 2, -H / 2, W, 62)
+    g.fillStyle = '#FAFAF7'
+    g.font = '700 40px Alexandria, sans-serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(String(i + 1), 0, -H / 2 + 33)
+    // صورة المطلوب: ظل بلا ملامح
     g.fillStyle = '#22395A'
     g.beginPath()
-    g.arc(0, 0, 30, 0, Math.PI * 2)
+    g.arc(0, -H / 2 + 120, 36, 0, Math.PI * 2)
     g.fill()
-    g.fillRect(-32, 34, 64, 40)
+    g.beginPath()
+    g.ellipse(0, -H / 2 + 196, 62, 34, 0, Math.PI, 0)
+    g.fill()
+    // الاسم: العربي ثم الإنجليزي كما في الملف
+    const m = name.match(/^([^A-Za-z]*?)\s*([A-Za-z].*)$/)
+    const ar = m ? m[1].trim() : name, en = m ? m[2] : ''
+    let ty = -H / 2 + 248
     g.fillStyle = '#1B2226'
-    g.font = 'bold 34px sans-serif'
-    g.textAlign = 'center'
-    g.fillText(String(i + 1), 0, 82)
+    if (ar) {
+      g.direction = 'rtl'
+      g.font = '700 32px Alexandria, sans-serif'
+      for (const l of wrap(ar, W - 26)) { g.fillText(l, 0, ty); ty += 40 }
+    }
+    g.direction = 'ltr'
+    g.font = `${ar ? 500 : 700} ${ar ? 24 : 30}px Alexandria, sans-serif`
+    g.fillStyle = ar ? '#3A5577' : '#1B2226'
+    for (const l of wrap(en, W - 26)) { g.fillText(l, 0, ty); ty += ar ? 30 : 38 }
     g.fillStyle = '#F2C94C'
     g.beginPath()
-    g.arc(0, -95, 6, 0, Math.PI * 2)
+    g.arc(0, -H / 2, 8, 0, Math.PI * 2)
     g.fill()
     g.restore()
-  }
+  })
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 4
+  t.anisotropy = 8
   return t
 }
 
-export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRenderer, url = '/models/rasin.glb'): Promise<Rasin> {
+/** intro: لقطة شاشة البدء (بلا لوحة الاسم، والقمر أسفل بعيدًا عن العنوان) */
+export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRenderer, opts: { url?: string; intro?: boolean } = {}): Promise<Rasin> {
+  const url = opts.url ?? '/models/rasin.glb'
   scene.background = new THREE.Color(C.ink)
-  sky(scene, renderer)
+  sky(scene, renderer, opts.intro ? v(53.6, 283.6, 236.7) : v(70, 258, 268))
   scene.add(new THREE.HemisphereLight('#4E6A92', C.n1, 2.3))
   scene.add(new THREE.AmbientLight(C.n3, 1.2))
 
@@ -168,11 +203,14 @@ export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRender
   point(-1.5, -12, 3.0, '#FFD98A', 5, 5)     // خزائن الأمانات (تُرى من الساحة)
   point(7.5, -12, 3.0, '#FFD98A', 5, 5)      // نقطة الحراسة
   point(2.5, -8, 3.1, '#E8EEFF', 5, 9)       // الفحص الأمني
-  point(0, -2.5, 3.2, '#CFE0FF', 6, 14)      // الردهة
+  point(0, -2.5, 3.2, '#FFDDB0', 14, 16)     // الردهة: إنارة دافئة
+  point(-5.6, -0.2, F + 3.0, '#FFD08A', 10, 7) // فوق لوحة المطلوبين والمقعد
+  point(-1.3, -4.9, F + 3.0, '#FFD08A', 10, 7) // فوق الجلسة ولوحة الإرشاد
+  point(7.0, -2.0, F + 3.1, '#FFD08A', 7, 8)  // اللوحتان الفنيتان
   point(-14, -20, 1.0, '#FFD98A', 18, 24)    // غسل الواجهة من الساحة (غربًا)
   point(18, -20, 1.0, '#FFD98A', 18, 24)     // وشرقًا
   point(8.2, -2.75, F + 2.9, '#FFD08A', 6, 5) // غسل دافئ للجدار خلف الاستقبال
-  const deskLight = new THREE.SpotLight('#FFD9A0', 9, 9, 0.8, 0.9, 1.4)
+  const deskLight = new THREE.SpotLight('#FFD9A0', 6, 9, 0.8, 0.9, 1.4)
   deskLight.position.copy(v(4.4, -2.75, F + 3.3))
   deskLight.target.position.copy(v(6.6, -2.75, F + 0.6))
   add(deskLight)
@@ -212,7 +250,7 @@ export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRender
   add(bezel)
 
   // لوحة المطلوبين على الجدار الخشبي الشمالي فوق المقعد (دليل 1.10)
-  const wanted = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshLambertMaterial({ map: wantedTexture() }))
+  const wanted = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshLambertMaterial({ map: await wantedTexture() }))
   wanted.position.copy(v(-5.8, 0.72, F + 1.95))
   add(wanted)
 
@@ -249,8 +287,10 @@ export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRender
   const word = root.getObjectByName('اسم_رصين')
   const fatha = root.getObjectByName('فتحة_رصين')
   // «رَصين» كبير مضيء على التاج الحجري فوق المدخل، يُرى من البوابة
-  place(word, 1.3, v(3.0, -14.06, 11.75))
-  place(fatha, 1.3, v(4.6, -14.06, 12.45))
+  if (!opts.intro) {
+    place(word, 1.3, v(3.0, -14.06, 11.75))
+    place(fatha, 1.3, v(4.6, -14.06, 12.45))
+  }
   // لوحة «رَصين» مضيئة فوق الشاشات خلف أم ورق
   place(word, 0.3, v(8.76, -2.75, F + 2.5), -Math.PI / 2)
   place(fatha, 0.3, v(8.76, -2.75 - 1.25 * 0.3, F + 2.5 + 0.42 * 0.3), -Math.PI / 2)
@@ -314,5 +354,13 @@ export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRender
   root.add(om)
   for (const o of [...byPrefix('أم_ورق'), ...byPrefix('عينا_أم_ورق')]) om.attach(o)
 
-  return { world, doors, phone: { parts: phoneParts, light: phoneLight, screen: phoneScreen }, mizlaj: { group: miz, eyes }, om }
+  // ما يلمع حافته لكل شيء يُلمس (الأدلة أغراض منفصلة في النموذج: ev_*)
+  const one = (n: string) => [root.getObjectByName(n)].filter((o): o is THREE.Object3D => !!o)
+  const objects: Record<string, THREE.Object3D[]> = {
+    phone: phoneParts, om: [om], mizlaj: [miz], reader: byPrefix('ev_reader'), door: byPrefix('ev_door'),
+    's-1.1': one('لوحة_الإرشاد'), 's-1.2': [wallScreens, bezel], 's-1.3': byPrefix('ev_ctrl_l'), 's-1.4': byPrefix('ev_turn'),
+    's-1.5': byPrefix('ev_file'), 's-1.6': byPrefix('ev_xray'), 's-1.7': byPrefix('ev_cam'), 's-1.8': byPrefix('ev_md'),
+    's-1.9': byPrefix('ev_ctrl_s'), 's-1.10': [wanted],
+  }
+  return { world, doors, phone: { parts: phoneParts, light: phoneLight, screen: phoneScreen }, mizlaj: { group: miz, eyes }, om, objects }
 }

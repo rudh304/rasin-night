@@ -126,6 +126,15 @@ export function screen(file: string, k = 0.8, gltf = true): THREE.MeshBasicMater
   return new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(k, k, k) })
 }
 
+/** لوحة فنية تضيئها إنارة الردهة (ليست شاشة) */
+function pic(file: string): THREE.MeshLambertMaterial {
+  const t = tex.load(`/models/tex/${file}.png`)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.flipY = false
+  t.anisotropy = 8
+  return new THREE.MeshLambertMaterial({ map: t })
+}
+
 const EXT_GRAD: Look['grad'] = [0, 13, 1.0, 0.78]
 const INT_GRAD: Look['grad'] = [F, F + 3.4, 0.72, 1.1]
 const LOOKS: Record<string, () => THREE.Material> = {
@@ -183,13 +192,16 @@ const LOOKS: Record<string, () => THREE.Material> = {
   sign_door: () => screen('sign_door', 0.85),
   sign_reception: () => screen('sign_reception', 0.9),
   ch_eyes: () => screen('printer_eyes', 1.0),
+  art_moon: () => pic('art_moon'),
+  art_thread: () => pic('art_thread'),
   // الشخصيتان بألوان reference/characters.html
   ch_beige: () => painted({ color: '#D8CDB4', grad: [0, 1, 1, 1], rim: 0.35 }),
   ch_beige_dk: () => painted({ color: '#BBAE90', grad: [0, 1, 1, 1] }),
   ch_gold: () => painted({ color: C.yellow, grad: [0, 1, 1, 1], rim: 0.6 }),
   ch_brass: () => painted({ color: '#C59A4A', grad: [0, 1, 1, 1], rim: 0.6 }),
   ch_cheek: () => painted({ color: C.z4, grad: [0, 1, 1, 1], rim: 0 }),
-  ch_paper: () => painted({ color: '#FAFAF7', grad: [0, 1, 1, 1], rim: 0 }),
+  // الورق أخفت قليلًا حتى لا يتوهج تحت إنارة المكتب
+  ch_paper: () => painted({ color: '#D9D3C4', grad: [0, 1, 1, 1], rim: 0 }),
   ch_slot: () => painted({ color: '#1B2226', grad: [0, 1, 1, 1] }),
   ch_cream: () => painted({ color: '#E8D9B0', grad: [0, 1, 1, 1], rim: 0.3 }),
   ch_black: () => painted({ color: '#14181A', grad: [0, 1, 1, 1], rim: 0.4 }),
