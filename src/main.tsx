@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes, useLocation, useNavigate, useParams } fro
 import chapters from 'virtual:content'
 import { ChapterView } from './pages/ChapterView'
 import { IndexView } from './pages/IndexView'
+import { requestGyro } from './story/gyro'
 import { patch, story } from './story/state'
 import './styles.css'
 import './components/thread/thread.css'
@@ -32,10 +33,9 @@ function Home() {
       {!seen && (
         <Suspense fallback={<div className="intro" />}>
           <StartScreen
-            onEnter={() => { patch(() => ({ introSeen: true })); navigate('/story') }}
+            // إذن الجيروسكوب داخل النقرة نفسها (iOS)
+            onEnter={() => { requestGyro(); patch(() => ({ introSeen: true })); navigate('/story') }}
             onStudy={() => patch(() => ({ introSeen: true }))}
-            // «تخطي» يوصل إلى الردهة، والجوال في الجيب
-            onSkip={() => { patch(() => ({ introSeen: true, arrived: true, phone: true })); navigate('/story') }}
           />
         </Suspense>
       )}

@@ -1,4 +1,4 @@
-// نصوص القصة حرفية: كل نص في src/story/script.ts موجود كما هو في CHARACTERS.md أو DESIGN.md.
+// نصوص القصة حرفية: كل نص في src/story/script.ts موجود كما هو في CHARACTERS.md أو DESIGN.md أو CHANGES-4.md.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -7,12 +7,12 @@ import bank from '../../content/questions.json'
 import { seeded } from '../../src/lab/logic'
 import { splitBank, type BankEntry } from '../../src/lab/types'
 import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, rankOf, recordDoor } from '../../src/story/logic'
-import { ENDING, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, RANKS, ROOM_NAMES, SCENES } from '../../src/story/script'
+import { ENDING, GUIDE, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, PHONE, RANKS, ROOM_NAMES, SCENES } from '../../src/story/script'
 
 const { questions, caseParts } = splitBank(bank as BankEntry[])
 
 const root = resolve(import.meta.dirname, '../..')
-const sources = readFileSync(resolve(root, 'CHARACTERS.md'), 'utf8') + '\n' + readFileSync(resolve(root, 'DESIGN.md'), 'utf8')
+const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
 
 function strings(x: unknown): string[] {
   if (typeof x === 'string') return [x]
@@ -22,8 +22,8 @@ function strings(x: unknown): string[] {
   return []
 }
 
-test('كل نصوص الشخصيات ورسالة البداية حرفية من CHARACTERS.md وDESIGN.md', () => {
-  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, ROOM_NAMES])
+test('كل نصوص الشخصيات والتعليمات والجوال حرفية من CHARACTERS.md وDESIGN.md وCHANGES-4.md', () => {
+  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, ROOM_NAMES, GUIDE, PHONE])
   assert.ok(all.length > 40)
   for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)
 })

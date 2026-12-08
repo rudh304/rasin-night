@@ -639,19 +639,22 @@ def vest_lockers_guard(g):
         g.box('int', 'glass_int', xa, -14.02, F, xb, -13.98, CEIL, bev=0)
         g.box('int', 'bronze', xa, -14.06, F, xa + 0.06, -13.94, CEIL, bev=0.005)
     g.box('int', 'bronze', 0, -14.08, CEIL - 0.25, 6.0, -13.92, CEIL, bev=0.01)   # صندوق محرك الباب
-    for xa in (2.0, 3.0):
-        g.box('int', 'glass_int', xa + 0.03, -14.1, F, xa + 0.97, -14.06, CEIL - 0.25, bev=0)
-        g.box('int', 'bronze', xa + 0.0, -14.11, F, xa + 0.04, -14.05, CEIL - 0.25, bev=0.004)
-        g.box('int', 'bronze', xa + 0.96, -14.11, F, xa + 1.0, -14.05, CEIL - 0.25, bev=0.004)
+    # ضلفتا الباب المنزلق: كل ضلفة كائن مستقل باسمه (door_main_0/1) لتنفتح في الموقع
+    for i, xa in enumerate((2.0, 3.0)):
+        c = f'door_main_{i}'
+        g.box(c, 'glass_int', xa + 0.03, -14.1, F, xa + 0.97, -14.06, CEIL - 0.25, bev=0)
+        g.box(c, 'bronze', xa + 0.0, -14.11, F, xa + 0.04, -14.05, CEIL - 0.25, bev=0.004)
+        g.box(c, 'bronze', xa + 0.96, -14.11, F, xa + 1.0, -14.05, CEIL - 0.25, bev=0.004)
     # الجدار الزجاجي الداخلي (Y=-10) وبابه
     for (xa, xb) in ((0.0, 2.0), (4.0, 6.0)):
         g.box('int', 'glass_int', xa, -10.02, F, xb, -9.98, CEIL, bev=0)
         g.box('int', 'bronze', xa, -10.05, F, xa + 0.05, -9.95, CEIL, bev=0.004)
     g.box('int', 'bronze', 0, -10.06, CEIL - 0.22, 6.0, -9.94, CEIL, bev=0.01)
-    for xa, op in ((2.0, -0.55), (3.0, 0.55)):  # مفتوح جزئيًا ينتظرها
-        g.box('int', 'glass_int', xa + op + 0.03, -9.94, F, xa + op + 0.97, -9.9, CEIL - 0.22, bev=0)
-        g.box('int', 'bronze', xa + op, -9.95, F, xa + op + 0.04, -9.89, CEIL - 0.22, bev=0.004)
-        g.box('int', 'bronze', xa + op + 0.96, -9.95, F, xa + op + 1.0, -9.89, CEIL - 0.22, bev=0.004)
+    for i, xa in enumerate((2.0, 3.0)):  # مغلق، وينفتح في الموقع (door_inner_0/1)
+        c = f'door_inner_{i}'
+        g.box(c, 'glass_int', xa + 0.03, -9.94, F, xa + 0.97, -9.9, CEIL - 0.22, bev=0)
+        g.box(c, 'bronze', xa, -9.95, F, xa + 0.04, -9.89, CEIL - 0.22, bev=0.004)
+        g.box(c, 'bronze', xa + 0.96, -9.95, F, xa + 1.0, -9.89, CEIL - 0.22, bev=0.004)
     wall(g, 'stone_int', 0.0, -14.0, 0.0, -10.0)
     wall(g, 'stone_int', 6.0, -14.0, 6.0, -10.0, holes=[(-12.9, -11.1, 2.3, 0.9)])
     g.box('int', 'glass', 5.97, -12.9, F + 0.9, 6.03, -11.1, F + 2.3, bev=0)       # نافذة الحارس على البهو

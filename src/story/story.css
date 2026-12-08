@@ -448,6 +448,11 @@
 }
 /* المشهد يملأ الشاشة كلها خلف العنوان والأزرار، بلا فراغ أعلى ولا أسفل */
 .start-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* لقطة الافتتاح: صورة المبنى ليلًا من النموذج نفسه، تقترب ببطء */
+.start-shot { overflow: hidden; }
+.start-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; animation: start-shot 24s ease-out both; }
+@keyframes start-shot { from { transform: scale(1.12) translateY(3%); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .start-shot img { animation: none; } }
 .start-title {
   position: relative; margin: 0; padding: calc(28px + env(safe-area-inset-top, 0px)) 16px 0; text-align: center;
   font-size: 34px; color: #e6e9e4; text-shadow: 0 2px 18px rgb(0 0 0 / 0.8);

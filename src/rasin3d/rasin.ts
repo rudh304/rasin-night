@@ -1,0 +1,318 @@
+// بيئة رَصين: نموذج Blender (public/models/rasin.glb) بأسلوب §12، والسماء والأضواء والخطوط المضيئة.
+// كل ما هنا داخل مجموعة مزاحة (+40، +30) فتصير الإحداثيات إحداثيات مخطط الموقع A-100:
+// x من الغرب للشرق (0–80)، z من الشمال للجنوب (0–60)، كما في building.json وحالة القصة المحفوظة.
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
+import { C, F, glow, lookFor, painted, radial, screen, v } from './look'
+
+/** نقطة Blender → إحداثيات الموقع في three */
+export const site = (x: number, y: number, z: number) => v(x, y, z).add(new THREE.Vector3(40, 0, 30))
+
+export interface Rasin {
+  /** كل محتوى المبنى (مزاح إلى إحداثيات الموقع) */
+  world: THREE.Group
+  /** ضلفتا كل باب زجاجي في البهو العازل، وموضعهما المغلق */
+  doors: Record<'main' | 'inner', { leaves: THREE.Object3D[]; x0: number[]; dir: number[] }>
+  /** أجزاء الجوال في الصينية، وضوء شاشته */
+  phone: { parts: THREE.Object3D[]; light: THREE.PointLight; screen: THREE.MeshBasicMaterial | null }
+  /** مِزلاج: مجموعة تتحرك عن القارئ، وعينان تنفتحان */
+  mizlaj: { group: THREE.Group; eyes: THREE.Group }
+  /** أم ورق (للهزة حين تطبع) */
+  om: THREE.Group
+}
+
+function sky(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+  // قبة سماء كحلية متدرجة
+  const m = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color('#0B1226') }, mid: { value: new THREE.Color(C.n3) }, bot: { value: new THREE.Color(C.n1) } },
+    vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 p;
+      void main(){ float h = p.y; vec3 c = h > 0.0 ? mix(mid, top, pow(smoothstep(0.0, 0.7, h), 0.6)) : bot; gl_FragColor = vec4(c, 1.0); }`,
+  })
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), m)
+  dome.renderOrder = -2
+  scene.add(dome)
+  // نجوم دائرية ناعمة متفاوتة الحجم واللمعان
+  const n = 900
+  const pos = new Float32Array(n * 3), size = new Float32Array(n), lum = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * Math.PI * 2, h = 0.1 + Math.random() * 0.9
+    const r = Math.sqrt(1 - h * h)
+    pos.set([Math.cos(u) * r * 550, h * 550, Math.sin(u) * r * 550], i * 3)
+    size[i] = 1.5 + Math.random() ** 3 * 5.5
+    lum[i] = 0.35 + 0.65 * Math.random()
+  }
+  const sg = new THREE.BufferGeometry()
+  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  sg.setAttribute('size', new THREE.BufferAttribute(size, 1))
+  sg.setAttribute('lum', new THREE.BufferAttribute(lum, 1))
+  const sm = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    uniforms: { dpr: { value: renderer.getPixelRatio() } },
+    vertexShader: `attribute float size; attribute float lum; varying float vL; uniform float dpr;
+      void main(){ vL = lum; gl_PointSize = size * dpr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `varying float vL;
+      void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.0, d); a *= a;
+        gl_FragColor = vec4(vec3(0.92, 0.95, 1.0) * vL, a * vL); }`,
+  })
+  scene.add(new THREE.Points(sg, sm))
+  // قمر صغير بهالة تتلاشى إلى الصفر (منحنى أُسّي، بلا حافة)
+  const stops: [number, string][] = []
+  for (let i = 0; i <= 12; i++) {
+    const r = i / 12
+    stops.push([r, `rgba(255,236,190,${(0.38 * Math.exp(-5.5 * r) * (1 - r * r)).toFixed(4)})`])
+  }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(stops), fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }))
+  halo.scale.setScalar(60)
+  const disc = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: radial([[0, '#FFF8E6'], [0.85, '#FBEFCF'], [0.97, 'rgba(251,239,207,.6)'], [1, 'rgba(251,239,207,0)']]),
+    fog: false, depthWrite: false, transparent: true,
+  }))
+  disc.scale.setScalar(22)
+  for (const o of [halo, disc]) {
+    o.position.copy(v(70, 258, 268))
+    scene.add(o)
+  }
+  const moonLight = new THREE.DirectionalLight('#9FB8D6', 0.7)
+  moonLight.position.copy(v(70, 258, 268))
+  scene.add(moonLight)
+}
+
+/** لوحة المطلوبين (دليل 1.10): ثلاثة عشر ملصقًا مرقمًا، كرسمها في النسخة الثنائية */
+function wantedTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 1024
+  c.height = 512
+  const g = c.getContext('2d')!
+  g.fillStyle = '#5B4334'
+  g.fillRect(0, 0, 1024, 512)
+  g.fillStyle = '#4A3628'
+  g.fillRect(12, 12, 1000, 488)
+  for (let i = 0; i < 13; i++) {
+    const col = i % 7, row = Math.floor(i / 7)
+    const x = 40 + col * 138 + (row ? 69 : 0), y = 40 + row * 230
+    g.save()
+    g.translate(x + 55, y + 95)
+    g.rotate(((i * 37) % 9 - 4) * 0.012)
+    g.fillStyle = '#EFE6D2'
+    g.fillRect(-55, -95, 110, 190)
+    g.fillStyle = '#AE3F2A'
+    g.fillRect(-55, -95, 110, 26)
+    g.fillStyle = '#22395A'
+    g.beginPath()
+    g.arc(0, 0, 30, 0, Math.PI * 2)
+    g.fill()
+    g.fillRect(-32, 34, 64, 40)
+    g.fillStyle = '#1B2226'
+    g.font = 'bold 34px sans-serif'
+    g.textAlign = 'center'
+    g.fillText(String(i + 1), 0, 82)
+    g.fillStyle = '#F2C94C'
+    g.beginPath()
+    g.arc(0, -95, 6, 0, Math.PI * 2)
+    g.fill()
+    g.restore()
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 4
+  return t
+}
+
+export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRenderer, url = '/models/rasin.glb'): Promise<Rasin> {
+  scene.background = new THREE.Color(C.ink)
+  sky(scene, renderer)
+  scene.add(new THREE.HemisphereLight('#4E6A92', C.n1, 2.3))
+  scene.add(new THREE.AmbientLight(C.n3, 1.2))
+
+  const world = new THREE.Group()
+  world.position.set(40, 0, 30)
+  scene.add(world)
+  const add = (o: THREE.Object3D) => { world.add(o); return o }
+
+  // خطوط أرضية مضيئة بلون المنطقة (§12)
+  const strip = (x0: number, y0: number, x1: number, y1: number, z: number, hex: string, h = 0.025) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), h, Math.abs(y1 - y0)), glow(hex, 1.5))
+    m.position.copy(v((x0 + x1) / 2, (y0 + y1) / 2, z + h / 2))
+    add(m)
+  }
+  for (const [x0, y0, x1, y1] of [[-7.88, -5.88, 8.88, 0.88], [-2.88, -9.88, 8.88, -6.12], [0.12, -13.88, 5.88, -10.12]]) {
+    strip(x0, y0, x1, y0 + 0.03, F, C.z1)
+    strip(x0, y1 - 0.03, x1, y1, F, C.z1)
+    strip(x0, y0, x0 + 0.03, y1, F, C.z1)
+    strip(x1 - 0.03, y0, x1, y1, F, C.z1)
+  }
+  strip(-7.9, 3.85, 11.9, 3.88, F, C.z3)              // الممر الداخلي خلف البوابات (Z3)
+  strip(-1.0, 1.12, 5.0, 1.15, F, C.z3)
+  strip(-8.1, -4.9, -7.92, -3.1, F, C.z2, 0.008)      // عتبة باب ممر الزوار (Z2)
+  strip(9.15, -13.9, 9.18, 0.9, F, C.z4)              // غرفة التحكم (Z4)
+  // خطوط تقود: الأخضر من الفحص إلى المكتب، والأصفر إلى البوابات الدوارة، والأزرق إلى باب ممر الزوار
+  strip(2.97, -5.9, 3.03, -2.72, F, C.z1, 0.006)
+  strip(2.97, -2.78, 5.6, -2.72, F, C.z1, 0.006)
+  strip(5.27, -5.6, 5.33, 0.7, F, C.z3, 0.006)
+  strip(2.0, 0.64, 5.33, 0.7, F, C.z3, 0.006)
+  strip(-7.7, -4.03, 5.3, -3.97, F, C.z2, 0.006)
+  for (const x of [1.55, 4.45]) strip(x - 0.03, -29.8, x + 0.03, -16.9, 0, C.z1, 0.01) // من البوابة إلى المدخل
+
+  // إنارة موضعية قليلة (حية، بلا ظلال)
+  const point = (x: number, y: number, z: number, hex: string, k: number, d: number) => {
+    const l = new THREE.PointLight(hex, k, d, 1.6)
+    l.position.copy(v(x, y, z))
+    add(l)
+    return l
+  }
+  point(3, -15.4, 3.9, '#FFD98A', 22, 12)    // سقف البوابة الحجرية
+  point(3, -12, 3.2, '#FFE6B0', 8, 7)        // البهو العازل
+  point(-1.5, -12, 3.0, '#FFD98A', 5, 5)     // خزائن الأمانات (تُرى من الساحة)
+  point(7.5, -12, 3.0, '#FFD98A', 5, 5)      // نقطة الحراسة
+  point(2.5, -8, 3.1, '#E8EEFF', 5, 9)       // الفحص الأمني
+  point(0, -2.5, 3.2, '#CFE0FF', 6, 14)      // الردهة
+  point(-14, -20, 1.0, '#FFD98A', 18, 24)    // غسل الواجهة من الساحة (غربًا)
+  point(18, -20, 1.0, '#FFD98A', 18, 24)     // وشرقًا
+  point(8.2, -2.75, F + 2.9, '#FFD08A', 6, 5) // غسل دافئ للجدار خلف الاستقبال
+  const deskLight = new THREE.SpotLight('#FFD9A0', 9, 9, 0.8, 0.9, 1.4)
+  deskLight.position.copy(v(4.4, -2.75, F + 3.3))
+  deskLight.target.position.copy(v(6.6, -2.75, F + 0.6))
+  add(deskLight)
+  add(deskLight.target)
+  // ضوء شاشة الجوال: ينبض حين يرن
+  const phoneLight = point(5.79, -9.415, F + 0.95, '#9FB8FF', 0, 2.2) as THREE.PointLight
+
+  // بقعة ضوء دافئ من المدخل على أرض الساحة
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 7), new THREE.MeshBasicMaterial({
+    map: radial([[0, 'rgba(255,214,130,.55)'], [0.45, 'rgba(255,200,110,.18)'], [1, 'rgba(255,200,110,0)']]),
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  }))
+  pool.rotation.x = -Math.PI / 2
+  pool.position.copy(v(3, -17.6, 0.02))
+  add(pool)
+
+  // نوافذ مضاءة بدفء في الطابق الثاني (خلف الزجاج)، والبقية كحلية
+  const bay = 36.8 / 14
+  for (const k of [6, 7, 9]) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(bay - 0.75, 2.9), new THREE.MeshBasicMaterial({
+      map: radial([[0, '#FFE2A0'], [0.6, '#F2C94C'], [1, '#C9922F']]), toneMapped: false,
+    }))
+    w.position.copy(v(-18.4 + (k + 0.5) * bay, -12.7, 10.0))
+    add(w)
+  }
+
+  // خلفية الاستقبال على الجدار الشرقي خلف أم ورق مباشرة: لوح، شاشات مضيئة، ولوحة «رَصين»
+  const backdrop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.1, 2.8), painted({ color: '#2C4566', grad: [F, F + 3.2, 0.75, 1.1], rim: 0.4 }))
+  backdrop.position.copy(v(8.82, -2.75, F + 1.55))
+  add(backdrop)
+  const wallScreens = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.65), screen('control_wall', 1.15, false))
+  wallScreens.rotation.y = -Math.PI / 2
+  wallScreens.position.copy(v(8.755, -2.75, F + 1.95))
+  add(wallScreens)
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.73, 2.03), painted({ color: C.ink, rim: 0.5 }))
+  bezel.position.copy(v(8.79, -2.75, F + 1.95))
+  add(bezel)
+
+  // لوحة المطلوبين على الجدار الخشبي الشمالي فوق المقعد (دليل 1.10)
+  const wanted = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshLambertMaterial({ map: wantedTexture() }))
+  wanted.position.copy(v(-5.8, 0.72, F + 1.95))
+  add(wanted)
+
+  // ───────── النموذج ─────────
+  const draco = new DRACOLoader().setDecoderPath('/draco/')
+  const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(url)
+  draco.dispose()
+  const root = gltf.scene
+  let phoneScreen: THREE.MeshBasicMaterial | null = null
+  root.traverse(o => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh) return
+    const src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.Material
+    mesh.material = lookFor(src?.name ?? '', o.name)
+    if (o.name.startsWith('اسم_رصين') || o.name.startsWith('فتحة_رصين')) mesh.material = glow(C.yellow, 1.6)
+    if (o.name.startsWith('شاشة_الجوال')) {
+      phoneScreen = (mesh.material as THREE.MeshBasicMaterial).clone()
+      mesh.material = phoneScreen
+    }
+  })
+  world.add(root)
+
+  const place = (o: THREE.Object3D | undefined, s: number, p: THREE.Vector3, rotY = 0) => {
+    if (!o) return
+    const c = o.clone()
+    c.scale.multiplyScalar(s)
+    c.position.set(0, 0, 0)
+    const g = new THREE.Group()
+    g.add(c)
+    g.position.copy(p)
+    g.rotation.y = rotY
+    add(g)
+  }
+  const word = root.getObjectByName('اسم_رصين')
+  const fatha = root.getObjectByName('فتحة_رصين')
+  // «رَصين» كبير مضيء على التاج الحجري فوق المدخل، يُرى من البوابة
+  place(word, 1.3, v(3.0, -14.06, 11.75))
+  place(fatha, 1.3, v(4.6, -14.06, 12.45))
+  // لوحة «رَصين» مضيئة فوق الشاشات خلف أم ورق
+  place(word, 0.3, v(8.76, -2.75, F + 2.5), -Math.PI / 2)
+  place(fatha, 0.3, v(8.76, -2.75 - 1.25 * 0.3, F + 2.5 + 0.42 * 0.3), -Math.PI / 2)
+  // نبتتان على طرفي الجدار خلفها: النبتة ثلاث عقد منفصلة (أصيص، تربة، أوراق) بنفس الموضع
+  const parts = ['potted_plant_02_pot', 'potted_plant_02_dirt', 'potted_plant_02_leaves']
+    .map(n => root.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o)
+  for (const y of [-1.35, -4.15]) {
+    for (const part of parts) {
+      const p = part.clone()
+      p.position.copy(v(8.35, y, F))
+      p.scale.multiplyScalar(1.3)
+      add(p)
+    }
+  }
+
+  // ───────── ما يتحرك ─────────
+  const byPrefix = (pre: string) => {
+    const out: THREE.Object3D[] = []
+    root.traverse(o => { if (o.name.startsWith(pre) && (o as THREE.Mesh).isMesh) out.push(o) })
+    return out
+  }
+  // ضلفتا كل باب: اليسرى تنزلق غربًا واليمنى شرقًا
+  const doorOf = (pre: string) => {
+    const leaves = [...byPrefix(pre + '0'), ...byPrefix(pre + '1')]
+    return { leaves, x0: leaves.map(l => l.position.x), dir: leaves.map(l => (l.name.startsWith(pre + '0') ? -1 : 1)) }
+  }
+  const doors = { main: doorOf('door_main_'), inner: doorOf('door_inner_') }
+
+  // الجوال: الشاشة والزجاج والإطار (كل ما صغر حجمه حول موضعه)
+  const phoneAt = site(5.79, -9.415, F + 0.77)
+  const phoneParts: THREE.Object3D[] = []
+  scene.updateMatrixWorld(true)
+  const box = new THREE.Box3(), size = new THREE.Vector3(), mid = new THREE.Vector3()
+  root.traverse(o => {
+    if (!(o as THREE.Mesh).isMesh) return
+    box.setFromObject(o)
+    box.getSize(size)
+    box.getCenter(mid)
+    if (size.length() < 0.25 && mid.distanceTo(phoneAt) < 0.12) phoneParts.push(o)
+  })
+
+  // مِزلاج: كل أجزائه في مجموعة تتحرك معًا؛ وعينان مفتوحتان تظهران حين يصحو
+  const miz = new THREE.Group()
+  root.add(miz)
+  for (const o of byPrefix('مزلاج')) miz.attach(o)
+  const eyes = new THREE.Group()
+  const white = new THREE.MeshBasicMaterial({ color: '#FAFAF7' }), dark = new THREE.MeshBasicMaterial({ color: '#2B190D' })
+  for (const sy of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.CircleGeometry(0.058, 24), white)
+    const p = new THREE.Mesh(new THREE.CircleGeometry(0.028, 18), dark)
+    for (const [m, dx] of [[w, 0], [p, 0.004]] as const) {
+      m.rotation.y = -Math.PI / 2
+      m.position.copy(v(-7.693 + dx, -1.9 + sy * 0.17, F + 1.654))
+      eyes.add(m)
+    }
+  }
+  eyes.visible = false
+  miz.add(eyes)
+
+  const om = new THREE.Group()
+  root.add(om)
+  for (const o of [...byPrefix('أم_ورق'), ...byPrefix('عينا_أم_ورق')]) om.attach(o)
+
+  return { world, doors, phone: { parts: phoneParts, light: phoneLight, screen: phoneScreen }, mizlaj: { group: miz, eyes }, om }
+}

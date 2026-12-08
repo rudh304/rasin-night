@@ -2,8 +2,6 @@
 // يُستعمل في الفحص الأمني (ثلاثي الأبعاد)، وفي النسخة الخفيفة، ومن زر الجوال في الجيب.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { INTRO } from './script'
-import { story } from './state'
-import { NightScene } from './NightScene'
 import { arm, sfx, vibrate } from './sound'
 import './story.css'
 
@@ -110,17 +108,15 @@ export function PhoneChat({ live, onDone, doneLabel = 'ضعي الجوال في 
   )
 }
 
-/** شاشة البدء: رَصين من الخارج ليلًا */
-export function StartScreen({ onEnter, onStudy, onSkip }: { onEnter: () => void; onStudy: () => void; onSkip: () => void }) {
-  const doors = story.use().doors
+/** شاشة البدء (CHANGES-4 §5، المشهد 0): لقطة افتتاح للمبنى ليلًا ببطء، والاسم، وزران فقط */
+export function StartScreen({ onEnter, onStudy }: { onEnter: () => void; onStudy: () => void }) {
   return (
     <div className="start" role="dialog" aria-modal="true" aria-label="رَصين">
-      <NightScene doors={doors} className="start-art" />
+      <div className="start-art start-shot" aria-hidden="true"><img src="/intro.jpg" alt="" /></div>
       <h1 className="start-title">ليلة في رَصين</h1>
       <div className="start-actions">
         <button type="button" className="btn btn-torch btn-wide" onClick={() => { arm(); onEnter() }}>{INTRO.enter}</button>
         <button type="button" className="btn btn-night btn-wide" onClick={onStudy}>{INTRO.study}</button>
-        <button type="button" className="link-skip" onClick={() => { arm(); onSkip() }}>{INTRO.skip}</button>
       </div>
     </div>
   )
