@@ -9,6 +9,7 @@ import { QUOTE } from './quote'
 import { INTRO, PHONE } from './script'
 import { arm, sfx, vibrate } from './sound'
 import { reduced } from './pieces'
+import { toBody } from './portal'
 import './phone.css'
 
 // ───────── ما يُحفظ من الجوال ─────────
@@ -157,6 +158,24 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
     const t = setTimeout(() => { setUnknown(true); vibrate([30, 60, 30]); sfx.click() }, still ? 0 : 900)
     return () => clearTimeout(t)
   }, [first, still])
+  // أول مرة: لم تفتح الرسالة بعد (لا «إغلاق» ولا فتح الجوال)، وتُفتح وحدها بعد 8 ثوانٍ
+  const [opened, setOpened] = useState(!first)
+  const waiting = first && !opened
+  useEffect(() => {
+    if (!waiting || !unknown || view !== 'lock') return
+    const t = setTimeout(() => { setOpened(true); go('chat') }, 8000)
+    return () => clearTimeout(t)
+  })
+  // بعد الرسائل: ينبض التذكير، ثم يظهر «أكملي إلى الاستقبال»
+  const [remReady, setRemReady] = useState(false)
+  useEffect(() => {
+    if (!first || !caseDone) return
+    const t = setTimeout(() => setRemReady(true), still ? 0 : 1500)
+    return () => clearTimeout(t)
+  }, [first, caseDone, still])
+  // إغلاقه أول مرة: يصغر ويطير إلى ☰
+  const device = useRef<HTMLDivElement>(null)
+  const [flyTo, setFlyTo] = useState<string | null>(null)
   // ميل الجوال: الخلفية تنزاح قليلًا
   useEffect(() => {
     if (still) return
@@ -168,14 +187,27 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
     return () => window.removeEventListener('deviceorientation', on)
   }, [still])
 
-  const go = (v: View) => { arm(); sfx.click(); setStack(s => [...s, view]); setView(v) }
+  const go = (v: View) => { arm(); sfx.click(); if (v === 'chat') setOpened(true); setStack(s => [...s, view]); setView(v) }
   const back = () => {
     sfx.click()
     if (!stack.length) return close()
     setView(stack[stack.length - 1])
     setStack(s => s.slice(0, -1))
   }
-  const close = () => { setUp(false); setTimeout(onClose, still ? 0 : 320) }
+  const close = () => {
+    const dot = document.querySelector('.w-dot')?.getBoundingClientRect()
+    const box = device.current?.getBoundingClientRect()
+    if (first && !still && dot && box) {
+      // أول مرة: يصغر ويطير إلى ☰ ليُعرف مكانه
+      const dx = dot.left + dot.width / 2 - (box.left + box.width / 2)
+      const dy = dot.top + dot.height / 2 - (box.top + box.height / 2)
+      setFlyTo(`translate(${dx}px, ${dy}px) scale(0.06)`)
+      setTimeout(onClose, 650)
+      return
+    }
+    setUp(false)
+    setTimeout(onClose, still ? 0 : 320)
+  }
 
   const notices: Notice[] = [
     ...(first && caseDone ? [{ key: 'rem', app: 'المنبّه', time: 'الآن', body: INTRO.reminder, hot: true, open: 'reminder' as View }] : []),
@@ -195,18 +227,30 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
     }, []),
   ]
 
-  return (
-    <div className={`ph-layer ${up ? 'up' : ''}`} role="dialog" aria-modal="true" aria-label="الجوال">
-      <div className="ph-device">
+  return toBody(
+    <div className={`ph-layer ${up ? 'up' : ''} ${first ? 'first' : ''} ${flyTo ? 'flying' : ''}`} role="dialog" aria-modal="true" aria-label="الجوال">
+      <div className="ph-device" ref={device} style={flyTo ? { transform: flyTo } : undefined}>
         <div className="ph-screen">
           {view === 'lock' && (
-            <LockScreen tilt={tilt} notices={notices} onOpen={n => go(n.open)} onUnlock={() => go('home')} />
+            <LockScreen
+              tilt={tilt}
+              notices={notices}
+              onOpen={n => go(n.open)}
+              onUnlock={() => go('home')}
+              guided={first}
+              locked={waiting}
+              hint={n =>
+                !first ? null
+                  : n.key === 'unk' ? <p className="ph-hint">{PHONE.openMessage}</p>
+                    : n.key === 'rem' && remReady ? <button type="button" className="ph-btn ph-go" onClick={close}>{PHONE.toReception}</button>
+                      : null}
+            />
           )}
           {view === 'chat' && <CaseChat live={first && !caseDone} onFinish={() => { setCaseDone(true); setStack([]); setView('lock'); vibrate(30) }} />}
           {view === 'reminder' && (
             <AppFrame title={INTRO.reminder} onBack={back}>
               <div className="ph-reminder"><ReminderText /></div>
-              <button type="button" className="ph-btn" onClick={close}>{PHONE.close}</button>
+              <button type="button" className="ph-btn" onClick={close}>{first ? PHONE.toReception : PHONE.close}</button>
             </AppFrame>
           )}
           {view === 'home' && <Home tilt={tilt} onOpen={app => go(({ القضية: 'chat', البريد: 'mail', المحادثات: 'sosi', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes' } as Record<string, View>)[app])} />}
@@ -218,10 +262,11 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
           <div className="ph-glare" style={{ transform: `translate(${tilt[0] * 30}px, ${tilt[1] * 20}px)` }} aria-hidden="true" />
           {/* شريط الرجوع: سحب للأعلى أو نقرة */}
           {/* على شاشة القفل: السحب للأعلى يفتح الجوال؛ وفي غيرها رجوع */}
-          <HomeBar onBack={view === 'lock' ? () => go('home') : back} />
+          {!waiting && <HomeBar onBack={view === 'lock' ? () => go('home') : back} />}
         </div>
       </div>
-      <button type="button" className="ph-close" onClick={close} aria-label={PHONE.close}>{PHONE.close}</button>
+      {/* لا «إغلاق» قبل أن تفتح الرسالة أول مرة؛ «تخطي» يبقى في القائمة ☰ */}
+      {!waiting && !flyTo && <button type="button" className="ph-close" onClick={close} aria-label={PHONE.close}>{PHONE.close}</button>}
     </div>
   )
 }
@@ -240,9 +285,18 @@ function HomeBar({ onBack }: { onBack: () => void }) {
   )
 }
 
-function LockScreen({ tilt, notices, onOpen, onUnlock }: { tilt: [number, number]; notices: Notice[]; onOpen: (n: Notice) => void; onUnlock: () => void }) {
+/** guided: أول مرة ينبض الإشعار المطلوب وتخفت البقية، وتحته hint. locked: لا يُفتح الجوال قبل الرسالة */
+function LockScreen({ tilt, notices, onOpen, onUnlock, guided = false, locked = false, hint }: {
+  tilt: [number, number]
+  notices: Notice[]
+  onOpen: (n: Notice) => void
+  onUnlock: () => void
+  guided?: boolean
+  locked?: boolean
+  hint?: (n: Notice) => ReactNode
+}) {
   return (
-    <div className="ph-lock">
+    <div className={`ph-lock ${guided && notices.some(n => n.hot) ? 'guided' : ''}`}>
       <Wallpaper tilt={tilt} />
       <p className="ph-city">{PHONE.city.split(' ')[0]} <span dir="ltr">{PHONE.city.split(' ')[1]}</span></p>
       <p className="ph-time" dir="ltr">1:47</p>
@@ -257,11 +311,12 @@ function LockScreen({ tilt, notices, onOpen, onUnlock }: { tilt: [number, number
                 {n.more?.map(m => <span key={m} className="ph-n-body">{m}</span>)}
               </span>
             </button>
+            {n.hot && hint?.(n)}
           </li>
         ))}
       </ul>
       <Swan tilt={tilt} />
-      <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="افتحي الجوال" />
+      {!locked && <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="افتحي الجوال" />}
     </div>
   )
 }

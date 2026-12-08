@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { toBody } from './portal'
 
 /** نافذة فوق الغرفة: تركيز محصور، وEsc يغلق، والنقر خارجها يغلق */
 export function Modal({ label, onClose, children, className = '' }: { label: string; onClose: () => void; children: ReactNode; className?: string }) {
@@ -8,7 +9,7 @@ export function Modal({ label, onClose, children, className = '' }: { label: str
     if (d && !d.open) d.showModal()
     return () => d?.close()
   }, [])
-  return (
+  return toBody(
     <dialog
       ref={ref}
       className={`modal ${className}`}

@@ -14,7 +14,7 @@ import { IdCard, reduced } from './pieces'
 import { RoomSheets } from './RoomSheets'
 import { StoryMenu } from './StoryMenu'
 import { Subtitle } from './Subtitle'
-import { GUIDE, MIZLAJ, OM } from './script'
+import { GUIDE, MIZLAJ, OM, PHONE } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, story } from './state'
 import { ar, useRoom } from './useRoom'
@@ -105,7 +105,8 @@ export default function World3D() {
     if (id.startsWith('s-')) return openEvidence(id)
   }
   const arrive = useRef(() => {})
-  arrive.current = () => { if (!story.get().arrived) patch(() => ({ arrived: true })) }
+  // لا وصول إلى الاستقبال قبل أن يظهر الجوال
+  arrive.current = () => { const st = story.get(); if (!st.arrived && st.phone) patch(() => ({ arrived: true })) }
 
   useEffect(() => {
     const el = canvas.current
@@ -153,14 +154,24 @@ export default function World3D() {
     return () => clearTimeout(t)
   }, [title, loaded])
 
-  // الجوال يرن في صينية الأمانات: رنين واهتزاز كل ثانيتين
+  // الجوال في صينية التفتيش: عند دخول المنطقة يهتز ويضيء ويرن مرة واحدة خفيفة، وبعد ثانيتين يرتفع إليها وحده.
+  // نقرته قبل ذلك تفتحه فورًا، ولا رنين متكرر.
+  const called = useRef(false)
   useEffect(() => {
-    if (!ringing || phoneOpen || !loaded) return
-    const ring = () => { sfx.ring(); vibrate([120, 80, 120]) }
-    ring()
-    const t = setInterval(ring, 2200)
-    return () => clearInterval(t)
+    if (!ringing || phoneOpen || !loaded || called.current) return
+    called.current = true
+    sfx.ring()
+    vibrate([120, 80, 120])
+    const t = setTimeout(() => setPhoneOpen(true), 2000)
+    return () => { clearTimeout(t); called.current = false }
   }, [ringing, phoneOpen, loaded])
+  // «جوالك هنا متى احتجتِه» بجانب ☰ بعد إغلاقه أول مرة
+  const [phoneTip, setPhoneTip] = useState(false)
+  useEffect(() => {
+    if (!phoneTip) return
+    const t = setTimeout(() => setPhoneTip(false), 3500)
+    return () => clearTimeout(t)
+  }, [phoneTip])
 
   // سطر مِزلاج بعد الطقة: يُمسح بعد 3 ثوانٍ
   const [lineFresh, setLineFresh] = useState(false)
@@ -200,6 +211,7 @@ export default function World3D() {
     setMenu(false)
     if (beat) return skipAll()
     if (!s.arrived) {
+      setPhoneOpen(false)
       patch(() => ({ arrived: true, phone: true }))
       engine.current?.place(...LOBBY_START)
     }
@@ -234,6 +246,7 @@ export default function World3D() {
           setOpen={setMenu}
           onPhone={() => setPhoneOpen(true)}
           onCard={useCard}
+          className={phoneOpen ? 'over-phone' : ''}
           extra={
             <>
               <button type="button" className="w-mi" onClick={() => { setMenu(false); setNotebook(true) }}>
@@ -245,13 +258,19 @@ export default function World3D() {
           }
         />
 
+        {phoneTip && <p className="w-dot-tip" role="status">{PHONE.here}</p>}
+
         {line && <Subtitle key={line.text} who={line.who} text={line.text} onDone={line.done} still={still} />}
         {beat?.who === 'card' && <CardGift rank={rank} onDone={advance} still={still} />}
 
         {phoneOpen && (
           <PhoneReal
             first={!s.phone}
-            onClose={() => { setPhoneOpen(false); if (!story.get().phone) patch(() => ({ phone: true })); sfx.click() }}
+            onClose={() => {
+              setPhoneOpen(false)
+              if (!story.get().phone) { patch(() => ({ phone: true })); setPhoneTip(true) }
+              sfx.click()
+            }}
             onStudy={() => navigate('/')}
           />
         )}

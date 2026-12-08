@@ -150,9 +150,9 @@
 
 /* القائمة */
 .w-menu {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 70;
   display: flex;
   justify-content: flex-end;
   background: rgba(8, 11, 16, 0.55);
@@ -160,6 +160,10 @@
 .w-menu-card {
   width: min(84vw, 320px);
   height: 100%;
+  max-height: 100dvh;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   overflow-y: auto;
   padding: max(12px, env(safe-area-inset-top)) 10px 16px;
   display: flex;
@@ -186,6 +190,7 @@
 .w-mi-card { flex-direction: row; align-items: center; gap: 10px; }
 .w-mi-cardart { width: 64px; flex: none; }
 .w-mi-cardart svg { display: block; width: 100%; }
+.w-menu-card > * { flex-shrink: 0; }
 .w-mi-back { margin-top: auto; background: #F2C94C; color: #1b1505; font-weight: 600; align-items: center; }
 
 /* دفتر الأدلة */
@@ -281,3 +286,24 @@
 .w-sub.on-page button { padding: 10px 14px; border-radius: 14px; background: rgba(10, 14, 18, 0.94); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 .w-sub.w-forget .w-sub-who { color: #9FB8D6; }
 @media (prefers-reduced-motion: reduce) { .sc-review { animation: none; } }
+
+/* ☰ فوق الجوال حين يرتفع (على body) */
+.w-dot.over-phone { position: fixed; z-index: 66; background: rgba(15, 20, 22, 0.7); }
+/* «جوالك هنا متى احتجتِه» بجانب ☰ */
+.w-dot-tip {
+  position: absolute;
+  z-index: 30;
+  top: calc(max(6px, env(safe-area-inset-top)) + 50px);
+  inset-inline-end: 8px;
+  max-width: 70vw;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(15, 20, 22, 0.88);
+  box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.45);
+  color: #F2C94C;
+  font: 600 14px/1.5 Alexandria, sans-serif;
+  animation: ep-tip 3.5s ease both;
+}
+@keyframes ep-tip { 0% { opacity: 0; transform: translateY(-6px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .w-dot-tip { animation: none; } }

@@ -2,6 +2,7 @@
 // ونقرته تُصغّر البجعة إلى صورة الحساب في أعلى المنشور. المنشور بتصميمنا الداكن، بلا شعار X ولا أعداد.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { reduced } from './pieces'
+import { toBody } from './portal'
 import { Swan, Wallpaper } from './PhoneReal'
 import { EPILOGUE, PHONE, X_URL } from './script'
 import { arm, sfx, vibrate } from './sound'
@@ -78,7 +79,7 @@ export function Epilogue({ onDone }: { onDone: () => void }) {
   }, [lastOn, still])
   const all = () => { setShown(n); setLastOn(true) }
 
-  return (
+  return toBody(
     <div className={`ph-layer ${up ? 'up' : ''}`} role="dialog" aria-modal="true" aria-label="الجوال">
       <div className="ph-device">
         <div className="ph-screen" ref={screen}>

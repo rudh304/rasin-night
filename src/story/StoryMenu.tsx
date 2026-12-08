@@ -8,6 +8,7 @@ import { arm, sfx } from './sound'
 import { patch } from './state'
 import { ar, type RoomState } from './useRoom'
 import { hasWebGL } from './webgl'
+import { toBody } from './portal'
 
 export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className = '' }: {
   r: RoomState
@@ -23,10 +24,12 @@ export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className 
   const { s, rank, setSheet } = r
   const close = () => setOpen(false)
   const sheet = (kind: 'drawer' | 'lift' | 'papers') => { close(); setSheet({ kind }) }
+  const dot = <button type="button" className={`w-dot ${className}`} aria-label="القائمة" aria-expanded={open} onClick={() => { arm(); sfx.click(); setOpen(true) }}>☰</button>
   return (
     <>
-      <button type="button" className={`w-dot ${className}`} aria-label="القائمة" aria-expanded={open} onClick={() => { arm(); sfx.click(); setOpen(true) }}>☰</button>
-      {open && (
+      {/* فوق الجوال حين يرتفع: «تخطي» يبقى في متناولها */}
+      {className.includes('over-phone') ? toBody(dot) : dot}
+      {open && toBody(
         <div className="w-menu" role="dialog" aria-modal="true" aria-label="القائمة" onClick={e => e.target === e.currentTarget && close()}>
           <div className="w-menu-card">
             {s.phone && <button type="button" className="w-mi" onClick={() => { close(); onPhone() }}>{GUIDE.menu.phone}</button>}
