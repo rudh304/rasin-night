@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Blocks } from '../../components/Blocks'
 import { Inlines } from '../../components/Inlines'
-import { compareItems, night } from '../data'
+import { compareItems, night, sectionById } from '../data'
+import { ThreadBody } from '../../components/thread/ThreadSection'
+import { CHAPTER_COLOR } from '../../content/annotations'
 import { shuffle } from '../logic'
 import { CHAPTER_NUMS, Chips, LabShell, SrcLink } from '../ui'
 
@@ -92,7 +93,7 @@ function Lineup() {
 
 function AllComparisons() {
   return (
-    <div className="night">
+    <div className="night thread-lab">
       {night.map(({ ch, sections }) => {
         const list = sections
           .map(s => ({ s, blocks: s.blocks.filter(b => b.t === 'compare' || b.t === 'compareNote') }))
@@ -102,9 +103,9 @@ function AllComparisons() {
           <section key={ch.n}>
             <h2 className="part-title">{ch.title}</h2>
             {list.map(({ s, blocks }) => (
-              <article key={s.src.sectionId} className="paper">
-                <h3 className="night-h">{s.src.num} {s.src.title}</h3>
-                <div className="paper-body"><Blocks blocks={blocks} /></div>
+              <article key={s.src.sectionId} className="night-sec" style={{ ['--ch' as string]: CHAPTER_COLOR[ch.n] }}>
+                <h3 className="night-h"><span className="num">{s.src.num}</span> {s.src.title}</h3>
+                <ThreadBody section={sectionById.get(s.src.sectionId)!} blocks={blocks} />
                 <SrcLink src={s.src} />
               </article>
             ))}

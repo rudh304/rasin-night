@@ -553,3 +553,28 @@ export function InkLegend() {
 }
 
 export const hasThread = (sectionId: string) => !!annOf(sectionId)
+
+/** كتل مختارة من قسم (ليلة الاختبار، المقارنات) بحبر قسمها نفسه؛ ترقيم التسلسلات من القسم كاملًا */
+export function ThreadBody({ section, blocks }: { section: Section; blocks: Block[] }) {
+  const ann = annOf(section.id) ?? { icon: Question }
+  const seqIdx = useMemo(() => {
+    const m = new WeakMap<Block, number>()
+    let n = 0
+    const walk = (bs: Block[]) => bs.forEach(b => {
+      if (b.t === 'seq') m.set(b, n++)
+      if (b.t === 'list') b.items.forEach(walk)
+      if (b.t === 'study' || b.t === 'discuss') walk(b.c)
+    })
+    walk(section.blocks)
+    return m
+  }, [section])
+  return (
+    <div className="t-body" style={{ ['--ch' as string]: CHAPTER_COLOR[chapterOfSection(section.id)] }}>
+      <AnnCtx.Provider value={{ ann }}>
+        <SeqIndex.Provider value={seqIdx}>
+          <RedactContext.Provider value={false}><ThreadBlocks blocks={blocks} /></RedactContext.Provider>
+        </SeqIndex.Provider>
+      </AnnCtx.Provider>
+    </div>
+  )
+}

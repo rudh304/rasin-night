@@ -18,6 +18,8 @@ export const cardsData = deriveCards(chapters)
 export const compareItems = deriveCompareItems(chapters)
 export const orderPuzzles = deriveOrderPuzzles(chapters)
 export const night = deriveNight(chapters)
+/** القسم الكامل بمعرّفه (لحبره وترقيم تسلسلاته) */
+export const sectionById = new Map(chapters.flatMap(c => c.parts.flatMap(p => p.sections)).map(s => [s.id, s]))
 
 export const questionSource = (q: Question) => sectionForPage(chapters, q.ch, q.page)
 export const chapterTitle = (n: number) => chapters.find(c => c.n === n)?.title ?? `الفصل ${n}`
