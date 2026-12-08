@@ -1,6 +1,7 @@
 // القائمة ☰ نفسها في كل فصول القصة: الجوال، البطاقة، أوراق أم ورق، درج المفقودات، المصعد، الصوت.
 // ما يخص الاستقبال ثلاثي الأبعاد (الدفتر، أقرب دليل، التخطي) يُمرَّر في extra.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ReportSheet, reportText } from '../components/Report'
 import { useNavigate } from 'react-router'
 import { IdCard } from './pieces'
 import { GUIDE, LOST_TITLE, OM } from './script'
@@ -21,6 +22,7 @@ export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className 
   className?: string
 }) {
   const navigate = useNavigate()
+  const [report, setReport] = useState(false)
   const { s, rank, setSheet } = r
   const close = () => setOpen(false)
   const sheet = (kind: 'drawer' | 'lift' | 'papers') => { close(); setSheet({ kind }) }
@@ -44,11 +46,13 @@ export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className 
             <button type="button" className="w-mi" onClick={() => sheet('lift')}>المصعد</button>
             <button type="button" className="w-mi" aria-pressed={s.sound} onClick={() => patch(st => ({ sound: !st.sound }))}>{GUIDE.menu.sound}<small>{s.sound ? 'يعمل' : 'مكتوم'}</small></button>
             {hasWebGL() && !s.light && <button type="button" className="w-mi" onClick={() => { close(); patch(() => ({ light: true })) }}>{GUIDE.menu.light}</button>}
+            <button type="button" className="w-mi" onClick={() => { close(); setReport(true) }}>لقيتي خطأ؟</button>
             <button type="button" className="w-mi" onClick={() => navigate('/')}>{GUIDE.menu.exit}</button>
             <button type="button" className="w-mi w-mi-back" onClick={close}>رجوع</button>
           </div>
         </div>
       )}
+      {report && <ReportSheet text={reportText.site()} onClose={() => setReport(false)} />}
     </>
   )
 }

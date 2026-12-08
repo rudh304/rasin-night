@@ -4,6 +4,7 @@ import { grade } from './logic'
 import { questionSource } from './data'
 import { MatchBoard, OrderBoard } from './boards'
 import { SrcLink } from './ui'
+import { ReportButton, reportText } from '../components/Report'
 
 /** سؤال من البنك بأنواعه الأربعة. reveal=false في المحاكاة: لا يظهر الصحيح قبل النهاية */
 export function QuestionView({
@@ -121,6 +122,7 @@ export function Feedback({ q, answer }: { q: Question; answer: Answer }) {
       {q.why && <p className="why">{q.why}</p>}
       <WhyNot q={q} />
       <SrcLink src={questionSource(q)} />
+      <ReportButton text={reportText.question(q.ch, q.id, q.q)} />
     </div>
   )
 }

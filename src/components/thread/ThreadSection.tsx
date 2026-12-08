@@ -10,6 +10,7 @@ import { setDone, useDone } from '../../progress'
 import { ChaptersContext } from '../Blocks'
 import { settingState, Switch, ThreadArt } from './ThreadArt'
 import { RedactContext } from '../Inlines'
+import { chapterOf, ReportButton, reportText } from '../Report'
 
 const plain = (c: Inline[]): string =>
   c.map(i => (i.t === 'text' || i.t === 'code' ? i.v : i.t === 'br' ? ' ' : 'c' in i ? plain(i.c) : '')).join('')
@@ -533,6 +534,7 @@ export function ThreadSection({ s }: { s: Section }) {
         <button type="button" className="t-btn t-done" aria-pressed={done} onClick={() => setDone(s.id, !done)}>
           <CheckCircle size={22} weight={done ? 'fill' : 'regular'} /> {done ? 'أنهيت القسم' : 'أنهيت القسم'}
         </button>
+        <ReportButton text={reportText.section(chapterOf(s), s.title)} />
       </p>
     </section>
   )
