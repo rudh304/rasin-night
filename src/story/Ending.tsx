@@ -1,69 +1,27 @@
-// الختام: القبض على النسيان، ورقة الخريجة، رسالة رغد المرشدي، والخروج من باب مِزلاج، ثم منشور رغد على الجوال.
+// الختام (CHANGES-5 §6): القبض على النسيان، ثم ملف القضية يُختم «تم إغلاق القضية»، والخروج من باب مِزلاج،
+// ثم منشور رغد على الجوال، ثم صفحة الختام بأسلوب «الخيط الأحمر».
+// preview: «نظرة على الحبكة» تعرض المشاهد نفسها دون أن يُحفظ شيء، وonFinish بعد المنشور.
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { Link } from 'react-router'
-import { Mizlaj, OmWaraq, SCARF } from './Characters'
-import { isGold } from './logic'
+import { SiteFooter } from '../components/SiteFooter'
+import { Mizlaj } from './Characters'
 import { Epilogue } from './Epilogue'
-import { Printout, Shadow } from './pieces'
+import { reduced, Shadow } from './pieces'
 import { ENDING } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, story } from './state'
+import { LiftSheet, StoryMenu } from './StoryMenu'
 import './story.css'
 
-type Step = 'before' | 'catch' | 'caught' | 'after' | 'grad' | 'raghad' | 'exit1' | 'exit2' | 'epilogue' | 'done'
+type Step = 'catch' | 'caught' | 'file' | 'exit1' | 'exit2' | 'epilogue' | 'done'
 
-/** ورقة الخريجة صورة: «خريجة» وتحتها الاسم. تُرسم في الجهاز ولا تُرسل */
-async function gradImage(name: string, gold: boolean): Promise<Blob | null> {
-  const c = document.createElement('canvas')
-  c.width = 1080
-  c.height = 1350
-  const ctx = c.getContext('2d')
-  if (!ctx) return null
-  try {
-    await Promise.all([document.fonts.load('700 200px Amiri'), document.fonts.load('600 90px Alexandria')])
-  } catch {
-    // الخط الاحتياطي يكفي
-  }
-  const bg = ctx.createLinearGradient(0, 0, 1080, 1350)
-  if (gold) {
-    bg.addColorStop(0, '#fbeab0')
-    bg.addColorStop(0.5, '#e7c66a')
-    bg.addColorStop(1, '#c9a24a')
-  } else {
-    bg.addColorStop(0, '#fafaf7')
-    bg.addColorStop(1, '#eceee8')
-  }
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, 1080, 1350)
-  ctx.strokeStyle = gold ? '#7a5c12' : '#1b2226'
-  ctx.lineWidth = 8
-  ctx.strokeRect(48, 48, 984, 1254)
-  ctx.lineWidth = 2
-  ctx.strokeRect(70, 70, 940, 1210)
-  ctx.direction = 'rtl'
-  ctx.textAlign = 'center'
-  ctx.fillStyle = gold ? '#4a3708' : '#1b2226'
-  ctx.font = "700 220px Amiri, 'Alexandria', serif"
-  ctx.fillText(ENDING.grad, 540, 620)
-  ctx.fillRect(340, 690, 400, 4)
-  ctx.font = "600 96px Alexandria, Tahoma, sans-serif"
-  const shown = name.trim() || ' '
-  ctx.fillText(shown, 540, 840, 900)
-  ctx.font = "400 40px Alexandria, Tahoma, sans-serif"
-  ctx.fillStyle = gold ? '#6a4f10' : '#4d5a5f'
-  ctx.fillText('ليلة في رَصين', 540, 1200)
-  return new Promise(res => c.toBlob(res, 'image/png'))
-}
-
-export default function Ending() {
+export default function Ending({ preview = false, onFinish }: { preview?: boolean; onFinish?: () => void }) {
   const s = story.use()
-  const focus = s.focus
-  const [step, setStep] = useState<Step>(s.finished ? 'done' : focus ? 'catch' : 'before')
-  const [name, setName] = useState(s.gradName)
+  const [step, setStep] = useState<Step>(!preview && s.finished ? 'done' : 'catch')
   const [shadowXY, setShadowXY] = useState<[number, number] | null>(null)
+  const [lift, setLift] = useState(false)
   const drag = useRef<[number, number] | null>(null)
   const dragged = useRef(false)
-  const gold = isGold(s.papers)
 
   useEffect(() => setSound(s.sound), [s.sound])
   useEffect(() => {
@@ -79,20 +37,26 @@ export default function Ending() {
       window.removeEventListener('keydown', once)
     }
   }, [])
+  // في «نظرة على الحبكة» يُقبض على النسيان وحده
+  useEffect(() => {
+    if (!preview || step !== 'catch') return
+    const t = setTimeout(catchIt, reduced() ? 300 : 1600)
+    return () => clearTimeout(t)
+  })
 
-  /** في «تركيز» تُخفى الشخصيات: تُتخطى أسطرها */
   const go = (to: Step) => {
-    const skip: Partial<Record<Step, Step>> = focus ? { before: 'catch', after: 'grad', exit1: 'epilogue', exit2: 'epilogue' } : {}
-    const target = skip[to] ?? to
-    if (target === 'done') patch(() => ({ finished: true }))
-    setStep(target)
+    if (to === 'done') {
+      if (preview) return onFinish?.()
+      patch(() => ({ finished: true }))
+    }
+    setStep(to)
   }
 
   const catchIt = () => {
     if (step !== 'catch') return
     sfx.good()
     vibrate([40, 60, 120])
-    patch(() => ({ caught: true }))
+    if (!preview) patch(() => ({ caught: true }))
     setStep('caught')
   }
   const down = (e: RPointerEvent<HTMLButtonElement>) => {
@@ -114,39 +78,32 @@ export default function Ending() {
     if (dragged.current) catchIt()
   }
 
-  const save = async () => {
-    sfx.click()
-    const blob = await gradImage(name, gold)
-    if (!blob) return
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${ENDING.grad}.png`
-    document.body.append(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 4000)
+  if (step === 'done') {
+    return (
+      <div className="ending ending-done">
+        <div className="sc-top"><StoryMenu /></div>
+        <main className="done">
+          <span className="done-thread" aria-hidden="true" />
+          <h1 className="done-h">{ENDING.caught}</h1>
+          <nav className="done-links" aria-label="بعد الختام">
+            <Link to="/" onClick={() => patch(() => ({ introSeen: true }))}>جولة سريعة</Link>
+            <Link to="/lab">غرفة التحقيق</Link>
+            <button type="button" onClick={() => setLift(true)}>المصعد</button>
+          </nav>
+        </main>
+        <SiteFooter />
+        {lift && <LiftSheet onClose={() => setLift(false)} />}
+      </div>
+    )
   }
 
   return (
     <div className="ending">
-      <header className="hud">
-        <div className="hud-row">
-          <Link className="hud-btn" to="/" aria-label="الخروج إلى الفهرس">→</Link>
-          <div className="hud-title"><h1>الختام</h1></div>
-          <button type="button" className="hud-btn" aria-pressed={focus} onClick={() => patch(st => ({ focus: !st.focus }))}>تركيز</button>
-          <button type="button" className="hud-btn" aria-pressed={s.sound} aria-label="الصوت" onClick={() => patch(st => ({ sound: !st.sound }))}>
-            {s.sound ? '🔊' : '🔇'}
-          </button>
-        </div>
-      </header>
-
+      {!preview && <div className="sc-top"><StoryMenu /></div>}
       <section className={`stage ${step === 'caught' ? 'lit' : ''}`} aria-live="polite">
         {(step === 'catch' || step === 'caught') && (
           <div className="catch">
-            {!focus && (
-              <div className="catch-mizlaj"><Mizlaj awake /></div>
-            )}
+            <div className="catch-mizlaj"><Mizlaj awake /></div>
             {step === 'catch' ? (
               <button
                 type="button"
@@ -166,34 +123,12 @@ export default function Ending() {
             )}
             <p className="catch-hint">{step === 'catch' ? 'نقر النسيان أو سحبه للقبض عليه' : ''}</p>
             {step === 'caught' && (
-              <button type="button" className="btn btn-torch btn-wide" onClick={() => go('after')} autoFocus>التالي</button>
+              <button type="button" className="btn btn-torch btn-wide" onClick={() => go('file')} autoFocus>التالي</button>
             )}
           </div>
         )}
 
-        {step === 'grad' && (
-          <div className="grad">
-            <label className="grad-label" htmlFor="gname">اكتبي اسمك</label>
-            <input id="gname" className="grad-input" value={name} maxLength={40} autoComplete="name" onChange={e => { setName(e.target.value); patch(() => ({ gradName: e.target.value })) }} />
-            <p className="grad-note">الاسم يبقى في جهازك فقط ولا يُرسل.</p>
-            <div className={`grad-paper ${gold ? 'gold' : ''}`}>
-              <p className="grad-title">{ENDING.grad}</p>
-              <p className="grad-name">{name.trim() || '…'}</p>
-            </div>
-            {gold && <p className="grad-note">ذهبية: جمعتِ أوراق أم ورق السبع.</p>}
-            <div className="row">
-              <button type="button" className="btn btn-night" disabled={!name.trim()} onClick={save}>احفظي الورقة صورة</button>
-              <button type="button" className="btn btn-torch" disabled={!name.trim()} onClick={() => go('raghad')}>التالي</button>
-            </div>
-          </div>
-        )}
-
-        {step === 'raghad' && (
-          <div className="raghad">
-            <p className="raghad-paper">{ENDING.raghad}</p>
-            <button type="button" className="btn btn-torch btn-wide" onClick={() => go('exit1')} autoFocus>الخروج من باب مِزلاج</button>
-          </div>
-        )}
+        {step === 'file' && <CaseFile auto={preview} onDone={() => go('exit1')} />}
 
         {(step === 'exit1' || step === 'exit2') && (
           <button type="button" className="exit" onClick={() => go(step === 'exit1' ? 'exit2' : 'epilogue')} aria-label="التالي">
@@ -202,37 +137,57 @@ export default function Ending() {
           </button>
         )}
 
-        {/* بعد باب مِزلاج: منشور رغد، و«إغلاق» يكمل إلى نهاية الموقع */}
+        {/* بعد باب مِزلاج: منشور رغد، و«إغلاق» يكمل إلى صفحة الختام */}
         {step === 'epilogue' && <Epilogue onDone={() => go('done')} />}
-
-        {step === 'done' && (
-          <div className="done">
-            <p className="caught-banner">{ENDING.caught}</p>
-            {s.gradName && (
-              <div className={`grad-paper ${gold ? 'gold' : ''}`}>
-                <p className="grad-title">{ENDING.grad}</p>
-                <p className="grad-name">{s.gradName}</p>
-              </div>
-            )}
-            <p className="raghad-paper">{ENDING.raghad}</p>
-            <div className="done-links">
-              {s.gradName && <button type="button" className="btn btn-night btn-wide" onClick={save}>احفظي ورقة الخريجة صورة</button>}
-              <Link className="btn btn-torch btn-wide" to="/">المذاكرة</Link>
-              <Link className="btn btn-night btn-wide" to="/lab">غرفة التحقيق</Link>
-              <Link className="btn btn-night btn-wide" to="/story/7">الغرف</Link>
-              <button type="button" className="btn btn-night btn-wide" onClick={() => { patch(() => ({ finished: false })); setStep(focus ? 'catch' : 'before') }}>أعيدي الختام</button>
-            </div>
-          </div>
-        )}
-
-        {/* أم ورق بقبعة التخرج */}
-        {!focus && (step === 'before' || step === 'after') && (
-          <div className="ending-om">
-            <OmWaraq scarf={SCARF.second} cap mood={step === 'after' ? 'proud' : 'calm'} shaking />
-            <Printout key={step} text={step === 'before' ? ENDING.omBefore : ENDING.omAfter} onDone={() => go(step === 'before' ? 'catch' : 'grad')} className="ending-paper" autoFocus />
-          </div>
-        )}
       </section>
     </div>
   )
+}
+
+/** ملف القضية: كحلي بخيط أحمر، ينزلق إلى منتصف الشاشة؛ نقرة تفتحه فيُختم «تم إغلاق القضية» */
+function CaseFile({ auto, onDone }: { auto: boolean; onDone: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [signed, setSigned] = useState(false)
+  const still = reduced()
+  const openIt = () => {
+    if (open) return
+    arm()
+    sfx.door()
+    setOpen(true)
+    setTimeout(() => { sfx.knock(); vibrate([30, 40, 60]) }, still ? 0 : 650)
+    setTimeout(() => setSigned(true), still ? 0 : 1500)
+  }
+  // في «نظرة على الحبكة» يُفتح وحده
+  useEffect(() => {
+    if (!auto) return
+    const t = setTimeout(openIt, still ? 200 : 1400)
+    return () => clearTimeout(t)
+  })
+  return (
+    <div className={`case-file ${open ? 'open' : ''}`}>
+      <div className="cf-inner" aria-hidden={!open}>
+        <p className="cf-stamp">{ENDING.stamp}</p>
+        <div className={`cf-words ${signed ? 'on' : ''}`}>
+          <p className="cf-wish">{ENDING.wish}</p>
+          <p className="cf-sign">{ENDING.sign}</p>
+        </div>
+      </div>
+      <button type="button" className="cf-cover" onClick={openIt} aria-label="ملف القضية: فتحه" disabled={open}>
+        <span className="cf-tab" aria-hidden="true">رَصين</span>
+        <span className="cf-title">ملف القضية</span>
+        <span className="cf-string" aria-hidden="true" />
+        <span className="cf-hint">{open ? '' : 'نقرة لفتحه'}</span>
+      </button>
+      {signed && !auto && <button type="button" className="btn btn-torch btn-wide cf-next" onClick={onDone} autoFocus>الخروج من باب مِزلاج</button>}
+      {signed && auto && <AutoNext onDone={onDone} />}
+    </div>
+  )
+}
+
+function AutoNext({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, reduced() ? 600 : 2600)
+    return () => clearTimeout(t)
+  })
+  return null
 }

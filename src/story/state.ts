@@ -33,8 +33,6 @@ export interface Story {
   gates: number[]
   /** الختام */
   caught: boolean
-  /** اسم الخريجة: في الجهاز فقط ولا يُرسل */
-  gradName: string
   finished: boolean
 }
 
@@ -56,7 +54,6 @@ export const DEFAULT_STORY: Story = {
   scenes: [],
   gates: [],
   caught: false,
-  gradName: '',
   finished: false,
 }
 

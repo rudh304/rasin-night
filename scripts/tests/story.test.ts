@@ -83,13 +83,6 @@ test('رتب البطاقة: زائرة ← محققة ← رئيسة التحق
   assert.equal(rankOf([1, 2, 3, 4, 5, 6, 7]), 2)
 })
 
-test('ورقة الخريجة ذهبية لمن جمعت أوراق أم ورق السبع فقط', async () => {
-  const { isGold } = await import('../../src/story/logic')
-  assert.equal(isGold([1, 2, 4, 5, 6, 7]), true)
-  assert.equal(isGold([1, 2, 4, 5, 6]), false)
-  assert.equal(isGold([1, 1, 2, 4, 5, 6]), false, 'التكرار لا يُحسب')
-})
-
 test('الطباعة الحية: كلمة كاملة في كل خطوة، والحكمة هي الجملة الأخيرة', async () => {
   const { splitWisdom } = await import('../../src/story/pieces')
   const t = 'أهلًا بكِ في رَصين. كلّفتني رغد المرشدي باستقبالكم وتسليم البطاقات.'

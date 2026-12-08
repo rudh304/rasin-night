@@ -206,35 +206,13 @@
   margin: 0; padding: 18px 16px; border: 3px solid var(--torch); border-radius: 8px; text-align: center;
   font: 700 24px/1.6 var(--read); color: var(--torch); background: #0b1011; animation: drop 0.35s;
 }
-.ending-om { width: 100%; display: grid; justify-items: center; gap: 0; }
-.ending-om .om { width: 170px; }
-.printout.ending-paper { position: relative; bottom: auto; inset: auto; width: 100%; }
-.grad { width: 100%; display: grid; gap: 10px; }
-.grad-label { font-weight: 600; }
-.grad-input {
-  width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 12px; font: inherit; font-size: 18px;
-  background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 0 0 2px var(--edge);
-}
-.grad-input:focus { outline: 3px solid var(--torch); }
-.grad-note { margin: 0; color: var(--dim); font-size: 13px; }
-.grad-paper {
-  display: grid; justify-items: center; gap: 4px; padding: 36px 20px; border-radius: 4px; text-align: center;
-  background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 8px var(--paper-ink), 0 20px 40px #000;
-}
-.grad-paper.gold { background: linear-gradient(135deg, #fbeab0, #e7c66a 50%, #c9a24a); color: #4a3708; box-shadow: inset 0 0 0 6px #fff4cf, inset 0 0 0 8px #7a5c12, 0 20px 40px #000; }
-.grad-title { margin: 0; font: 700 56px/1.3 var(--char); }
-.grad-name { margin: 0; font: 600 24px/1.5 var(--read); word-break: break-word; }
-.grad .row, .raghad, .done-links { display: grid; gap: 10px; width: 100%; }
-.grad .row { grid-template-columns: 1fr 1fr; }
-.raghad { justify-items: stretch; }
-.raghad-paper { margin: 0; padding: 22px 18px; border-radius: 4px; background: var(--paper); color: var(--paper-ink); font: 600 18px/1.9 var(--read); text-align: center; box-shadow: 8px 8px 0 #b98a4a; }
+
 .exit { position: relative; width: 100%; min-height: 420px; border: 0; background: none; display: grid; justify-items: center; align-content: end; padding: 0; }
 .exit .speech { position: relative; inset: auto; top: auto; margin-bottom: 18px; }
 .exit-door { display: block; width: 180px; transform-origin: left center; transition: transform 1.4s cubic-bezier(0.3, 0.1, 0.2, 1); }
 .exit-door svg { display: block; width: 100%; }
 .exit-door.open { transform: perspective(700px) rotateY(-62deg); filter: drop-shadow(0 0 30px rgb(242 201 76 / 0.7)); }
-.done { width: 100%; display: grid; gap: 14px; }
-.done-links .btn { text-decoration: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .catch-shadow .nesyan { animation: none; }
   .exit-door { transition: none; }
@@ -313,3 +291,59 @@
 
 /* ضباب النسيان (التعديل 3): غشاء فوق الدليل الذي له أسئلة في «أخطائي» */
 
+
+/* ───────── ملف القضية (CHANGES-5 §6): كحلي بخيط أحمر، ينزلق إلى المنتصف، ويُختم حين يُفتح ───────── */
+.case-file { position: relative; width: min(100%, 300px, calc((100dvh - 230px) * 0.74)); aspect-ratio: 0.74; margin: 0 auto; perspective: 1100px; animation: cf-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+@keyframes cf-in { from { transform: translateY(70vh) rotate(-8deg); opacity: 0.4; } }
+.cf-inner, .cf-cover { position: absolute; inset: 0; border-radius: 6px 14px 14px 6px; }
+/* داخل الملف: كرتون داكن لا ورق أبيض */
+.cf-inner {
+  display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px 18px; text-align: center;
+  background: repeating-linear-gradient(0deg, #0000 0 27px, rgb(255 255 255 / 0.04) 27px 28px), #1A2633;
+  box-shadow: inset 0 0 0 1px #2c3d50, 0 24px 50px rgb(0 0 0 / 0.6);
+}
+.cf-stamp {
+  margin: 0; padding: 8px 14px; border: 4px solid #F2C94C; border-radius: 6px; color: #F2C94C;
+  font: 700 26px/1.4 var(--read); transform: rotate(-9deg) scale(1); opacity: 0;
+  box-shadow: inset 0 0 0 2px rgb(242 201 76 / 0.35); mix-blend-mode: screen;
+}
+.case-file.open .cf-stamp { animation: cf-stamp 0.45s 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
+@keyframes cf-stamp { from { transform: rotate(-9deg) scale(2.4); opacity: 0; } to { transform: rotate(-9deg) scale(1); opacity: 1; } }
+.cf-words { display: grid; gap: 10px; opacity: 0; transition: opacity 0.8s; }
+.cf-words.on { opacity: 1; }
+.cf-wish { margin: 0; font: 600 18px/1.8 var(--read); color: var(--ink); text-wrap: balance; }
+.cf-sign { margin: 0; font-size: 14px; color: var(--dim); }
+/* الغلاف: كحلي، وخيط أحمر ملفوف حوله */
+.cf-cover {
+  display: grid; align-content: center; justify-items: center; gap: 10px; padding: 0; border: 0; cursor: pointer;
+  background: linear-gradient(160deg, #22395A, #14233a 70%); color: #dfe6ef;
+  box-shadow: inset 0 0 0 1px #34507a, inset 10px 0 0 #1a2d48, 0 24px 50px rgb(0 0 0 / 0.6);
+  transform-origin: right center; transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.9s; backface-visibility: hidden;
+}
+.case-file.open .cf-cover { transform: rotateY(-165deg); opacity: 0; pointer-events: none; }
+.cf-tab { position: absolute; top: -14px; inset-inline-end: 22px; padding: 2px 14px 10px; border-radius: 8px 8px 0 0; background: #22395A; font-size: 12px; color: #9FB8D6; }
+.cf-title { position: relative; z-index: 1; padding: 6px 16px; border: 1px solid #4b6a95; font: 700 20px/1.5 var(--read); letter-spacing: 0.02em; }
+.cf-string { position: absolute; inset: 0; pointer-events: none; }
+.cf-string::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #B8321C; box-shadow: 0 0 6px rgb(184 50 28 / 0.6); }
+.cf-string::after { content: ''; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #8a2414; box-shadow: inset 0 0 0 3px #B8321C; }
+.cf-hint { position: absolute; bottom: 18px; font-size: 13px; color: #9FB8D6; }
+.cf-next { position: absolute; left: 0; right: 0; bottom: -64px; }
+@media (prefers-reduced-motion: reduce) {
+  .case-file, .case-file.open .cf-stamp { animation: none; opacity: 1; }
+  .cf-cover, .cf-words { transition: none; }
+}
+.stage:has(.case-file) { padding-top: 70px; padding-bottom: 96px; }
+
+/* ───────── ما بعد الختام: بأسلوب «الخيط الأحمر»، بلا صناديق ولا ورق أبيض ───────── */
+.ending-done { display: block; }
+.done { position: relative; min-height: 70dvh; display: grid; align-content: center; justify-items: center; gap: 26px; padding: 72px var(--gutter) 24px; text-align: center; }
+.done-thread {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 26px; margin-left: -13px; opacity: 0.55; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 120'%3E%3Cpath d='M13 0C3 20 23 40 13 60S3 100 13 120' fill='none' stroke='%23E0442C' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-y center top / 26px 120px;
+}
+.done-h { position: relative; margin: 0; padding: 10px 6px; background: var(--night); font: 700 26px/1.6 var(--read); color: var(--torch); }
+.done-links { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; background: var(--night); padding: 4px 8px; }
+.done-links a, .done-links button {
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; border: 0; background: none;
+  color: var(--ink); font: 16px var(--read); text-decoration: underline; text-decoration-color: #E0442C; text-underline-offset: 6px; text-decoration-thickness: 2px; cursor: pointer;
+}

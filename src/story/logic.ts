@@ -65,5 +65,3 @@ export function hintSection(rec: DoorRecord): string | null {
 /** زائرة ← محققة بعد أول باب ← رئيسة التحقيق بعد الباب السابع */
 export const rankOf = (doors: readonly number[]) => (doors.includes(7) ? 2 : doors.length ? 1 : 0)
 
-/** ورقة الخريجة ذهبية لمن جمعت أوراق أم ورق السبع */
-export const isGold = (papers: readonly number[]) => new Set(papers).size >= 6
