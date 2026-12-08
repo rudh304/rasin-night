@@ -7,7 +7,7 @@ import bank from '../../content/questions.json'
 import { seeded } from '../../src/lab/logic'
 import { splitBank, type BankEntry } from '../../src/lab/types'
 import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, rankOf, recordDoor } from '../../src/story/logic'
-import { ENDING, GUIDE, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, PHONE, RANKS, ROOM_NAMES, SCENES } from '../../src/story/script'
+import { ENDING, EPILOGUE, GUIDE, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ, NESYAN, OM, PHONE, RANKS, ROOM_NAMES, SCENES } from '../../src/story/script'
 
 const { questions, caseParts } = splitBank(bank as BankEntry[])
 
@@ -23,7 +23,7 @@ function strings(x: unknown): string[] {
 }
 
 test('كل نصوص الشخصيات والتعليمات والجوال حرفية من CHARACTERS.md وDESIGN.md وCHANGES-4.md', () => {
-  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, ROOM_NAMES, GUIDE, PHONE])
+  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, EPILOGUE, ROOM_NAMES, GUIDE, PHONE])
   assert.ok(all.length > 40)
   for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)
 })

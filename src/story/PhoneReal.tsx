@@ -63,27 +63,40 @@ const APP_ICON: Record<string, Parameters<typeof Icon>[0]['kind']> = {
 const NOTE_ICON = (app: string) => (app.startsWith('سوسي') ? 'chat' : APP_ICON[app] ?? 'notes')
 
 // ───────── خلفية القفل: سماء ليلية وقمر وبحيرة، وبجعة بيضاء كاملة بانعكاسها في مساحتها أسفل الشاشة ─────────
-function Wallpaper({ tilt }: { tilt: [number, number] }) {
+// dawn: الختام عند الفجر، السماء والبحيرة في ضوء الشروق بدل القمر
+export function Wallpaper({ tilt, dawn = false }: { tilt: [number, number]; dawn?: boolean }) {
   const [tx, ty] = tilt
+  const sky = dawn ? ['#1f2d55', '#8a6f93', '#f2b98a'] : ['#0b1330', '#1c2b5a', '#2a3b6e']
+  const lake = dawn ? ['#c99a8c', '#2a2d4a'] : ['#22336a', '#050916']
   return (
     <div className="ph-wall" aria-hidden="true">
       <svg viewBox="0 0 300 650" preserveAspectRatio="xMidYMid slice" style={{ transform: `translate(${tx * -4}px, ${ty * -4}px) scale(1.06)` }}>
         <defs>
-          <linearGradient id="ph-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1330" /><stop offset=".7" stopColor="#1c2b5a" /><stop offset="1" stopColor="#2a3b6e" /></linearGradient>
-          <linearGradient id="ph-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#22336a" /><stop offset="1" stopColor="#050916" /></linearGradient>
-          <radialGradient id="ph-glow"><stop offset="0" stopColor="#fff6dc" stopOpacity=".7" /><stop offset=".3" stopColor="#f6e7b8" stopOpacity=".2" /><stop offset="1" stopColor="#f6e7b8" stopOpacity="0" /></radialGradient>
+          <linearGradient id={`ph-sky${dawn ? 'd' : ''}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={sky[0]} /><stop offset=".7" stopColor={sky[1]} /><stop offset="1" stopColor={sky[2]} /></linearGradient>
+          <linearGradient id={`ph-lake${dawn ? 'd' : ''}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={lake[0]} /><stop offset="1" stopColor={lake[1]} /></linearGradient>
+          <radialGradient id={`ph-glow${dawn ? 'd' : ''}`}><stop offset="0" stopColor="#fff6dc" stopOpacity=".7" /><stop offset=".3" stopColor="#f6e7b8" stopOpacity=".2" /><stop offset="1" stopColor="#f6e7b8" stopOpacity="0" /></radialGradient>
         </defs>
-        <rect width="300" height="650" fill="url(#ph-sky)" />
-        <circle cx="236" cy="96" r="58" fill="url(#ph-glow)" />
-        <circle cx="236" cy="96" r="15" fill="#fbf3dc" />
-        <rect y="505" width="300" height="145" fill="url(#ph-lake)" />
+        <rect width="300" height="650" fill={`url(#ph-sky${dawn ? 'd' : ''})`} />
+        {dawn ? (
+          // الشمس تطل من الأفق خلف البحيرة
+          <>
+            <circle cx="96" cy="505" r="120" fill="url(#ph-glowd)" />
+            <circle cx="96" cy="505" r="22" fill="#ffe3a8" />
+          </>
+        ) : (
+          <>
+            <circle cx="236" cy="96" r="58" fill="url(#ph-glow)" />
+            <circle cx="236" cy="96" r="15" fill="#fbf3dc" />
+          </>
+        )}
+        <rect y="505" width="300" height="145" fill={`url(#ph-lake${dawn ? 'd' : ''})`} />
       </svg>
     </div>
   )
 }
 
 /** بجعة أنيقة كاملة، وجهها إلى اليسار، وانعكاسها يتلاشى في الماء */
-function Swan({ tilt }: { tilt: [number, number] }) {
+export function Swan({ tilt }: { tilt: [number, number] }) {
   const body = (
     <>
       <path d="M64 92C58 74 80 63 108 63c34 0 62 7 86-5 8-4 15-9 22-11-3 19-14 35-34 43-34 11-86 10-118 2z" fill="url(#sw-body)" />

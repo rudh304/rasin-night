@@ -1,15 +1,16 @@
-// الختام: القبض على النسيان، ورقة الخريجة، رسالة رغد المرشدي، والخروج من باب مِزلاج.
+// الختام: القبض على النسيان، ورقة الخريجة، رسالة رغد المرشدي، والخروج من باب مِزلاج، ثم منشور رغد على الجوال.
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { Link } from 'react-router'
 import { Mizlaj, OmWaraq, SCARF } from './Characters'
 import { isGold } from './logic'
+import { Epilogue } from './Epilogue'
 import { Printout, Shadow } from './pieces'
 import { ENDING } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, story } from './state'
 import './story.css'
 
-type Step = 'before' | 'catch' | 'caught' | 'after' | 'grad' | 'raghad' | 'exit1' | 'exit2' | 'done'
+type Step = 'before' | 'catch' | 'caught' | 'after' | 'grad' | 'raghad' | 'exit1' | 'exit2' | 'epilogue' | 'done'
 
 /** ورقة الخريجة صورة: «خريجة» وتحتها الاسم. تُرسم في الجهاز ولا تُرسل */
 async function gradImage(name: string, gold: boolean): Promise<Blob | null> {
@@ -81,7 +82,7 @@ export default function Ending() {
 
   /** في «تركيز» تُخفى الشخصيات: تُتخطى أسطرها */
   const go = (to: Step) => {
-    const skip: Partial<Record<Step, Step>> = focus ? { before: 'catch', after: 'grad', exit1: 'done', exit2: 'done' } : {}
+    const skip: Partial<Record<Step, Step>> = focus ? { before: 'catch', after: 'grad', exit1: 'epilogue', exit2: 'epilogue' } : {}
     const target = skip[to] ?? to
     if (target === 'done') patch(() => ({ finished: true }))
     setStep(target)
@@ -195,11 +196,14 @@ export default function Ending() {
         )}
 
         {(step === 'exit1' || step === 'exit2') && (
-          <button type="button" className="exit" onClick={() => go(step === 'exit1' ? 'exit2' : 'done')} aria-label="التالي">
+          <button type="button" className="exit" onClick={() => go(step === 'exit1' ? 'exit2' : 'epilogue')} aria-label="التالي">
             <p className="speech">{step === 'exit1' ? ENDING.mizlajExit : ENDING.mizlajReport}</p>
             <span className={`exit-door ${step === 'exit2' ? 'open' : ''}`}><Mizlaj awake /></span>
           </button>
         )}
+
+        {/* بعد باب مِزلاج: منشور رغد، و«إغلاق» يكمل إلى نهاية الموقع */}
+        {step === 'epilogue' && <Epilogue onDone={() => go('done')} />}
 
         {step === 'done' && (
           <div className="done">

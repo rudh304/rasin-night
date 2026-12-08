@@ -238,3 +238,46 @@
 /* البجعة في مساحتها أسفل شاشة القفل: لا تغطيها الإشعارات ولا تُقص */
 .ph-swan { position: relative; flex: 1 0 24%; min-height: 24%; display: flex; align-items: flex-end; justify-content: center; }
 .ph-swan svg { width: 100%; height: 100%; max-height: 190px; transition: transform 0.25s ease-out; }
+
+/* ───────── ختام رغد: قفل الفجر، والمنشور بتصميمنا الداكن ───────── */
+.ep-lock .ph-time { text-shadow: 0 4px 24px rgba(60, 30, 40, 0.35); }
+.ep-notice button { animation: ph-drop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) 0.5s both; }
+.ep-notice .ph-n-body { font-weight: 600; }
+.ep-swan { position: relative; flex: 1 0 24%; min-height: 24%; display: flex; }
+.ep-swan .ph-swan { flex: 1; }
+.ep-avatar { display: block; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #16202B; }
+.ep-avatar.ph-icon { width: 34px; height: 34px; filter: none; }
+.ep-avatar-alt { display: grid; place-items: center; background: #1D2C3D; color: #F2C94C; font: 700 20px Alexandria, sans-serif; }
+.ep-avatar-alt.ph-icon { font-size: 16px; }
+.ep-post {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14% 18px 34px;
+  overflow-y: auto;
+  background: linear-gradient(#0F1416, #16202B);
+  scrollbar-width: none;
+}
+.ep-fade { animation: ep-in 0.35s ease both; }
+@keyframes ep-in { from { opacity: 0; } }
+.ep-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(159, 184, 214, 0.16); }
+.ep-who { flex: none; display: block; border-radius: 50%; min-width: 44px; min-height: 44px; }
+.ep-hide { visibility: hidden; }
+.ep-names { display: flex; flex-direction: column; min-height: 44px; justify-content: center; color: inherit; text-decoration: none; }
+.ep-names b { font-size: 16px; }
+.ep-names span { font-size: 14px; color: #9FB8D6; text-align: start; }
+.ep-body { padding-top: 6px; }
+.ep-p { margin: 12px 0 0; font-size: 15px; line-height: 1.85; animation: ep-rise 0.7s ease both; }
+.ep-last { color: #F2C94C; font-weight: 600; }
+@keyframes ep-rise { from { opacity: 0; transform: translateY(6px); } }
+.ep-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 22px; animation: ep-in 0.6s ease both; }
+.ep-x { display: grid; place-items: center; width: 100%; min-height: 44px; border-radius: 12px; text-decoration: none; font-size: 15px; }
+.ep-close { min-height: 44px; padding: 0 16px; border: 0; background: none; color: #9FB8D6; font: 14px Alexandria, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+.ep-fly { position: absolute; z-index: 5; overflow: hidden; pointer-events: none; }
+.ep-fly-swan { position: absolute; inset: 0; display: flex; animation: ep-out 0.75s ease forwards; }
+.ep-fly-swan .ph-swan { flex: 1; }
+.ep-fly-av { position: absolute; inset: 0; width: 100%; height: 100%; animation: ep-av 0.75s ease forwards; }
+@keyframes ep-out { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ep-av { 0%, 40% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ep-p, .ep-actions, .ep-notice button { animation: none; } }
