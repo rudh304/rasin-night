@@ -103,7 +103,7 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent);
   mask-image: linear-gradient(to bottom, #000 88%, transparent);
 }
-.ph-notice button {
+.ph-notice button, .ph-n-static {
   display: flex;
   gap: 9px;
   width: 100%;
@@ -284,7 +284,7 @@
 
 /* ───────── الجوال أول مرة: ما خلفه يخفت، والإشعار المطلوب ينبض وتخفت البقية ───────── */
 .ph-layer.first.up { background: rgba(8, 12, 20, 0.78); }
-.ph-lock.guided .ph-notice:not(.hot) { opacity: 0.35; filter: saturate(0.6); }
+.ph-lock.guided .ph-notice:not(.hot):not(.keep) { opacity: 0.35; filter: saturate(0.6); }
 .ph-lock.guided .ph-notice.hot > button:not(.ph-go) { animation: ph-drop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both, ph-pulse 1.6s ease-in-out 0.8s infinite; }
 @keyframes ph-pulse {
   0%, 100% { box-shadow: 0 8px 26px rgba(242, 201, 76, 0.35), 0 0 0 0 rgba(242, 201, 76, 0.55); }
@@ -300,3 +300,17 @@
 .ph-layer.flying { background: rgba(8, 12, 20, 0); }
 .ph-layer.flying .ph-device { transition: transform 0.6s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.6s ease; opacity: 0.2; }
 @media (prefers-reduced-motion: reduce) { .ph-lock.guided .ph-notice.hot > button:not(.ph-go) { animation: none; } }
+/* الأذكار: تُقرأ ولا تُفتح، واضحة لا تخفت؛ والصلاة على النبي ﷺ تنزل أولًا */
+.ph-n-static { cursor: default; }
+.ph-notice.keep .ph-n-body { font-weight: 600; }
+.ph-notice.drop > .ph-n-static { animation: ph-drop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ph-notice.drop > .ph-n-static { animation: none; } }
+/* الشاشات القصيرة: الأذكار كاملة فوق البجعة دون قص */
+@media (max-height: 720px) {
+  .ph-lock .ph-city { margin-top: 4%; }
+  .ph-lock .ph-time { font-size: calc(var(--h) * 0.075); }
+  .ph-lock .ph-notices { margin-top: 2%; gap: 4px; -webkit-mask-image: linear-gradient(to bottom, #000 95%, transparent); mask-image: linear-gradient(to bottom, #000 95%, transparent); }
+  .ph-lock .ph-notice button, .ph-lock .ph-n-static { padding: 5px 9px; }
+  .ph-lock .ph-hint { margin: 3px 0 0; }
+  .ph-lock .ph-swan, .ph-lock .ep-swan { flex-basis: 19%; min-height: 19%; }
+}

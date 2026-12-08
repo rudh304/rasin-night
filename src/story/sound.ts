@@ -6,9 +6,18 @@ let armed = false
 
 export const setSound = (v: boolean) => { on = v }
 
-/** يُستدعى مع أول لمسة في القصة */
+/**
+ * يُستدعى مع أول لمسة في القصة («ادخلي رَصين» أولًا)، داخل النقرة نفسها.
+ * playback قبل إنشاء AudioContext: يعمل الصوت في الآيفون حتى مع وضع الصامت، حيث يُدعم.
+ */
 export function arm() {
   armed = true
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    if (!ac && session && session.type !== 'playback') session.type = 'playback'
+  } catch {
+    // غير مدعوم: يعمل كالمعتاد
+  }
   try {
     ac ??= new AudioContext()
     if (ac.state === 'suspended') void ac.resume()

@@ -31,8 +31,10 @@ const memory = persisted<PhoneMemory>(
 )
 
 // ───────── أيقونات أصلية بعمق وتدرج ─────────
-function Icon({ kind }: { kind: 'unknown' | 'chat' | 'cal' | 'alarm' | 'notes' | 'mail' | 'case' }) {
+function Icon({ kind }: { kind: 'unknown' | 'chat' | 'cal' | 'alarm' | 'notes' | 'mail' | 'case' | 'adhkar' }) {
   const G: Record<string, [string, string, ReactNode]> = {
+    // أذكار: هلال أخضر بسيط على كحلي
+    adhkar: ['#1D2C3D', '#0F1416', <path d="M44 16a20 20 0 1 0 12 30A16 16 0 1 1 44 16z" fill="#6CC296" />],
     unknown: ['#6b6f80', '#3b3f4f', <><circle cx="36" cy="28" r="11" fill="#f2c94c" /><path d="M16 58c3-12 12-17 20-17s17 5 20 17z" fill="#f2c94c" /></>],
     case: ['#2a3a5e', '#141d33', <><circle cx="32" cy="32" r="13" fill="none" stroke="#f2c94c" strokeWidth="5" /><path d="M42 42l12 12" stroke="#f2c94c" strokeWidth="6" strokeLinecap="round" /></>],
     chat: ['#4fd1a5', '#1f8f6c', <><path d="M18 22h36a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H34l-10 8v-8h-6a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#fff" /><circle cx="28" cy="35" r="3" fill="#1f8f6c" /><circle cx="36" cy="35" r="3" fill="#1f8f6c" /><circle cx="44" cy="35" r="3" fill="#1f8f6c" /></>],
@@ -131,7 +133,8 @@ export function Swan({ tilt }: { tilt: [number, number] }) {
 }
 
 type View = 'lock' | 'chat' | 'reminder' | 'home' | 'mail' | 'sosi' | 'cal' | 'alarm' | 'notes'
-type Notice = { key: string; app: string; time: string; body: string; more?: string[]; hot?: boolean; open: View }
+/** open غائب: إشعار يُقرأ ولا يفتح شيئًا (الأذكار)؛ keep: لا يخفت مع الإرشاد؛ drop: ينزل الآن */
+type Notice = { key: string; app: string; time: string; body: string; more?: string[]; hot?: boolean; keep?: boolean; drop?: boolean; open?: View }
 
 /**
  * first: أول مرة (من الصينية): القضية ثم التذكير. onClose: يعود الجوال إلى جيبها (القائمة).
@@ -152,11 +155,13 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
     const t = requestAnimationFrame(() => setUp(true))
     return () => cancelAnimationFrame(t)
   }, [])
-  // أول مرة: ينزل إشعار «رقم مجهول» فوق الإشعارات بارتداد واهتزاز
+  // أول مرة: ينزل إشعار الصلاة على النبي ﷺ أولًا في الأعلى، وبعد 3 ثوانٍ «رقم مجهول» فوقه بارتداد واهتزاز (ويبدأ نبضه ومؤقته)
+  const [salawat, setSalawat] = useState(!first)
   useEffect(() => {
     if (!first) return
-    const t = setTimeout(() => { setUnknown(true); vibrate([30, 60, 30]); sfx.click() }, still ? 0 : 900)
-    return () => clearTimeout(t)
+    const t1 = setTimeout(() => { setSalawat(true); vibrate(20) }, still ? 0 : 600)
+    const t2 = setTimeout(() => { setUnknown(true); vibrate([30, 60, 30]); sfx.click() }, still ? 0 : 3600)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [first, still])
   // أول مرة: لم تفتح الرسالة بعد (لا «إغلاق» ولا فتح الجوال)، وتُفتح وحدها بعد 8 ثوانٍ
   const [opened, setOpened] = useState(!first)
@@ -212,6 +217,9 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
   const notices: Notice[] = [
     ...(first && caseDone ? [{ key: 'rem', app: 'المنبّه', time: 'الآن', body: INTRO.reminder, hot: true, open: 'reminder' as View }] : []),
     ...(first && unknown && !caseDone ? [{ key: 'unk', app: PHONE.unknown, time: 'الآن', body: INTRO.messages[0], hot: true, open: 'chat' as View }] : []),
+    // الأذكار: واضحة دائمًا، ولا تفتح شيئًا
+    ...(salawat ? [{ key: 'salawat', app: PHONE.adhkarApp, time: PHONE.salawat[1], body: PHONE.salawat[0], keep: true, drop: first }] : []),
+    { key: 'maghfira', app: PHONE.adhkarApp, time: PHONE.maghfira[1], body: PHONE.maghfira[0], keep: true },
     // إشعارا سوسي في بطاقة واحدة مكدسة (أحدثهما أعلى)، فلا يُقص شيء على الشاشات الصغيرة
     ...PHONE.notes.reduce<Notice[]>((out, [app, time, body], i) => {
       const prev = out[out.length - 1]
@@ -235,7 +243,7 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
             <LockScreen
               tilt={tilt}
               notices={notices}
-              onOpen={n => go(n.open)}
+              onOpen={n => n.open && go(n.open)}
               onUnlock={() => go('home')}
               guided={first}
               locked={waiting}
@@ -301,19 +309,25 @@ function LockScreen({ tilt, notices, onOpen, onUnlock, guided = false, locked = 
       <p className="ph-city">{PHONE.city.split(' ')[0]} <span dir="ltr">{PHONE.city.split(' ')[1]}</span></p>
       <p className="ph-time" dir="ltr">1:47</p>
       <ul className="ph-notices">
-        {notices.map(n => (
-          <li key={n.key} className={`ph-notice ${n.hot ? 'hot' : ''}`}>
-            <button type="button" onClick={() => onOpen(n)}>
-              <Icon kind={n.key === 'unk' ? 'unknown' : NOTE_ICON(n.app)} />
+        {notices.map(n => {
+          const inner = (
+            <>
+              <Icon kind={n.key === 'unk' ? 'unknown' : n.app === PHONE.adhkarApp ? 'adhkar' : NOTE_ICON(n.app)} />
               <span className="ph-n-text">
                 <span className="ph-n-head"><span>{n.app}</span><span>{n.time}</span></span>
                 <span className="ph-n-body">{n.body}</span>
                 {n.more?.map(m => <span key={m} className="ph-n-body">{m}</span>)}
               </span>
-            </button>
-            {n.hot && hint?.(n)}
-          </li>
-        ))}
+            </>
+          )
+          return (
+            <li key={n.key} className={`ph-notice ${n.hot ? 'hot' : ''} ${n.keep ? 'keep' : ''} ${n.drop ? 'drop' : ''}`}>
+              {/* ما لا يفتح شيئًا (الأذكار) يُقرأ فقط، بلا زر */}
+              {n.open ? <button type="button" onClick={() => onOpen(n)}>{inner}</button> : <div className="ph-n-static">{inner}</div>}
+              {n.hot && hint?.(n)}
+            </li>
+          )
+        })}
       </ul>
       <Swan tilt={tilt} />
       {!locked && <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="افتحي الجوال" />}

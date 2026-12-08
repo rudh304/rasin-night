@@ -106,7 +106,7 @@ try {
   a.onBody = await p.evaluate(() => document.querySelector('.ph-layer')?.parentElement === document.body)
   a.dimmed = await p.evaluate(() => getComputedStyle(document.querySelector('.ph-layer.first')!).backgroundColor)
   a.closeBeforeOpen = await has(p, '.ph-close')
-  await until(p, '.ph-hint', 3000)
+  await until(p, '.ph-hint', 6000)
   a.hint = await p.evaluate(() => document.querySelector('.ph-notice.hot .ph-hint')?.textContent)
   a.othersDim = await p.evaluate(() => [...document.querySelectorAll('.ph-lock.guided .ph-notice:not(.hot)')].map(e => getComputedStyle(e).opacity))
   a.menuOverPhone = await p.evaluate(() => document.querySelector('.w-dot.over-phone')?.parentElement === document.body)
