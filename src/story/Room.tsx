@@ -221,7 +221,7 @@ export default function Room({ ch }: { ch: number }) {
           </div>
 
           {/* الورق يخرج من فتحة أم ورق */}
-          {beat?.who === 'om' && <Printout key={beat.text} text={beat.text} onDone={advance} />}
+          {beat?.who === 'om' && <Printout key={beat.text} text={beat.text} onDone={advance} wisdom={!!beat.paper} />}
           {beat?.who === 'note' && <Printout key={beat.text} text={beat.text} onDone={advance} className="note-paper" label="ورقة ناقصة تركها النسيان" plain />}
           {beat?.who === 'card' && <CardOut rank={rank} onDone={advance} />}
         </section>

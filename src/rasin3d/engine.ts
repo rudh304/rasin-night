@@ -2,6 +2,7 @@
 // يرسم فقط حين يتغير شيء، ويتوقف عند فتح ورقة، ويخفض دقة الرسم وحده إذا ثقل.
 import * as THREE from 'three'
 import { areaAt, buildWorld, C, VISIBLE, type Area, type Hot, type World } from './world'
+import type { PosterItem } from './posters'
 
 export interface EngineEvents {
   /** نقرة (أو Enter) على شيء يُفتح */
@@ -98,6 +99,10 @@ export class Engine {
   private slow = 0
   private frames = 0
   private tween: { from: THREE.Vector3; to: THREE.Vector3; yaw0: number; yaw1: number; p0: number; p1: number; t: number; dur: number } | null = null
+  /** ما يحدث عند الوصول (مثل فتح الأسئلة بعد المشي إلى القارئ)؛ يُلغى إذا قاطعت الحركة */
+  private arrive: (() => void) | null = null
+  /** أقراص لمس مخفية تحت دوائر الأرض: الحلقة وحدها لا تُحسب نقرةً في وسطها */
+  private circlePads!: THREE.InstancedMesh
   private doorT: Record<string, number> = { main: 0, inner: 0, west: 0 }
   private doorGoal: Record<string, number> = { main: 1, inner: 0, west: 0 }
   private buzzUntil = 0
@@ -150,10 +155,9 @@ export class Engine {
     }
   }
 
-  async load(tentIds: string[], uvWords: { id: string; word: string }[], start: [number, number, number]) {
+  async load(tentIds: PosterItem[], uvWords: { id: string; word: string }[], start: [number, number, number]) {
     this.world = await buildWorld(tentIds, uvWords)
     for (const g of Object.values(this.world.groups)) this.scene.add(g)
-    this.world.groups.lobby.add(this.world.tentMesh)
 
     // مناطق اللمس: كرات غير مرسومة
     const hitGeo = new THREE.SphereGeometry(1, 8, 6)
@@ -173,6 +177,9 @@ export class Engine {
     this.circleMesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.3, 0.4, 28), new THREE.MeshBasicMaterial({ color: '#7FA9DE', transparent: true, opacity: 0.75, depthWrite: false }), this.world.circles.length)
     this.circleMesh.frustumCulled = false
     this.scene.add(this.circleMesh)
+    this.circlePads = new THREE.InstancedMesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial(), this.world.circles.length)
+    this.circlePads.visible = false
+    this.scene.add(this.circlePads)
     // السهم الأرضي الخافت
     const sh = new THREE.Shape()
     // سهم مفرّغ (شيفرون) خافت
@@ -292,11 +299,12 @@ export class Engine {
     this.ray.setFromCamera(v, this.camera)
     // الرسم مخفي لكن اختبار اللمس يشملها
     const active = this.hitGroup.children.filter(c => this.isActive(c.userData.id as string))
-    const hits = this.ray.intersectObjects([...active, this.circleMesh], false)
+    const hits = this.ray.intersectObjects([...active, this.circlePads], false)
     for (const h of hits) {
-      if (h.object === this.circleMesh && h.instanceId !== undefined) {
+      if (h.object === this.circlePads && h.instanceId !== undefined) {
         const c = this.world.circles[h.instanceId]
         if (!VISIBLE[this.area].includes(c.area)) continue
+        this.arrive = null
         this.goTo(c.x, c.z)
         return null
       }
@@ -317,6 +325,9 @@ export class Engine {
       this.pos.copy(to)
       this.yaw = yaw ?? this.yaw
       this.afterMove(true)
+      const a = this.arrive
+      this.arrive = null
+      a?.()
       return
     }
     const dist = to.distanceTo(this.pos)
@@ -325,9 +336,10 @@ export class Engine {
   }
 
   /** «أقرب دليل» وما شابهه: يقف أمام الهدف ويواجهه */
-  teleportNear(id: string) {
+  teleportNear(id: string, onArrive?: () => void) {
     const h = this.world.hot.find(x => x.id === id)
     if (!h) return
+    this.arrive = onArrive ?? null
     const [x, , z] = h.at
     const dir = new THREE.Vector2(this.pos.x - x, this.pos.z - z)
     if (dir.lengthSq() < 0.01) dir.set(0, 1)
@@ -419,9 +431,10 @@ export class Engine {
     let turn = 0
     if (this.keys.has('ArrowLeft')) turn += 1
     if (this.keys.has('ArrowRight')) turn -= 1
-    if (turn) { this.yaw += turn * TURN * dt; this.tween = null; moving = true }
+    if (turn) { this.yaw += turn * TURN * dt; this.tween = null; this.arrive = null; moving = true }
     if (f || s) {
       this.tween = null
+      this.arrive = null
       const len = Math.min(1, Math.hypot(f, s))
       const k = (SPEED * dt * len) / (Math.hypot(f, s) || 1)
       const sin = Math.sin(this.yaw)
@@ -438,7 +451,12 @@ export class Engine {
       this.pos.lerpVectors(tw.from, tw.to, e)
       this.yaw = tw.yaw0 + (tw.yaw1 - tw.yaw0) * e
       this.pitch = tw.p0 + (tw.p1 - tw.p0) * e
-      if (tw.t >= 1) this.tween = null
+      if (tw.t >= 1) {
+        this.tween = null
+        const a = this.arrive
+        this.arrive = null
+        a?.()
+      }
       moving = true
     }
     if (moving) this.afterMove(false)
@@ -600,10 +618,23 @@ export class Engine {
     this.dirty = true
   }
 
+  /** الملصقات تُختم «تم» حين يُفتح دليلها (تُرسم فقط إذا تغيّر ما فُتح)، وضوء القارئ يتبع الباب */
+  private seenKey = ''
   private refreshTents() {
-    const c = new THREE.Color()
-    this.world.tents.forEach((t, i) => this.world.tentMesh.setColorAt(i, c.set(this.st.seen.has(t.id) ? C.ok : C.torch)))
-    if (this.world.tentMesh.instanceColor) this.world.tentMesh.instanceColor.needsUpdate = true
+    const key = [...this.st.seen].sort().join(',')
+    if (key !== this.seenKey) {
+      this.seenKey = key
+      this.world.posters.draw(this.st.seen)
+    }
+    const { red, green } = this.world.readerLeds
+    ;(red.material as THREE.MeshBasicMaterial).color.set(this.st.doorOpen ? '#3a1a17' : '#ff3b2f')
+    ;(green.material as THREE.MeshBasicMaterial).color.set(this.st.doorOpen ? '#3dff8c' : '#1b3a2a')
+  }
+
+  /** أيقونات الملصقات من رسمها في الواجهة */
+  setPosterIcons(svgs: Record<string, string>) {
+    if (!this.ready) return
+    this.world.posters.setIcons(svgs, this.st.seen, () => { this.dirty = true; this.kick() })
   }
 
   private refreshCircles() {
@@ -614,8 +645,13 @@ export class Engine {
       m.copy(flat).setPosition(c.x, 0.03, c.z)
       if (!show) m.makeScale(0, 0, 0)
       this.circleMesh.setMatrixAt(i, m)
+      this.circlePads.setMatrixAt(i, m)
     })
     this.circleMesh.instanceMatrix.needsUpdate = true
+    this.circlePads.instanceMatrix.needsUpdate = true
+    // اختبار اللمس يعتمد على الكرة المحيطة؛ تُحسب من جديد كلما تغيرت المصفوفات
+    this.circleMesh.computeBoundingSphere()
+    this.circlePads.computeBoundingSphere()
   }
 
   private updateArrow() {

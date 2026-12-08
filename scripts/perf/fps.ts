@@ -13,7 +13,7 @@ const BASE = {
 // التعديل 3: أثقل حالة لكل فكرة: الفجر كاملًا بالنوافذ السبع، والكشاف مع ضباب على كل دليل
 const ch1 = (JSON.parse(readFileSync('content/questions.json', 'utf8')) as { id: string; ch: number; type: string }[]).filter(q => q.ch === 1 && q.type !== 'case')
 const FOG = { 'rasin-night:mistakes:v1': Object.fromEntries(ch1.map(q => [q.id, 0])) }
-const UV_ON = `[...document.querySelectorAll('button')].find(b => b.textContent === 'كشاف بنفسجي').click()`
+const UV_ON = `document.querySelector('.w-uv').click()`
 const STATIONS: [string, object, [number, number, number], { store?: object; js?: string }?][] = [
   ['البوابة والساحة', {}, [43, 62, 0]],
   ['الفحص الأمني', { pos: [43, 39, 0] }, [43, 39.2, -0.6]],

@@ -39,14 +39,22 @@
 .joy-knob { width: 54px; height: 54px; border-radius: 50%; background: rgb(226 231 229 / 0.28); box-shadow: 0 0 0 2px rgb(226 231 229 / 0.45); pointer-events: none; }
 
 .w-actions {
-  position: absolute; z-index: 40; right: 14px; bottom: calc(22px + var(--safe-b)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  position: absolute; z-index: 40; right: 10px; bottom: calc(18px + var(--safe-b)); display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 6px;
+  max-width: calc(100% - 170px); padding: 4px; border-radius: 16px; background: rgb(11 16 17 / 0.55); backdrop-filter: blur(4px);
 }
+.w-tool {
+  display: grid; justify-items: center; align-content: center; gap: 1px; width: 52px; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 12px;
+  background: none; color: var(--torch); font-size: 11px; font-weight: 600; line-height: 1.2;
+}
+.w-tool:active { background: rgb(242 201 76 / 0.15); }
+.w-tool.w-uv { color: #c7b5ff; }
+.w-tool.w-uv.on { background: #8f6bff; color: #fff; }
 .w-pill {
   min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; font-size: 14.5px; font-weight: 600;
   background: var(--torch); color: var(--paper-ink); box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
 }
-.w-card { width: 62px; touch-action: none; }
-.w-phone { width: 44px; min-height: 56px; }
+.w-card { width: 46px; touch-action: none; }
+.w-phone { width: 40px; min-height: 52px; }
 
 /* ورق أم ورق يُطبع في أسفل الشاشة */
 .w-print { position: absolute; z-index: 47; inset-inline: 12px; bottom: calc(24px + var(--safe-b)); display: grid; justify-items: center; }
@@ -66,8 +74,6 @@
 }
 
 /* الكشاف البنفسجي (التعديل 3) */
-.w-pill.w-uv { background: #2a2140; color: #d9ccff; box-shadow: 0 0 0 2px #8f6bff inset, 0 6px 18px rgb(0 0 0 / 0.5); }
-.w-pill.w-uv.on { background: #8f6bff; color: #fff; }
 .w-uv-hit {
   position: absolute; z-index: 46; inset-inline: 16px; top: calc(70px + var(--safe-t, 0px)); max-width: 420px; margin-inline: auto;
   display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-inline-start: 3px solid #8f6bff;

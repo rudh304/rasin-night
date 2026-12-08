@@ -2,6 +2,7 @@
 // الإحداثيات إحداثيات الموقع في reference/rasin-building.json (x غربًا ← شرقًا، z = y شمالًا ← جنوبًا)،
 // والمبنى يبدأ عند (20, 14) من الموقع: (x المبنى + 20، y المبنى + 14).
 import * as THREE from 'three'
+import { makePosters, type PosterItem } from './posters'
 import { buildAtlas, type Sign, type Slot } from './atlas'
 import { Batch, type AABB } from './geo'
 
@@ -76,7 +77,10 @@ export interface World {
   phoneScreen: THREE.Mesh
   sprites: { om: THREE.Sprite; mizlaj: THREE.Sprite }
   tents: { id: string; x: number; z: number }[]
-  tentMesh: THREE.InstancedMesh
+  /** ملصقات الأدلة (نسيج واحد يُعاد رسمه حين يُفتح دليل أو تصل الأيقونات) */
+  posters: ReturnType<typeof makePosters>
+  /** ضوءا القارئ: أحمر مقفل، أخضر مفتوح */
+  readerLeds: { red: THREE.Mesh; green: THREE.Mesh }
   /** كلمات الكشاف البنفسجي وبصماته */
   uvMesh: THREE.Mesh
   /** ضباب النسيان حول كل دليل */
@@ -142,7 +146,8 @@ function drawPrint(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.restore()
 }
 
-export async function buildWorld(tentIds: string[], uvWords: { id: string; word: string }[] = []): Promise<World> {
+export async function buildWorld(posterItems: PosterItem[], uvWords: { id: string; word: string }[] = []): Promise<World> {
+  const tentIds = posterItems.map(p => p.id)
   const mat = {
     solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
@@ -405,7 +410,12 @@ export async function buildWorld(tentIds: string[], uvWords: { id: string; word:
     // الجدار الغربي وبابه المقفل (12,20) → (32,34)، والقارئ بجانبه
     wallV(a, 32, 29, 36, [[33.1, 34.9]])
     sign(a, 'west', 32.12, 2.75, 34, 0.3, 'e')
-    b.solid.box(32.1, 0.95, 32.22, 32.2, 1.45, 32.58, '#1d2629')
+    // قارئ الباب: جسم معدني، إطار، شاشة، شق البطاقة (الضوءان يُضافان متحركين)
+    b.solid.box(32.1, 0.92, 32.16, 32.2, 1.52, 32.64, '#2a3438', { ao: true })
+    b.solid.box(32.2, 0.96, 32.2, 32.23, 1.48, 32.6, '#151b1e')
+    b.glow.panel(32.235, 1.36, 32.4, 0.3, 0.15, 'e', '#3f97bd')
+    b.glow.panel(32.236, 1.36, 32.4, 0.22, 0.02, 'e', '#bfe6f5')
+    b.solid.box(32.23, 1.06, 32.28, 32.25, 1.09, 32.52, '#05080a')
     // الجدار الشمالي وبوابات الدوارة الست (19..25، 15) → (39..45، 29)
     wallH(a, 29, 32, 49, [[39, 45]])
     for (let i = 0; i < 6; i++) {
@@ -480,6 +490,26 @@ export async function buildWorld(tentIds: string[], uvWords: { id: string; word:
       b.glow.box(x - 0.04, 3.13, z - 0.04, x + 0.04, 3.15, z + 0.04, C.lock)
     }
   }
+
+  // ───────── ملصقات الأدلة: لوح قائم لكل دليل يواجه وسط الردهة ─────────
+  const CENTER = [40.5, 32.5]
+  const standees = tentIds.map((id, i) => {
+    const [x, z] = TENTS[i % TENTS.length]
+    const dx = CENTER[0] - x
+    const dz = CENTER[1] - z
+    const facing: 'n' | 's' | 'e' | 'w' = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'e' : 'w') : dz > 0 ? 's' : 'n'
+    const along = facing === 'e' || facing === 'w' ? 'z' : 'x'
+    const b = B.lobby.solid
+    b.box(x - 0.2, 0, z - 0.2, x + 0.2, 0.04, z + 0.2, '#2e383c', { ao: true })
+    b.box(x - 0.025, 0.04, z - 0.025, x + 0.025, 0.86, z + 0.025, '#3a4549')
+    if (along === 'x') b.box(x - 0.33, 0.84, z - 0.02, x + 0.33, 1.68, z + 0.02, '#4b4236')
+    else b.box(x - 0.02, 0.84, z - 0.33, x + 0.02, 1.68, z + 0.33, '#4b4236')
+    col(x - 0.22, z - 0.22, x + 0.22, z + 0.22)
+    const off = 0.025
+    const px = facing === 'e' ? x + off : facing === 'w' ? x - off : x
+    const pz = facing === 's' ? z + off : facing === 'n' ? z - off : z
+    return { id, x, z, px, pz, facing }
+  })
 
   // ───────── الكشاف البنفسجي: كلمات وبصمات على جدران الردهة ─────────
   const uvB = new Batch()
@@ -590,18 +620,25 @@ export async function buildWorld(tentIds: string[], uvWords: { id: string; word:
   }
   const sprites = { om: sprite('lobby', ...spots.om, 1.05, 0.95), mizlaj: sprite('lobby', ...spots.mizCover, 1.4, 1.42) }
 
-  // أرقام الأدلة: رسمة واحدة
-  const tentGeo = new THREE.ConeGeometry(0.17, 0.36, 4)
-  geos.push(tentGeo)
-  const tentMesh = new THREE.InstancedMesh(tentGeo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), tentIds.length)
-  const tents = tentIds.map((id, i) => ({ id, x: TENTS[i % TENTS.length][0], z: TENTS[i % TENTS.length][1] }))
-  const m4 = new THREE.Matrix4()
-  const rot = new THREE.Matrix4().makeRotationY(Math.PI / 4)
-  tents.forEach((t, i) => {
-    tentMesh.setMatrixAt(i, m4.copy(rot).setPosition(t.x, 0.18, t.z))
-    tentMesh.setColorAt(i, new THREE.Color(C.torch))
-  })
-  groups.lobby.add(tentMesh)
+  // ملصقات الأدلة: رسمة واحدة بنسيجها
+  const posters = makePosters(posterItems)
+  posters.draw(new Set())
+  const posterB = new Batch()
+  standees.forEach((s, i) => posterB.panel(s.px, 1.26, s.pz, 0.62, 0.62 / posters.aspect, s.facing, '#ffffff', posters.uv(i)))
+  const posterGeo = posterB.geometry()
+  geos.push(posterGeo)
+  const posterMat = new THREE.MeshLambertMaterial({ map: posters.texture, vertexColors: true })
+  groups.lobby.add(new THREE.Mesh(posterGeo, posterMat))
+  const tents = standees.map(s => ({ id: s.id, x: s.x, z: s.z }))
+
+  // ضوءا القارئ
+  const ledGeo = new THREE.SphereGeometry(0.022, 10, 8)
+  geos.push(ledGeo)
+  const red = new THREE.Mesh(ledGeo, new THREE.MeshBasicMaterial({ color: '#ff3b2f' }))
+  const green = new THREE.Mesh(ledGeo, new THREE.MeshBasicMaterial({ color: '#1b3a2a' }))
+  red.position.set(32.25, 1.2, 32.33)
+  green.position.set(32.25, 1.2, 32.47)
+  groups.lobby.add(red, green)
 
   const hot: Hot[] = [
     { id: 'phone', area: 'security', at: spots.phone, near: 3.2, hit: 0.35 },
@@ -615,7 +652,7 @@ export async function buildWorld(tentIds: string[], uvWords: { id: string; word:
     { id: 'door', area: 'lobby', at: spots.door, near: 3, hit: 0.8 },
     { id: 's-1.10', area: 'lobby', at: spots.board, near: 3.2, hit: 0.9 },
     { id: 'switch', area: 'lobby', at: [41.3, 1.26, 35.85], near: 2, hit: 0.25 },
-    ...tents.map(t => ({ id: t.id, area: 'lobby' as Area, at: [t.x, 0.55, t.z] as [number, number, number], near: 2.6, hit: 0.45 })),
+    ...tents.map(t => ({ id: t.id, area: 'lobby' as Area, at: [t.x, 1.26, t.z] as [number, number, number], near: 2.6, hit: 0.5 })),
   ]
 
   const circles = [
@@ -647,7 +684,7 @@ export async function buildWorld(tentIds: string[], uvWords: { id: string; word:
     groups.lobby.add(s)
     fog[id] = s
   }
-  tents.forEach(t => fogAt(t.id, t.x, 0.5, t.z, 2.1, 1.5))
+  tents.forEach(t => fogAt(t.id, t.x, 1.0, t.z, 1.9, 2.0))
   fogAt('s-1.10', spots.board[0], 1.75, 29.7, 4.2, 2)
 
   // نوافذ المبنى السبع (طابقان علويان): كل باب يُفتح يضيء نافذة فصله بلون منطقته
@@ -665,11 +702,12 @@ export async function buildWorld(tentIds: string[], uvWords: { id: string; word:
     geos.forEach(g => g.dispose())
     texture.dispose()
     fogTex.dispose()
-    ;[mat.solid, mat.glow, mat.glass, signMat, leafMat, steelMat, uvMat].forEach(m => m.dispose())
+    ;[mat.solid, mat.glow, mat.glass, signMat, leafMat, steelMat, uvMat, posterMat].forEach(m => m.dispose())
+    posters.texture.dispose()
   }
 
   return {
-    groups, colliders, hot, circles, doors, props, phoneScreen, sprites, tents, tentMesh, uvMesh, fog, windows,
+    groups, colliders, hot, circles, doors, props, phoneScreen, sprites, tents, posters, readerLeds: { red, green }, uvMesh, fog, windows,
     start: [43, 65.5, 0],
     lobbyStart: [43, 34.6, 0],
     spots, dispose,

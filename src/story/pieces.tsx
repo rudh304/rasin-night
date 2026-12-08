@@ -24,9 +24,13 @@ export function splitWisdom(text: string): { words: string[]; wisdomAt: number }
  * والورق يصعد درجة مع كل سطر. وقفة قبل الحكمة، ثم تنطبع أكبر ويمر عليها قلم تظليل.
  * لمسة تكمل النص فورًا، والتالية أو السحب تقطع الورقة. لقارئ الشاشة يصل النص كاملًا.
  * plain: ورقة جاهزة بلا طباعة (ورقة النسيان الناقصة).
+ * wisdom: تُظلَّل الحكمة؛ لأوراقها السبع فقط، لا للتحية ولا لغيرها.
  */
-export function Printout({ text, onDone, className = '', label = 'ورقة من أم ورق', autoFocus = false, plain = false }: { text: string; onDone: () => void; className?: string; label?: string; autoFocus?: boolean; plain?: boolean }) {
-  const { words, wisdomAt } = useMemo(() => splitWisdom(text), [text])
+export function Printout({ text, onDone, className = '', label = 'ورقة من أم ورق', autoFocus = false, plain = false, wisdom = false }: { text: string; onDone: () => void; className?: string; label?: string; autoFocus?: boolean; plain?: boolean; wisdom?: boolean }) {
+  const { words, wisdomAt } = useMemo(() => {
+    const w = splitWisdom(text)
+    return wisdom ? w : { words: w.words, wisdomAt: w.words.length }
+  }, [text, wisdom])
   const instant = plain || reduced()
   const [n, setN] = useState(instant ? words.length : 0)
   const [lit, setLit] = useState(instant && wisdomAt < words.length)

@@ -122,3 +122,19 @@ test('الباب: لا تكرار لأسئلة المحاولة السابقة �
   const repeated = second.filter(q => first.some(f => f.id === q.id))
   assert.equal(repeated.length, 0)
 })
+
+test('بطاقة ثلاثي الأبعاد: تفتح الأسئلة قرب القارئ أو الباب مهما كان الأقرب، وإلا تمشي إليه', async () => {
+  const { cardTap } = await import('../../src/story/cardTap')
+  const hot = [
+    { id: 's-1.3', at: [33.9, 0.3, 33.6] as [number, number, number] },
+    { id: 'reader', at: [33.4, 1.2, 32.4] as [number, number, number] },
+    { id: 'door', at: [32.1, 1.2, 34] as [number, number, number] },
+  ]
+  // أمام القارئ والدليل المجاور أقرب منه: تفتح
+  assert.equal(cardTap([34.2, 33.2, 0], hot), 'open')
+  // قرب الباب
+  assert.equal(cardTap([33.5, 35.5, 0], hot), 'open')
+  // بعيدة: تمشي ثم تفتح عند الوصول
+  assert.equal(cardTap([43, 34.6, 0], hot), 'walk')
+  assert.equal(cardTap([36.0, 32.4, 0], hot), 'walk')
+})

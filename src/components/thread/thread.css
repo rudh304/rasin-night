@@ -299,3 +299,6 @@
 @media (prefers-reduced-motion: reduce) {
   .walker, .c-lock, .t-switch i { transition: none; }
 }
+/* المصفوفة كصورة السلايد: الاحتمالية 1←5 من اليسار لليمين، والتأثير 5 في الأعلى */
+.mx { direction: ltr; }
+.mx-axis { direction: rtl; }

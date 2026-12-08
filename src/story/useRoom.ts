@@ -23,7 +23,7 @@ export const ar = (n: number) => n.toLocaleString('ar-SA')
 const NUDGE_MS = 5000
 
 export type Beat =
-  | { who: 'om'; text: string; mood?: OmMood; done?: () => void }
+  | { who: 'om'; text: string; mood?: OmMood; done?: () => void; paper?: boolean }
   | { who: 'card'; done?: () => void }
   | { who: 'mizlaj'; text: string; done?: () => void }
   /** ورقة النسيان الناقصة */
@@ -188,7 +188,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   const pullPaper = () => {
     if (!tip) return
     setOmBubble(false)
-    say({ who: 'om', text: OM.rooms[ch - 1], done: () => patch(st => ({ papers: addUnique(st.papers, ch) })) })
+    say({ who: 'om', text: OM.rooms[ch - 1], paper: true, done: () => patch(st => ({ papers: addUnique(st.papers, ch) })) })
   }
 
   const tapOm = () => {

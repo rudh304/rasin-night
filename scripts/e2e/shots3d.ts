@@ -60,7 +60,7 @@ try {
   // التعديل 3: الكشاف البنفسجي، ضباب النسيان، عودة الأنوار، الفجر
   const met = { arrived: true, phone: true, card: true, omMet: true, mizlajMet: true }
   const uvOn = async (p: Page) => {
-    await p.evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent === 'كشاف بنفسجي').click()`)
+    await p.evaluate(`document.querySelector('.w-uv').click()`)
     await wait(700)
   }
   await run('13-uv-a', { ...met, pos: [40.5, 32.5, 0] }, { place: [40.5, 32.5, 0], then: uvOn })

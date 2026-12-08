@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Source } from './derive'
+import { useTitle } from '../useTitle'
 
 /** إطار أدوات الغرفة: المحتوى، وشريط سفلي في متناول الإبهام */
 export function LabShell({ title, sub, back = '/lab', children }: { title: string; sub?: string; back?: string; children: ReactNode }) {
+  useTitle(title)
   return (
     <>
       <main className="lab">{children}</main>

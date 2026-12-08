@@ -3,6 +3,7 @@
 // المنطق كله في useRoom، مشترك مع النسخة الثنائية، والتقدم نفسه بينهما.
 import { useEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { Link } from 'react-router'
+import { Crosshair, FastForward, Flashlight } from '@phosphor-icons/react'
 import chapters from 'virtual:content'
 import { ChaptersContext } from '../components/Blocks'
 import { Engine, type EngineState } from '../rasin3d/engine'
@@ -16,8 +17,9 @@ import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, story } from './state'
 import { ar, useRoom } from './useRoom'
 import { useFog } from './fog'
+import { cardTap } from './cardTap'
 import { ROOMS, zoneColor } from './rooms'
-import { uvWords } from '../content/annotations'
+import { annOf, CHAPTER_COLOR, uvWords } from '../content/annotations'
 import '../lab/lab.css'
 import './story.css'
 import './world3d.css'
@@ -44,6 +46,14 @@ export default function World3D() {
   const [title, setTitle] = useState(!s.arrived)
   const [vestibule, setVestibule] = useState(false)
   const [knockBusy, setKnockBusy] = useState(false)
+  const [nearMiz, setNearMiz] = useState(false)
+  const checkMiz = () => {
+    const e = engine.current
+    const m = e?.hotspots().find(h => h.id === 'mizlaj')
+    if (!e || !m) return
+    const [x, z] = e.where()
+    setNearMiz(Math.hypot(m.at[0] - x, m.at[2] - z) < 3)
+  }
   const still = useMemo(reduced, [])
   const [uv, setUv] = useState(false)
   const [uvHit, setUvHit] = useState<{ word: string; id: string } | null>(null)
@@ -113,7 +123,7 @@ export default function World3D() {
     if (!el) return
     const e = new Engine(el, {
       onPick: id => handlers.current.pick(id),
-      onNear: id => setNear(id),
+      onNear: id => { setNear(id); checkMiz() },
       onArea: a => {
         setArea(a)
         // وصلت الردهة: يبدأ الفصل الأول
@@ -121,7 +131,7 @@ export default function World3D() {
       },
       onVestibule: () => { setVestibule(true); sfx.door(); vibrate(20) },
       onWeak: () => patch(() => ({ weak3d: true })),
-      onRest: pos => patch(() => ({ pos })),
+      onRest: pos => { patch(() => ({ pos })); checkMiz() },
     }, stateRef.current, { reduced: still })
     engine.current = e
     const st = story.get()
@@ -129,7 +139,7 @@ export default function World3D() {
     const start: [number, number, number] = st.arrived
       ? st.pos && ['lobby', 'security'].includes(areaAt(st.pos[0], st.pos[1])) ? st.pos : lobby
       : st.pos ?? [43, 65.5, 0]
-    e.load([...tents.map(t => t.id)], words, start).then(() => setLoaded(true))
+    e.load(tents.map(t => ({ id: t.id, num: t.num, title: t.title, color: CHAPTER_COLOR[1] })), words, start).then(() => setLoaded(true))
     const ro = new ResizeObserver(() => e.resize())
     ro.observe(el)
     return () => { ro.disconnect(); e.dispose(); engine.current = null }
@@ -168,6 +178,15 @@ export default function World3D() {
   useEffect(() => {
     if (loaded && mizSvg.current) engine.current?.setSprite('mizlaj', mizSvg.current.innerHTML, 420, 425)
   }, [loaded, mizlajAwake, mizlajAlert])
+  // أيقونات ملصقات الأدلة من رسمها نفسه
+  const iconSvgs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const box = iconSvgs.current
+    if (!loaded || !box) return
+    const svgs: Record<string, string> = {}
+    box.querySelectorAll<HTMLElement>('[data-id]').forEach(el => { svgs[el.dataset.id!] = el.innerHTML })
+    engine.current?.setPosterIcons(svgs)
+  }, [loaded])
 
   // لوحة المفاتيح: الأسهم أو WASD، وEnter لما هو قريب
   useEffect(() => {
@@ -216,13 +235,21 @@ export default function World3D() {
   // ───────── البطاقة: سحب نحو القارئ، أو نقرة ─────────
   const cardDrag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const [cardXY, setCardXY] = useState<[number, number] | null>(null)
+  // المرجع يحمل أحدث toReader لنداء الوصول بعد المشي
+  const readerRef = useRef(toReader)
+  readerRef.current = toReader
+  const useCard = () => {
+    const e = engine.current
+    if (!e) return
+    if (cardTap(e.where(), e.hotspots()) === 'open') readerRef.current()
+    else e.teleportNear('reader', () => readerRef.current())
+  }
   const cardUp = (e: RPointerEvent) => {
     const d = cardDrag.current
     cardDrag.current = null
     setCardXY(null)
     if (d?.moved) engine.current?.tap(e.clientX, e.clientY)
-    else if (near === 'reader' || near === 'door') toReader()
-    else engine.current?.teleportNear('reader')
+    else useCard()
   }
 
   const nearest = () => {
@@ -275,7 +302,7 @@ export default function World3D() {
         {nearLabel && !beat && <p className="sr-only" aria-live="polite">{`قريب: ${nearLabel}. اضغطي Enter`}</p>}
 
         {/* كلام مِزلاج: فقاعته تبقى */}
-        {!focus && s.arrived && (beat?.who === 'mizlaj' || mizlajAlert || (covering && s.omMet && !beat && area === 'lobby') || (mizlajLine && !beat)) && (
+        {!focus && s.arrived && (beat?.who === 'mizlaj' || mizlajAlert || (covering && s.omMet && !beat && area === 'lobby' && nearMiz) || (mizlajLine && !beat)) && (
           <p className="speech w-speech" aria-live="polite">
             {beat?.who === 'mizlaj' ? beat.text : mizlajAlert ? MIZLAJ.nudge : mizlajLine ?? MIZLAJ.asleep}
           </p>
@@ -294,16 +321,16 @@ export default function World3D() {
         {/* عصا التحريك أسفل اليسار */}
         <Joystick onMove={(x, y) => engine.current?.setMove(x, y)} />
 
-        {/* أسفل اليمين: أقرب دليل أو تخطي، والبطاقة، والجوال */}
-        <div className="w-actions">
+        {/* شريط صغير أسفل اليمين (لا يغطي وسط المشهد): أقرب دليل أو تخطي، الكشاف، الجوال، البطاقة */}
+        <div className="w-actions" role="toolbar" aria-label="أدوات">
           {!s.arrived ? (
-            <button type="button" className="w-pill" onClick={skipIntro}>{INTRO.skip}</button>
+            <button type="button" className="w-tool" onClick={skipIntro}><FastForward size={22} weight="fill" aria-hidden="true" /><span>{INTRO.skip}</span></button>
           ) : (
-            <button type="button" className="w-pill" onClick={nearest}>أقرب دليل</button>
+            <button type="button" className="w-tool" onClick={nearest}><Crosshair size={22} weight="bold" aria-hidden="true" /><span>أقرب دليل</span></button>
           )}
           {s.arrived && area === 'lobby' && !focus && (
-            <button type="button" className={`w-pill w-uv ${uv ? 'on' : ''}`} aria-pressed={uv} onClick={() => { sfx.click(); setUv(v => !v); setUvHit(null) }}>
-              {uv ? 'أطفئي الكشاف' : 'كشاف بنفسجي'}
+            <button type="button" className={`w-tool w-uv ${uv ? 'on' : ''}`} aria-pressed={uv} aria-label={uv ? 'أطفئي الكشاف البنفسجي' : 'كشاف بنفسجي'} onClick={() => { sfx.click(); setUv(v => !v); setUvHit(null) }}>
+              <Flashlight size={22} weight="fill" aria-hidden="true" /><span>{uv ? 'أطفئي' : 'كشاف'}</span>
             </button>
           )}
           {s.phone && <PocketPhone onOpen={() => setSheet({ kind: 'phone' })} className="w-phone" />}
@@ -320,7 +347,7 @@ export default function World3D() {
                 if (d.moved) setCardXY([e.clientX - d.x, e.clientY - d.y])
               }}
               onPointerUp={cardUp}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); near === 'reader' || near === 'door' ? toReader() : engine.current?.teleportNear('reader') } }}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); useCard() } }}
               aria-label={`بطاقتك (${rank}): اسحبيها إلى القارئ أو انقريها`}
             >
               <IdCard rank={rank} />
@@ -329,7 +356,7 @@ export default function World3D() {
         </div>
 
         {/* ورق أم ورق يُطبع حيًّا، والبطاقة تخرج منها */}
-        {beat?.who === 'om' && <div className="w-print"><Printout key={beat.text} text={beat.text} onDone={advance} /></div>}
+        {beat?.who === 'om' && <div className="w-print"><Printout key={beat.text} text={beat.text} onDone={advance} wisdom={!!beat.paper} /></div>}
         {beat?.who === 'card' && <div className="w-print"><CardOut rank={rank} onDone={advance} /></div>}
 
         {beat && (
@@ -362,6 +389,12 @@ export default function World3D() {
         <div className="w-svg" aria-hidden="true">
           <div ref={omSvg}><OmWaraq scarf={SCARF.ground} mood={omMood} tip={tip} /></div>
           <div ref={mizSvg}><Mizlaj awake={mizlajAwake} sway={mizlajAlert} /></div>
+          <div ref={iconSvgs}>
+            {tents.map(t => {
+              const I = annOf(t.id)?.icon
+              return I ? <div key={t.id} data-id={t.id}><I size={160} weight="duotone" /></div> : null
+            })}
+          </div>
         </div>
       </div>
       <RoomSheets r={r} />

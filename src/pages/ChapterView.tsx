@@ -7,6 +7,7 @@ import { SectionView } from '../components/SectionView'
 import { useDone } from '../progress'
 import { CHAPTER_COLOR } from '../content/annotations'
 import { hasThread, InkLegend } from '../components/thread/ThreadSection'
+import { useTitle } from '../useTitle'
 
 /** القسم الظاهر الآن على الشاشة، ليظهر في الشريط السفلي */
 function useCurrentSection(ids: string[]): string | null {
@@ -31,6 +32,7 @@ function useCurrentSection(ids: string[]): string | null {
 }
 
 export function ChapterView({ chapter, chapters }: { chapter: Chapter; chapters: Chapter[] }) {
+  useTitle(chapter.title)
   const done = useDone()
   const sections = chapter.parts.flatMap(p => p.sections)
   const finished = sections.filter(s => done.has(s.id)).length

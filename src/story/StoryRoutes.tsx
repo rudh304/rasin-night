@@ -5,6 +5,8 @@ import Ending from './Ending'
 import Room, { unlocked } from './Room'
 import { story } from './state'
 import { hasWebGL } from './webgl'
+import { ROOM_NAMES } from './script'
+import { useTitle } from '../useTitle'
 
 /** ثلاثي الأبعاد: three.js يُحمَّل هنا فقط، وعند الحاجة */
 const World3D = lazy(() => import('./World3D'))
@@ -26,6 +28,7 @@ function RoomRoute() {
   const n = Number(useParams().ch)
   const s = story.use()
   const doors = s.doors
+  useTitle(ROOM_NAMES[n - 1] ?? 'القصة')
   if (!(n >= 1 && n <= 7) || !unlocked(doors, n)) return <Navigate to={`/story/${current(doors)}`} replace />
   if (ROOMS_3D.includes(n) && use3d(s)) {
     return (
@@ -41,6 +44,7 @@ function RoomRoute() {
 /** الختام بعد باب الفصل السابع فقط */
 function EndRoute() {
   const doors = story.use().doors
+  useTitle('الختام')
   return doors.includes(7) ? <Ending /> : <Navigate to={`/story/${current(doors)}`} replace />
 }
 
