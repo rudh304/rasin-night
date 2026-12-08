@@ -250,7 +250,8 @@ export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRender
   add(bezel)
 
   // لوحة المطلوبين على الجدار الخشبي الشمالي فوق المقعد (دليل 1.10)
-  const wanted = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshLambertMaterial({ map: await wantedTexture() }))
+  // سطوع ثابت تحت عتبة التوهج: إنارة المقعد والكشاف لا تحرق الأسماء
+  const wanted = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: await wantedTexture(), color: new THREE.Color(0.74, 0.74, 0.74) }))
   wanted.position.copy(v(-5.8, 0.72, F + 1.95))
   add(wanted)
 

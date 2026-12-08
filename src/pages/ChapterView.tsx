@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Chapter } from '../content/types'
 import { Blocks, ChaptersContext } from '../components/Blocks'
@@ -31,7 +31,8 @@ function useCurrentSection(ids: string[]): string | null {
   return current
 }
 
-export function ChapterView({ chapter, chapters }: { chapter: Chapter; chapters: Chapter[] }) {
+/** story: في القصة، آخر الصفحة باب الفصل بدل التنقل بين الفصول، وما يطفو فوقها (القائمة والترجمة) */
+export function ChapterView({ chapter, chapters, story }: { chapter: Chapter; chapters: Chapter[]; story?: { end: ReactNode; extra: ReactNode } }) {
   useTitle(chapter.title)
   const done = useDone()
   const sections = chapter.parts.flatMap(p => p.sections)
@@ -46,7 +47,7 @@ export function ChapterView({ chapter, chapters }: { chapter: Chapter; chapters:
 
   return (
     <ChaptersContext.Provider value={chapters}>
-      <main className={thread ? 'chapter thread-chapter' : 'chapter'} style={thread ? { ['--ch1' as string]: CHAPTER_COLOR[chapter.n] } : undefined}>
+      <main className={(thread ? 'chapter thread-chapter' : 'chapter') + (story ? ' story-chapter' : '')} style={thread ? { ['--ch1' as string]: CHAPTER_COLOR[chapter.n] } : undefined}>
         <header className="chapter-head">
           <p className="eyebrow">الفصل {chapter.n} من {chapters.length}</p>
           <h1 data-check="chapter">{chapter.title}</h1>
@@ -61,20 +62,22 @@ export function ChapterView({ chapter, chapters }: { chapter: Chapter; chapters:
           </div>
         ))}
 
-        <nav className="chapter-nav" aria-label="الفصول">
-          {prev && (
-            <Link className="ch-step" to={`/ch/${prev.n}`}>
-              <small>→ الفصل السابق</small>
-              {prev.title}
-            </Link>
-          )}
-          {next && (
-            <Link className="ch-step ch-step-next" to={`/ch/${next.n}`}>
-              <small>الفصل التالي ←</small>
-              {next.title}
-            </Link>
-          )}
-        </nav>
+        {story ? story.end : (
+          <nav className="chapter-nav" aria-label="الفصول">
+            {prev && (
+              <Link className="ch-step" to={`/ch/${prev.n}`}>
+                <small>→ الفصل السابق</small>
+                {prev.title}
+              </Link>
+            )}
+            {next && (
+              <Link className="ch-step ch-step-next" to={`/ch/${next.n}`}>
+                <small>الفصل التالي ←</small>
+                {next.title}
+              </Link>
+            )}
+          </nav>
+        )}
       </main>
 
       <nav className="dock" aria-label="التنقل">
@@ -96,6 +99,7 @@ export function ChapterView({ chapter, chapters }: { chapter: Chapter; chapters:
       </nav>
 
       <SectionSheet chapter={chapter} done={done} current={currentId} open={sheet} onClose={() => setSheet(false)} />
+      {story?.extra}
     </ChaptersContext.Provider>
   )
 }

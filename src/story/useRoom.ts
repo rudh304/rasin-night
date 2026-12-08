@@ -272,11 +272,15 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     setSheet(null)
     if (passed) {
       sfx.door()
-      if (!focus) say({ who: 'om', text: OM.doorOpen, mood: 'proud' }, { who: 'mizlaj', text: MIZLAJ.doorOpen })
+      // انتقال تلقائي إلى مدخل الفصل التالي (أو الختام) بعد سطر الفتح؛ ما بقي من الحوار يُحفظ (الأوراق والمشاهد) ولا ينتظر
+      beats.forEach(b => b.done?.())
+      if (!focus) setBeats([{ who: 'om', text: OM.doorOpen, mood: 'proud', done: goNext }])
+      else { setBeats([]); goNext() }
     } else if (firstFail) say({ who: 'om', text: OM.firstFail, mood: 'doubt' })
+    return { passed, hint: passed ? null : hintSection(nextRec) }
   }
 
-  const goNext = () => {
+  function goNext() {
     sfx.click()
     navigate(ch < 7 ? `/story/${ch + 1}` : '/story/end')
   }

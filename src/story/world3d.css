@@ -223,3 +223,61 @@
 .ent-flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; animation: ent-flash 0.6s ease-out forwards; }
 @keyframes ent-flash { from { opacity: 0.85; } to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .ent-flash { animation-duration: 0.01s; } .ent-cta { transition: none; } }
+
+/* ───────── فصل القصة على صفحة الفصل: زرّان صغيران ثابتان، وباب في آخر الصفحة ───────── */
+.sc-top {
+  position: fixed;
+  z-index: 25;
+  top: max(8px, env(safe-area-inset-top));
+  inset-inline-end: 8px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.sc-top .w-dot { position: static; background: rgba(15, 20, 22, 0.88); box-shadow: 0 0 0 1px rgba(159, 184, 214, 0.25); text-shadow: none; }
+.sc-quiz {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(15, 20, 22, 0.88);
+  box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.45);
+  color: #F2C94C;
+  font: 600 14px Alexandria, sans-serif;
+}
+.story-chapter .chapter-head { padding-top: 40px; }
+.sc-door {
+  margin: 28px var(--gutter) 0;
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: #16202B;
+  box-shadow: inset 0 3px 0 var(--zone);
+  text-align: center;
+}
+.sc-door .eyebrow { margin: 0 0 4px; }
+.sc-door-p { margin: 0 0 14px; color: #B9C6D3; font-size: 14px; }
+.sc-hint {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px dashed #E1B04F;
+  border-radius: 12px;
+  background: none;
+  color: #EEF3F8;
+  font: 500 14px/1.5 Alexandria, sans-serif;
+}
+.sc-review { animation: sc-review 2.4s ease-out; border-radius: 12px; }
+@keyframes sc-review { 0%, 40% { box-shadow: 0 0 0 2px #E1B04F; } 100% { box-shadow: 0 0 0 2px transparent; } }
+/* الترجمة فوق شريط التنقل، سطر قصير بلا طبقة على المحتوى */
+.w-sub.on-page {
+  position: fixed;
+  z-index: 30;
+  bottom: calc(var(--dock-h) + var(--safe-b) + 10px);
+  padding: 0 12px;
+  background: none;
+}
+.w-sub.on-page button { padding: 10px 14px; border-radius: 14px; background: rgba(10, 14, 18, 0.94); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.w-sub.w-forget .w-sub-who { color: #9FB8D6; }
+@media (prefers-reduced-motion: reduce) { .sc-review { animation: none; } }

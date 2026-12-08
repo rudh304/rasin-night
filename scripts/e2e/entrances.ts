@@ -31,6 +31,7 @@ const browser = await puppeteer.launch({ executablePath: EDGE, headless: true, a
 try {
   const p = await browser.newPage()
   p.on('pageerror', e => { out.pageerror = String(e).slice(0, 300) })
+  await p.evaluateOnNewDocument('window.__name = (f) => f')
   await p.emulate({ viewport: { width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' })
   await p.goto(URL + '/', { waitUntil: 'load' })
 
@@ -59,15 +60,15 @@ try {
     if (SHOTS && ch === 2) { await wait(1100); await p.screenshot({ path: `${SHOTS}/ent-${ch}-open.png` }) }
     // الفصل الرابع: نقرة ثانية تتخطى
     if (ch === 4) { await wait(800); await p.touchscreen.tap(180, 300) }
-    r.toContent = (await until(p, '.story .hud', 5000)) >= 0 ? Date.now() - t0 : -1
+    r.toContent = (await until(p, '.story-chapter', 5000)) >= 0 ? Date.now() - t0 : -1
     r.gates = (await getState(p)).gates
     // الباب: 4 من 5 محفوظة، ثم نقرة الباب المفتوح كما تنقره
     const st = await getState(p)
     await setState(p, { ...st, doors: [...new Set([...st.doors, ch])] })
     await p.reload({ waitUntil: 'load' })
-    r.backDirect = (await until(p, '.story .hud', 4000)) >= 0 && !(await has(p, '.entrance'))
-    await until(p, '.doorway.open', 4000)
-    await p.evaluate(() => (document.querySelector('.doorway.open') as HTMLElement)?.click())
+    r.backDirect = (await until(p, '.story-chapter', 4000)) >= 0 && !(await has(p, '.entrance'))
+    await until(p, '.sc-door .btn', 4000)
+    await p.evaluate(() => (document.querySelector('.sc-door .btn') as HTMLElement)?.click())
     await wait(700)
     out['ch' + ch] = r
   }
@@ -87,7 +88,7 @@ try {
   await setState(p, { ...base, light: true, doors: [1, 2], gates: [] })
   await p.goto(URL + '/story/3', { waitUntil: 'load' })
   await wait(1500)
-  out.light = { entrance: await has(p, '.entrance'), content: await has(p, '.story .hud') }
+  out.light = { entrance: await has(p, '.entrance'), content: await has(p, '.story-chapter') }
 
   // ٥) حركة أقل: الباب يدخل مباشرة
   await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
@@ -96,7 +97,7 @@ try {
   await until(p, '.entrance.ready', 15000)
   const t0 = Date.now()
   await tapDoor(p)
-  out.reduced = (await until(p, '.story .hud', 4000)) >= 0 ? Date.now() - t0 : -1
+  out.reduced = (await until(p, '.story-chapter', 4000)) >= 0 ? Date.now() - t0 : -1
 } finally {
   await browser.close()
 }

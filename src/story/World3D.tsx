@@ -12,7 +12,9 @@ import { Modal } from './Modal'
 import { PhoneReal } from './PhoneReal'
 import { IdCard, reduced } from './pieces'
 import { RoomSheets } from './RoomSheets'
-import { GUIDE, LOST_TITLE, MIZLAJ, OM } from './script'
+import { StoryMenu } from './StoryMenu'
+import { Subtitle } from './Subtitle'
+import { GUIDE, MIZLAJ, OM } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, story } from './state'
 import { ar, useRoom } from './useRoom'
@@ -34,7 +36,7 @@ const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)
 export default function World3D() {
   const s = story.use()
   const r = useRoom(1, { ready: s.arrived })
-  const { beat, sheet, setSheet, covering, mizlajAwake, mizlajAlert, mizlajLine, omBubble, omShake, doorOpen, sections, found, advance, skipAll, tapOm, knock, openEvidence, toReader, goNext, knockAnim, rank } = r
+  const { beat, sheet, covering, mizlajAwake, mizlajAlert, mizlajLine, omBubble, omShake, doorOpen, sections, found, advance, skipAll, tapOm, knock, openEvidence, toReader, goNext, knockAnim, rank } = r
   const navigate = useNavigate()
 
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -226,7 +228,22 @@ export default function World3D() {
         {/* ١) التعليمة */}
         <p className={`w-guide ${guideText && !line ? 'on' : ''}`} aria-live="polite">{guideText}</p>
         {/* ٢) نقطة القائمة */}
-        <button type="button" className="w-dot" aria-label="القائمة" aria-expanded={menu} onClick={() => { arm(); sfx.click(); setMenu(true) }}>☰</button>
+        <StoryMenu
+          r={r}
+          open={menu}
+          setOpen={setMenu}
+          onPhone={() => setPhoneOpen(true)}
+          onCard={useCard}
+          extra={
+            <>
+              <button type="button" className="w-mi" onClick={() => { setMenu(false); setNotebook(true) }}>
+                {GUIDE.menu.notebook}<small>{ar(found)} من {ar(sections.length)} · {OM.counter} {ar(s.papers.length)} من {ar(7)}</small>
+              </button>
+              <button type="button" className="w-mi" onClick={nearest}>{GUIDE.menu.nearest}</button>
+              {(!s.arrived || beat) && <button type="button" className="w-mi" onClick={skip}>{GUIDE.menu.skip}</button>}
+            </>
+          }
+        />
 
         {line && <Subtitle key={line.text} who={line.who} text={line.text} onDone={line.done} still={still} />}
         {beat?.who === 'card' && <CardGift rank={rank} onDone={advance} still={still} />}
@@ -237,30 +254,6 @@ export default function World3D() {
             onClose={() => { setPhoneOpen(false); if (!story.get().phone) patch(() => ({ phone: true })); sfx.click() }}
             onStudy={() => navigate('/')}
           />
-        )}
-
-        {menu && (
-          <div className="w-menu" role="dialog" aria-modal="true" aria-label="القائمة" onClick={e => e.target === e.currentTarget && setMenu(false)}>
-            <div className="w-menu-card">
-              {s.phone && <button type="button" className="w-mi" onClick={() => { setMenu(false); setPhoneOpen(true) }}>{GUIDE.menu.phone}</button>}
-              {s.card && (
-                <button type="button" className="w-mi w-mi-card" onClick={useCard} aria-label={`${GUIDE.menu.card} (${rank}): إلى قارئ الباب`}>
-                  <span className="w-mi-cardart"><IdCard rank={rank} /></span>{GUIDE.menu.card}
-                </button>
-              )}
-              <button type="button" className="w-mi" onClick={() => { setMenu(false); setNotebook(true) }}>
-                {GUIDE.menu.notebook}<small>{ar(found)} من {ar(sections.length)} · {OM.counter} {ar(s.papers.length)} من {ar(7)}</small>
-              </button>
-              <button type="button" className="w-mi" onClick={nearest}>{GUIDE.menu.nearest}</button>
-              <button type="button" className="w-mi" onClick={() => { setMenu(false); setSheet({ kind: 'drawer' }) }}>{LOST_TITLE}</button>
-              <button type="button" className="w-mi" onClick={() => { setMenu(false); setSheet({ kind: 'lift' }) }}>المصعد</button>
-              <button type="button" className="w-mi" aria-pressed={s.sound} onClick={() => patch(st => ({ sound: !st.sound }))}>{GUIDE.menu.sound}<small>{s.sound ? 'يعمل' : 'مكتوم'}</small></button>
-              <button type="button" className="w-mi" onClick={() => patch(() => ({ light: true }))}>{GUIDE.menu.light}</button>
-              {(!s.arrived || beat) && <button type="button" className="w-mi" onClick={skip}>{GUIDE.menu.skip}</button>}
-              <button type="button" className="w-mi" onClick={() => navigate('/')}>{GUIDE.menu.exit}</button>
-              <button type="button" className="w-mi w-mi-back" onClick={() => setMenu(false)}>رجوع</button>
-            </div>
-          </div>
         )}
 
         {notebook && (
@@ -288,45 +281,6 @@ export default function World3D() {
       </div>
       <RoomSheets r={r} />
     </ChaptersContext.Provider>
-  )
-}
-
-/** يقسم الجملة الطويلة على جمل متتابعة دون تغيير نصها: سطران كحد أقصى في كل مرة */
-export function chunks(text: string, max = 70): string[] {
-  const parts = text.split(/(?<=[.،؟!:…])\s+/)
-  const out: string[] = []
-  for (const p of parts) {
-    const last = out[out.length - 1]
-    if (last && (last + ' ' + p).length <= max) out[out.length - 1] = last + ' ' + p
-    else out.push(p)
-  }
-  return out
-}
-
-/** ترجمة سينمائية (§7): اسم المتكلم صغيرًا بلونه، والجملة تتلاشى كلماتها للظهور، وتنتقل تلقائيًا أو بنقرة */
-function Subtitle({ who, text, onDone, still }: { who: 'om' | 'mizlaj'; text: string; onDone?: () => void; still: boolean }) {
-  const parts = useMemo(() => chunks(text), [text])
-  const [i, setI] = useState(0)
-  const part = parts[Math.min(i, parts.length - 1)]
-  const next = () => {
-    if (i < parts.length - 1) setI(i + 1)
-    else onDone?.()
-  }
-  useEffect(() => {
-    if (!onDone && i >= parts.length - 1) return
-    const t = setTimeout(next, Math.max(2600, part.length * 75))
-    return () => clearTimeout(t)
-  })
-  const words = part.split(' ')
-  return (
-    <div className={`w-sub ${who}`} role="status">
-      <button type="button" onClick={next} aria-label={`${who === 'om' ? 'أم ورق' : 'العم مِزلاج'}: ${part}`}>
-        <span className="w-sub-who">{who === 'om' ? 'أم ورق' : 'العم مِزلاج'}</span>
-        <span className="w-sub-text" key={i}>
-          {words.map((w, k) => <span key={k} style={still ? undefined : { animationDelay: `${k * 70}ms` }}>{w} </span>)}
-        </span>
-      </button>
-    </div>
   )
 }
 
