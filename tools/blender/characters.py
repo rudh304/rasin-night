@@ -119,10 +119,9 @@ def um_waraq(M, c='chars'):
     g.box(c, 'ch_beige_dk', -W / 2 - 0.002, -D / 2 + 0.03, 0.0, W / 2 + 0.002, D / 2 - 0.03, 0.012, bev=0.004)
     # الشاشة (العينان) بإطار غامق
     g.box(c, 'ch_slot', -0.165, -D / 2 - 0.006, 0.083, 0.165, -D / 2 + 0.01, 0.152, bev=0.008)
-    # الفم: فتحة الورق، وورقة تخرج منها وتتدلى على المكتب
+    # الفم: فتحة الورق، وورقة قصيرة تخرج منها
     g.box(c, 'ch_slot', -0.18, -D / 2 - 0.004, 0.038, 0.18, -D / 2 + 0.02, 0.052, bev=0.004)
-    g.box(c, 'ch_paper', -0.12, -D / 2 - 0.06, 0.042, 0.12, -D / 2 + 0.01, 0.0445, bev=0.0)
-    g.obox(c, 'ch_paper', (0, -D / 2 - 0.085, 0.022), (0.24, 0.0025, 0.05), rot_x=math.radians(-35), bev=0.0)
+    g.box(c, 'ch_paper', -0.1, -D / 2 - 0.045, 0.043, 0.1, -D / 2 + 0.01, 0.0455, bev=0.0)
     # ورق الإدخال واقف خلفها
     g.obox(c, 'ch_paper', (0, D / 2 - 0.05, 0.31), (0.30, 0.004, 0.17), rot_x=math.radians(-14), bev=0.0)
     g.obox(c, 'ch_beige', (0, D / 2 - 0.035, 0.27), (0.34, 0.02, 0.11), rot_x=math.radians(-14), bev=0.008)
@@ -143,35 +142,51 @@ def um_waraq(M, c='chars'):
         y = -D / 2 - 0.02 - 0.012 * math.sin(math.pi * t)
         chain.append(Vector((x, y, z)))
     _tube(g, c, 'ch_gold', chain, 0.0022, seg=6)
-    # الشيلة: قوس قماش فوق الجسم من الجانبين ومن الخلف، يؤطر الوجه
-    hw, top = W / 2 + 0.028, 0.32
+    # الشيلة: غطاء رأس ملتصق بالجسم يلف أعلاه وجانبيه وظهره بلا فراغ، يؤطر الوجه،
+    # ويلتقي طرفاه في عقدة صغيرة أسفل الوجه
+    gap = 0.008                          # القماش فوق الجسم مباشرة
+    hw, top = W / 2 + gap, 0.235 + gap   # عرض الجسم، وأعلى الغطاء العلوي
+    yf, yb = -D / 2 + 0.004, D / 2 + gap
 
-    def shayla(u, v):
-        # u: من الجانب الأيسر فوق الرأس إلى الأيمن؛ v: من الحافة الأمامية إلى الخلف
+    def profile(u):
+        """مقطع عرضي مربع مستدير (superellipse) يتبع الجسم: من أسفل اليسار فوق الرأس إلى أسفل اليمين."""
         a = math.pi * (1 - u)
         ca, sa = math.cos(a), math.sin(a)
-        x = hw * math.copysign(abs(ca) ** 0.55, ca)
-        z = 0.012 + (top - 0.012) * sa ** 0.45
-        y = -D / 2 - 0.03 + (D + 0.10) * v
-        # ثنيات القماش: تموج خفيف يزداد عند الأسفل والخلف
-        fold = 0.006 * math.sin(u * 38) * (0.3 + v) * (1.2 - sa)
-        x += math.copysign(fold, ca)
-        z += fold * 0.5
-        if v > 0.85:  # الطرف الخلفي ينسدل
-            k = (v - 0.85) / 0.15
-            z -= 0.07 * k * sa
-        return (x, y, z)
-    g.grid(c, 'ch_shayla', shayla, 48, 14)
-    # حافة ذهبية على مقدمة الشيلة
-    edge = [Vector(shayla(i / 40, 0.0)) + Vector((0, -0.002, 0)) for i in range(41)]
-    _tube(g, c, 'ch_gold', edge, 0.006, seg=8)
+        x = hw * math.copysign(abs(ca) ** 0.3, ca)
+        z = 0.004 + (top - 0.004) * sa ** 0.3
+        return x, z, sa
+
+    def shayla(u, v):
+        x, z, sa = profile(u)
+        # ثنيات ناعمة صغيرة: قماش لا صندوق
+        fold = 0.004 * math.sin(u * 23 + v * 3.0) + 0.002 * math.sin(u * 57)
+        x += math.copysign(fold, x)
+        z += fold * sa
+        if v <= 0.82:
+            return (x, yf + (yb - yf) * v / 0.82, z)
+        # الظهر: ينغلق نحو منتصف الخلف فيلف الجسم كاملًا
+        k = (v - 0.82) / 0.18
+        return (x * (1 - 0.92 * k), yb + 0.004 * math.sin(math.pi * k), z + (0.06 - z) * 0.92 * k)
+    g.grid(c, 'ch_shayla', shayla, 72, 22)
+    # حافة أمامية ملفوفة بخط ذهبي (#E1B04F)
+    edge = [Vector(shayla(i / 48, 0.0)) + Vector((0, -0.004, 0)) for i in range(49)]
+    _tube(g, c, 'ch_gold', edge, 0.009, seg=12)
+    # الطرفان يلتفان تحت الوجه ويُعقدان في المنتصف، مع ذيلين قصيرين
+    for sx in (-1, 1):
+        end = [Vector((sx * (hw - 0.01), yf - 0.004, 0.02)), Vector((sx * 0.16, -D / 2 - 0.02, 0.018)),
+               Vector((sx * 0.05, -D / 2 - 0.032, 0.02)), Vector((sx * 0.012, -D / 2 - 0.036, 0.022))]
+        _tube(g, c, 'ch_shayla', end, 0.014, seg=12)
+        tail = [Vector((sx * 0.01, -D / 2 - 0.04, 0.02)), Vector((sx * 0.035, -D / 2 - 0.052, 0.012)),
+                Vector((sx * 0.055, -D / 2 - 0.06, 0.004))]
+        _tube(g, c, 'ch_shayla', tail, 0.011, seg=10)
+    g.sphere(c, 'ch_shayla', (0, -D / 2 - 0.038, 0.022), 0.022, scale=(1.2, 0.9, 1.0), seg=20, rings=12)
     objs = g.build(sharp_deg=60)
     objs.append(img_plane('عينا_أم_ورق', c, 'ch_eyes', (-0.15, -D / 2 - 0.0075, 0.090), (0.15, -D / 2 - 0.0075, 0.090),
                           (0.15, -D / 2 - 0.0075, 0.145), (-0.15, -D / 2 - 0.0075, 0.145)))
     for ob in objs:
         if ob.name.endswith('ch_shayla'):
             s = ob.modifiers.new('سماكة', 'SOLIDIFY')
-            s.thickness = 0.006
+            s.thickness = 0.012
             s.offset = 1.0
     # فنجال قهوة بجانبها
     g2 = Geo()
@@ -266,13 +281,11 @@ def mizlaj(M, c='chars'):
             rr = 0.045 * math.sin(math.pi * (0.15 + 0.85 * i / 16)) + 0.008
             g.sphere(c, 'ch_cream', p, rr, scale=(1.4, 0.55, 1.0), seg=14, rings=8)
     # اللحية: كتلة كريمية مدببة تحت الشارب
-    def beard(u, v):
-        z = mz - 0.03 - 0.30 * u
-        half = 0.19 * (1 - u ** 1.6) + 0.01
-        x = half * (2 * v - 1)
-        y = -T / 2 - 0.012 - 0.04 * math.sin(math.pi * v) * (1 - u * 0.6)
-        return (x, y, z)
-    g.grid(c, 'ch_cream', beard, 12, 10)
+    # اللحية: كتلة منحوتة مستديرة تحت الشارب (لا مثلث)، وخصلتان تكملان استدارتها
+    g.sphere(c, 'ch_cream', (0, -T / 2 - 0.01, mz - 0.14), 0.1, scale=(1.45, 0.45, 1.4), seg=32, rings=18)
+    for sx in (-1, 1):
+        g.sphere(c, 'ch_cream', (sx * 0.09, -T / 2 - 0.006, mz - 0.075), 0.072, scale=(1.0, 0.42, 1.0), seg=24, rings=14)
+    g.sphere(c, 'ch_cream', (0, -T / 2 - 0.008, mz - 0.25), 0.06, scale=(1.0, 0.45, 1.2), seg=24, rings=14)
 
     # الشماغ: ينسدل على القوس من الأمام والخلف، ويترك الوجه
     path = []

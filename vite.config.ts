@@ -23,4 +23,8 @@ function content(): Plugin {
   }
 }
 
-export default defineConfig({ plugins: [react(), content()] })
+export default defineConfig({
+  plugins: [react(), content()],
+  // preview3d.html: معاينة رَصين ثلاثي الأبعاد بأسلوب §12 (منفصلة عن الموقع)
+  build: { rollupOptions: { input: { main: 'index.html', preview3d: 'preview3d.html' } } },
+})

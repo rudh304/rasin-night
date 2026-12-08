@@ -10,7 +10,7 @@ mkdirSync(OUT, { recursive: true })
 const browser = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] })
 const page = await browser.newPage()
 page.on('pageerror', e => console.error('pageerror', String(e).slice(0, 300)))
-page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('console', m.text().slice(0, 200)) })
+page.on('console', m => { if (m.type() === 'error' || m.type() === 'warn') console.log('console', m.text().slice(0, 200)) })
 await page.emulate({ viewport: { width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' })
 for (const s of shots) {
   await page.goto(`http://localhost:5199/preview3d.html?shot=${s}`, { waitUntil: 'load' })
