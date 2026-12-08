@@ -14,7 +14,9 @@ const split = splitBank(bank as BankEntry[])
 const BANK = [...split.questions, ...split.caseParts]
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 const out: Record<string, unknown> = {}
-const KEY = 'rasin-night:story:v1'
+// الزيارة في sessionStorage، والأبواب المفتوحة وحدها في localStorage
+const KEY = 'rasin-night:story:v2'
+const DOORS = 'rasin-night:doors:v1'
 const has = (p: Page, sel: string) => p.evaluate(s => !!document.querySelector(s), sel)
 const path = (p: Page) => p.evaluate(() => location.pathname)
 async function until(p: Page, sel: string, ms = 15000) {
@@ -90,10 +92,10 @@ try {
   await p.evaluateOnNewDocument('window.__name = (f) => f')
   await p.emulate({ viewport: { width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' })
   await p.goto(URL + '/', { waitUntil: 'load' })
-  await p.evaluate((k) => localStorage.setItem(k, JSON.stringify({
+  await p.evaluate((k, d) => { localStorage.setItem(d, '[1]'); sessionStorage.setItem(k, JSON.stringify({
     introSeen: true, arrived: true, phone: true, pos: null, focus: false, sound: false, card: true, focusSkip: false, omMet: true, mizlajMet: true,
     papers: [1], evidence: [], doors: [1], door: {}, scenes: [], gates: [], caught: false, gradName: '', finished: false, light: false, weak3d: false,
-  })), KEY)
+  })) }, KEY, DOORS)
   await p.goto(URL + '/story/2', { waitUntil: 'load' })
 
   for (let ch = 2; ch <= 7; ch++) {
@@ -155,8 +157,43 @@ try {
     out['ch' + ch] = r
   }
   out.end = { path: await path(p), ending: await until(p, '.ending, main', 5000) }
-  const st = await p.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), KEY)
+  const st = await p.evaluate((k, d) => ({ ...JSON.parse(sessionStorage.getItem(k) || '{}'), doors: JSON.parse(localStorage.getItem(d) || '[]') }), KEY, DOORS)
   out.state = { doors: st.doors, gates: st.gates, papers: st.papers, scenes: st.scenes }
+
+  // التحديث أثناء الزيارة: لا يضيع شيء
+  await p.goto(URL + '/story/4', { waitUntil: 'load' })
+  await p.reload({ waitUntil: 'load' })
+  out.reload = { page: await until(p, '.story-chapter', 5000), noEntrance: !(await has(p, '.entrance')), start: await has(p, '.start') }
+
+  // زيارة جديدة (تبويب جديد: الجلسة فارغة، والجهاز نفسه) فيها حفظ قديم من قبل التعديل
+  const v = await browser.newPage()
+  await v.evaluateOnNewDocument('window.__name = (f) => f')
+  await v.emulate({ viewport: { width: 360, height: 740, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' })
+  await v.goto(URL + '/404', { waitUntil: 'load' })
+  await v.evaluate(() => {
+    localStorage.setItem('rasin-night:story:v1', JSON.stringify({ introSeen: true, arrived: true, card: true, doors: [1, 2, 3, 4, 5, 6, 7], papers: [1, 2, 3] }))
+    localStorage.setItem('rasin-night:phone:v1', JSON.stringify({ sosi: [1], alarm: true, checks: {} }))
+    localStorage.setItem('rasin-night:done:v1', JSON.stringify(['s-2.1']))
+  })
+  await v.goto(URL + '/', { waitUntil: 'load' })
+  const nv: Record<string, unknown> = { start: await until(v, '.start', 5000) }
+  nv.cleaned = await v.evaluate(() => [localStorage.getItem('rasin-night:story:v1'), localStorage.getItem('rasin-night:phone:v1')].every(x => x === null))
+  nv.kept = await v.evaluate(() => ({ doors: localStorage.getItem('rasin-night:doors:v1'), done: localStorage.getItem('rasin-night:done:v1'), mistakes: !!localStorage.getItem('rasin-night:mistakes:v1') }))
+  await clickText(v, '.start .btn', 'ادخلي')
+  await wait(800)
+  nv.path = await path(v)
+  nv.gate = await until(v, '.world3d.ready', 30000)
+  await v.click('.w-dot')
+  await wait(200)
+  await clickText(v, '.w-menu .w-mi', 'المصعد')
+  await wait(300)
+  nv.lift = await v.evaluate(() => [...document.querySelectorAll('.lift a.lift-row')].map(a => a.getAttribute('href')))
+  // من المصعد إلى فصل فُتح بابه: المحتوى بلا أسئلة
+  await v.evaluate(() => (document.querySelector('.lift a[href="/story/5"]') as HTMLElement)?.click())
+  await wait(800)
+  nv.lift5 = { path: await path(v), entrance: await until(v, '.entrance.ready', 15000) }
+  await v.close()
+  out.newVisit = nv
 
   // لوحة المطلوبين في الاستقبال
   if (SHOTS) {

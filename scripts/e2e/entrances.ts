@@ -8,13 +8,15 @@ const URL = 'http://localhost:4180'
 const SHOTS = process.env.SHOTS
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 const out: Record<string, unknown> = {}
-const KEY = 'rasin-night:story:v1'
+// الزيارة في sessionStorage، والأبواب المفتوحة وحدها في localStorage
+const KEY = 'rasin-night:story:v2'
+const DOORS = 'rasin-night:doors:v1'
 const base = {
   introSeen: true, arrived: true, phone: true, pos: null, focus: false, sound: false, card: true, focusSkip: false, omMet: true, mizlajMet: true,
   papers: [], evidence: [], door: {}, scenes: [2, 3, 4, 5, 6, 7], caught: false, gradName: '', finished: false, light: false, weak3d: false,
 }
-const setState = (p: Page, s: object) => p.evaluate((k, v) => localStorage.setItem(k, JSON.stringify(v)), KEY, s)
-const getState = (p: Page) => p.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), KEY)
+const setState = (p: Page, s: Record<string, unknown> & { doors?: number[] }) => p.evaluate((k, d, v) => { sessionStorage.setItem(k, JSON.stringify(v)); localStorage.setItem(d, JSON.stringify(v.doors ?? [])) }, KEY, DOORS, s)
+const getState = (p: Page) => p.evaluate((k, d) => ({ ...JSON.parse(sessionStorage.getItem(k) || '{}'), doors: JSON.parse(localStorage.getItem(d) || '[]') }), KEY, DOORS)
 const has = (p: Page, sel: string) => p.evaluate(s => !!document.querySelector(s), sel)
 async function until(p: Page, sel: string, ms = 15000) {
   const t = Date.now()

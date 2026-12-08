@@ -22,8 +22,10 @@ const ROOMS_3D = [1]
 /** أول فصل لم يُفتح بابه */
 const current = (doors: readonly number[]) => [1, 2, 3, 4, 5, 6, 7].find(c => !doors.includes(c)) ?? 7
 
+/** كل زيارة جديدة تبدأ من البوابة؛ الفصول المفتوحة من قبل في المصعد. وأثناء الزيارة: أول فصل لم يُفتح */
 function Current() {
-  return <Navigate to={`/story/${current(story.use().doors)}`} replace />
+  const s = story.use()
+  return <Navigate to={`/story/${s.arrived ? current(s.doors) : 1}`} replace />
 }
 
 function RoomRoute() {
