@@ -8,6 +8,7 @@ import type { Block, Cell, Inline, Section, Step, Table } from '../../content/ty
 import { annOf, chapterOfSection, CHAPTER_COLOR, type SectionAnn } from '../../content/annotations'
 import { setDone, useDone } from '../../progress'
 import { ChaptersContext } from '../Blocks'
+import { settingState, Switch, ThreadArt } from './ThreadArt'
 import { RedactContext } from '../Inlines'
 
 const plain = (c: Inline[]): string =>
@@ -22,7 +23,17 @@ const AnnCtx = createContext<Ctx>({ ann: { icon: Question } })
 
 // ───────── السطور: مصطلح، كلمة مميزة، مثال، رقم ─────────
 
-const NUM = /(?<!ص\s?)\b\d+(?:[.,:/–-]\d+)*%?/u
+// رقم كلمة كاملة فقط (لا داخل «1080p» أو «2FA» أو «9هـ»)، فلا تنقسم الكلمة
+const NUM = /(?<!ص\s?)(?<![\p{L}\d])\d+(?:[.,:/–-]\d+)*%?(?![\p{L}\d])/u
+
+/** أول موضع للعبارة لا يقع داخل كلمة */
+const isL = (c: string | undefined) => !!c && /\p{L}/u.test(c)
+function wordAt(text: string, p: string) {
+  for (let at = text.indexOf(p); at >= 0; at = text.indexOf(p, at + 1)) {
+    if (!isL(text[at - 1]) && !isL(text[at + p.length])) return at
+  }
+  return -1
+}
 
 /** الإنجليزي داخل المصطلح بجانبه، LTR */
 function withEnglish(text: string): ReactNode {
@@ -41,7 +52,7 @@ function segments(text: string, ctx: Ctx): ReactNode[] {
   while (rest) {
     let best: { at: number; len: number; kind: string } | null = null
     for (const [p, kind] of phrases) {
-      const at = rest.indexOf(p)
+      const at = wordAt(rest, p)
       if (at >= 0 && (!best || at < best.at)) best = { at, len: p.length, kind }
     }
     const ex = rest.indexOf('مثال:')
@@ -166,7 +177,7 @@ function ThreadBlock({ b }: { b: Block }) {
       return (
         <p className="t-cmpnote" data-check-tag="مقارنة">
           <Ico icon={ArrowsLeftRight} size={22} />
-          <ThreadInlines c={b.c} />
+          <span><ThreadInlines c={b.c} /></span>
         </p>
       )
     case 'seq':
@@ -191,9 +202,12 @@ function ThreadBlock({ b }: { b: Block }) {
     case 'sub': {
       const t = plain(b.title)
       const d = (ctx.ann.drawings ?? []).find(([k]) => t.startsWith(k))?.[1]
+      // الأطول أولًا: «لا يحق» قبل «يحق»
+      const stamp = [...(ctx.ann.stamps ?? [])].sort((x, y) => y[0].length - x[0].length).find(([k]) => t.startsWith(k))
       return (
         <>
           <h3 className="t-h3" data-check="sub">
+            {stamp && <span className={`t-stamp ${stamp[1]}`} aria-hidden="true">{stamp[0]}</span>}
             <ThreadInlines c={b.title} />
             {b.pages && <span className="t-page" data-check="subpage">ص {b.pages}</span>}
           </h3>
@@ -251,6 +265,7 @@ function OpenTable({ table, tones = false }: { table: Table; tones?: boolean }) 
                 <span key={j} className={`t-td ${j === nameCol ? 't-name' : ''} ${/مثال/.test(plain(table.head[j])) ? 't-ex' : ''} ${!cell.length ? 'empty' : ''}`} role="cell">
                   {j !== nameCol && /[p{L}]/u.test(plain(table.head[j])) && <span className="t-label" aria-hidden="true">{plain(table.head[j])}</span>}
                   {j === nameCol && ic && <Ico icon={ic} size={30} className="row-ico" />}
+                  {j === nameCol && ctx.ann.switches && settingState(name) && <Switch state={settingState(name)!} />}
                   <CellInk cell={cell} example={/مثال/.test(plain(table.head[j]))} />
                 </span>
               ))}
@@ -411,7 +426,7 @@ function Sequence({ b }: { b: Extract<Block, { t: 'seq' }> }) {
   const icons = ctx.ann.steps?.[idx] ?? []
   const [lit, setLit] = useState<number | null>(null)
   return (
-    <div className={b.circular ? 't-seq circular' : 't-seq'} data-check-tag="تسلسل">
+    <div className={`t-seq ${b.circular ? 'circular' : ''} ${ctx.ann.ladder?.includes(idx) ? 'ladder' : ''}`} data-check-tag="تسلسل">
       {b.intro.length > 0 && <p className="t-seq-intro"><ThreadInlines c={b.intro} /></p>}
       <ol className="stations">
         {b.steps.map((s, k) => {
@@ -506,6 +521,7 @@ export function ThreadSection({ s }: { s: Section }) {
         </p>
         {done && <span className="stamp-done" aria-hidden="true">تم</span>}
       </header>
+      {ann.art && <ThreadArt art={ann.art} s={s} />}
       <AnnCtx.Provider value={{ ann }}>
         <SeqIndex.Provider value={seqIdx}>
           <RedactContext.Provider value={redact}>

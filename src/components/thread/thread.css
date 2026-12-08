@@ -97,7 +97,7 @@
 
 /* ───────── الجداول بلا شبكة: على الجوال كل صف فقرة مفتوحة ───────── */
 .t-table { margin: 8px 0 18px; }
-.t-headrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.t-tr.t-headrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .t-tr { position: relative; margin: 0 0 20px; }
 .t-td { display: block; }
 .t-td.empty { display: none; }
@@ -201,7 +201,7 @@
   .thread-sec h2 { font-size: 46px; }
   .t-table { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 22px; }
   .t-table > [role='rowgroup'], .t-tr { display: contents; }
-  .t-headrow { position: static; width: auto; height: auto; clip: auto; display: contents; }
+  .t-tr.t-headrow { position: static; width: auto; height: auto; clip: auto; display: contents; }
   .t-th { font: 700 14px/1.6 var(--hand); color: var(--label); padding-bottom: 6px; }
   .t-td { padding: 6px 0 14px; }
   .t-label { display: none; }
@@ -217,4 +217,85 @@
 @media (prefers-reduced-motion: reduce) {
   .thread-line { clip-path: none; transition: none; }
   .stamp-done, .ico.wig, .blot.on { animation: none; }
+}
+
+/* ───────── «الحياة»: الرسوم التفاعلية (بلا إطارات ولا خلفيات) ───────── */
+.art { margin: 4px 0 22px; display: grid; justify-items: center; gap: 6px; }
+.art > svg { width: 100%; max-width: 320px; height: auto; overflow: visible; }
+.art-btn { justify-self: center; }
+.art-cap { margin: 0; max-width: 34em; text-align: center; font-family: var(--hand); color: var(--label); font-size: 15px; line-height: 1.8; }
+.art-tabs { display: flex; gap: 14px; justify-content: center; margin: 0; }
+
+/* المثلث: الضلع المختار يضيء، و«اختراق» يكسره */
+.art-cia > svg { max-width: 240px; }
+.art-cia .side { stroke: var(--label); stroke-width: 4; stroke-linecap: round; fill: none; opacity: 0.45; }
+.art-cia .side.on { stroke: var(--ch); stroke-width: 7; opacity: 1; filter: drop-shadow(0 0 6px var(--ch)); }
+.art-cia .crack path { stroke: var(--thread); stroke-width: 7; fill: none; stroke-linecap: round; filter: none; }
+.art-cia .lab { font: 700 15px var(--read, 'Alexandria'); fill: var(--label); }
+.art-cia .lab.on { fill: var(--ch); }
+.art-cia.broken .lab.on { fill: var(--thread); }
+
+/* التشفير: رسالة ومفتاحان؛ المتماثل مفتاح واحد بلون واحد */
+.crypto-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.c-key { display: grid; justify-items: center; color: var(--key); font: 600 13px var(--hand); }
+.two .k2 { color: var(--term); }
+.c-msg { position: relative; display: grid; place-items: center; width: 84px; height: 84px; border: 0; background: none; color: var(--text); cursor: pointer; }
+.c-lock { position: absolute; bottom: 8px; inset-inline-end: 6px; color: var(--thread); transition: transform 0.25s; }
+.open .c-lock { color: var(--example); transform: translateY(-6px) rotate(-12deg); }
+
+/* البوابتان: التوثيق ثم التفويض */
+.gates { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; width: 100%; max-width: 340px; padding-bottom: 18px; }
+.gates::after { content: ''; position: absolute; inset-inline: 0; bottom: 6px; height: 2px; background: repeating-linear-gradient(90deg, var(--thread) 0 10px, transparent 10px 14px); }
+.gate { display: grid; justify-items: center; gap: 2px; padding: 10px 4px 12px; text-align: center; border-inline: 4px solid var(--label); }
+.gate strong { font-size: 18px; color: var(--ch); }
+.gate small { font: 600 14px var(--hand); color: var(--label); }
+.gate-n { font: 700 20px var(--hand); color: var(--key); }
+.gate.passed { border-color: var(--example); }
+.gate.here { border-color: var(--key); }
+.walker { position: absolute; bottom: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--key); inset-inline-start: calc(var(--at) * 50% + 2%); transition: inset-inline-start 0.5s ease; }
+
+/* الكاميرات: مخطط بأرقام السلايدات */
+.art-cams .floor, .art-cams .park { fill: none; stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.art-cams .door { fill: none; stroke: var(--term); stroke-width: 3; }
+.art-cams .cam circle { fill: var(--ch); }
+.art-cams .cam path { fill: var(--ch); opacity: 0.35; }
+.art-cams .dim { stroke: var(--key); stroke-width: 2; marker-end: none; }
+.art-cams .pole { stroke: var(--label); stroke-width: 3; }
+.art-cams .num { font: 700 15px 'Alexandria', sans-serif; fill: var(--num); }
+.art-cams .lab { font: 600 12.5px 'Alexandria', sans-serif; fill: var(--text); }
+.art-cams .zone { font: 700 14px var(--hand); fill: var(--label); }
+
+/* المصفوفة 5×5 */
+.mx { position: relative; display: grid; grid-template-columns: 28px repeat(5, minmax(44px, 1fr)); grid-template-rows: repeat(5, 48px) 28px; gap: 4px; width: 100%; max-width: 340px; padding-inline-start: 18px; }
+.mx-cell { min-width: 44px; min-height: 44px; border: 0; border-radius: 6px; font: 700 17px 'Alexandria', sans-serif; color: #1B2226; cursor: pointer; }
+.mx-cell.on { outline: 3px solid #fff; outline-offset: 2px; }
+.mx-h { display: grid; place-items: center; font: 700 15px var(--hand); color: var(--label); }
+.mx-axis { position: absolute; font: 700 13px var(--hand); color: var(--label); }
+.mx-y { inset-inline-start: -10px; top: 50%; transform: rotate(-90deg) translateX(50%); transform-origin: center; }
+.mx-x { bottom: -22px; inset-inline: 0; text-align: center; }
+.mx-out { margin-top: 22px; min-height: 3.6em; }
+.mx-level { font-weight: 700; }
+
+/* أختام الإفصاح */
+.t-stamp { display: inline-block; margin-inline-end: 10px; padding: 0 8px; font: 700 16px/1.6 var(--hand); border: 3px double currentColor; border-radius: 6px; transform: rotate(-6deg); vertical-align: 3px; }
+.t-stamp.ok { color: var(--example); }
+.t-stamp.no { color: var(--circle); }
+
+/* مفاتيح الإعدادات */
+.t-switch { display: inline-block; position: relative; width: 40px; height: 22px; margin-inline-end: 8px; vertical-align: -4px; border-radius: 11px; background: #3a4549; }
+.t-switch i { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #E6E9E4; inset-inline-start: 3px; transition: inset-inline-start 0.2s; }
+.t-switch.on { background: var(--example); }
+.t-switch.on i { inset-inline-start: 21px; }
+
+/* سلّم التصاعد: كل محطة أعلى من سابقتها */
+.t-seq.ladder .stations { display: flex; flex-direction: row; align-items: flex-end; gap: 6px; }
+.t-seq.ladder .stations::before { display: none; }
+.t-seq.ladder .station { display: grid; grid-template-columns: 1fr; justify-items: center; flex: 1; margin: 0; padding-top: 10px; border-bottom: 4px solid var(--ch); text-align: center; }
+.t-seq.ladder .station:nth-child(1) { margin-bottom: 0; }
+.t-seq.ladder .station:nth-child(2) { margin-bottom: 26px; }
+.t-seq.ladder .station:nth-child(3) { margin-bottom: 52px; }
+.t-seq.ladder .station-body { padding: 0 0 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .walker, .c-lock, .t-switch i { transition: none; }
 }
