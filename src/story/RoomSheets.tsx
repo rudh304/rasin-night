@@ -1,17 +1,13 @@
-// نوافذ الغرفة، مشتركة بين النسختين: الدليل، قارئ الباب، الجوال، الدرج، الأوراق، المصعد.
-import { Link, useNavigate } from 'react-router'
+// نوافذ الغرفة، مشتركة بين الاستقبال والفصول: الدليل، قارئ الباب، أوراق أم ورق. (الجوال والدرج والمصعد في ☰)
 import { SectionView } from '../components/SectionView'
 import { hasThread } from '../components/thread/ThreadSection'
 import { DoorQuiz } from './DoorQuiz'
 import { Modal } from './Modal'
-import { PhoneReal } from './PhoneReal'
-import { FLOOR_LABEL, ROOMS, zoneColor } from './rooms'
-import { LOST, LOST_RETURNED, LOST_TITLE, OM, PAPERS, ROOM_NAMES } from './script'
-import { allSections, ar, sectionOf, unlocked, type RoomState } from './useRoom'
+import { OM, PAPERS } from './script'
+import { allSections, ar, sectionOf, type RoomState } from './useRoom'
 
 export function RoomSheets({ r }: { r: RoomState }) {
-  const { s, ch, sheet, setSheet, focus, rec } = r
-  const navigate = useNavigate()
+  const { s, sheet, setSheet, focus, rec } = r
   const quizSheet = sheet?.kind === 'quiz' ? sheet : null
   const evidenceSec = sheet?.kind === 'evidence' ? allSections.find(x => x.id === sheet.id) : null
   return (
@@ -39,17 +35,6 @@ export function RoomSheets({ r }: { r: RoomState }) {
         </Modal>
       )}
 
-      {sheet?.kind === 'phone' && (
-        <PhoneReal first={false} onClose={() => setSheet(null)} onStudy={() => navigate('/')} />
-      )}
-
-      {sheet?.kind === 'drawer' && (
-        <Modal label={LOST_TITLE} onClose={() => setSheet(null)} className="modal-drawer">
-          <LostDrawer doors={s.doors} />
-          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>إغلاق الدرج</button>
-        </Modal>
-      )}
-
       {sheet?.kind === 'papers' && (
         <Modal label={OM.counter} onClose={() => setSheet(null)} className="modal-drawer">
           <h2 className="drawer-h">{OM.counter} {ar(s.papers.length)} من {ar(PAPERS)}</h2>
@@ -62,66 +47,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
         </Modal>
       )}
 
-      {sheet?.kind === 'lift' && (
-        <Modal label="المصعد" onClose={() => setSheet(null)} className="modal-drawer">
-          <h2 className="drawer-h">المصعد</h2>
-          <ol className="lift">
-            {ROOMS.map(r => {
-              const open = unlocked(s.doors, r.ch)
-              const here = r.ch === ch
-              return (
-                <li key={r.ch}>
-                  {open && !here ? (
-                    <Link to={`/story/${r.ch}`} onClick={() => setSheet(null)} className="lift-row">
-                      <span className="lift-n" style={{ background: zoneColor(r) }}>{ar(r.ch)}</span>
-                      <span>{ROOM_NAMES[r.ch - 1]}<small>الطابق {FLOOR_LABEL[r.floor]}{s.doors.includes(r.ch) ? ' · بابها مفتوح' : ''}</small></span>
-                    </Link>
-                  ) : (
-                    <span className={`lift-row ${here ? 'here' : 'locked'}`} aria-current={here ? 'location' : undefined}>
-                      <span className="lift-n" style={{ background: open ? zoneColor(r) : '#3a4549' }}>{ar(r.ch)}</span>
-                      <span>{ROOM_NAMES[r.ch - 1]}<small>{here ? 'المكان الحالي' : `مقفلة · تُفتح بباب الفصل ${ar(r.ch - 1)}`}</small></span>
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-            <li>
-              <Link to="/lab" className="lift-row">
-                <span className="lift-n" style={{ background: '#F08A72' }}>؟</span>
-                <span>غرفة التحقيق<small>الطابق الأول · مفتوحة دائمًا</small></span>
-              </Link>
-            </li>
-          </ol>
-          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>إغلاق</button>
-        </Modal>
-      )}
     </>
   )
 }
 
-export function LostDrawer({ doors }: { doors: readonly number[] }) {
-  return (
-    <>
-      <h2 className="drawer-h">{LOST_TITLE}</h2>
-      <ol className="lost">
-        {LOST.map((l, i) => {
-          const open = i < doors.length
-          const returned = i === LOST.length - 1 && doors.includes(7)
-          return (
-            <li key={i} className={open ? 'open' : 'locked'}>
-              {open ? (
-                <>
-                  <span>{l.item}</span>
-                  {l.note && <em>{l.note}</em>}
-                  {returned && <span className="stamp">{LOST_RETURNED}</span>}
-                </>
-              ) : (
-                <span className="lost-locked">مقفل · يُفتح مع الباب {ar(i + 1)}</span>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </>
-  )
-}

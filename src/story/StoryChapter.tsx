@@ -19,7 +19,7 @@ import './world3d.css'
 
 export default function StoryChapter({ ch }: { ch: number }) {
   const r = useRoom(ch)
-  const { s, beat, advance, tip, pullPaper, doorOpen, next, toReader, goNext, setSheet, say } = r
+  const { s, beat, advance, tip, pullPaper, doorOpen, next, toReader, goNext, say } = r
   const chapter = chapters.find(c => c.n === ch)!
   const still = useMemo(reduced, [])
   const [menu, setMenu] = useState(false)
@@ -86,7 +86,7 @@ export default function StoryChapter({ ch }: { ch: number }) {
     <>
       <div className="sc-top">
         {!doorOpen && <button type="button" className="sc-quiz" onClick={toReader} aria-label="أسئلة الباب مباشرة">الباب ←</button>}
-        <StoryMenu r={r} open={menu} setOpen={setMenu} onPhone={() => setSheet({ kind: 'phone' })} onCard={toReader} />
+        <StoryMenu ch={ch} open={menu} setOpen={setMenu} onCard={toReader} />
       </div>
       {line && <Subtitle key={line.text} who={line.who} text={line.text} onDone={advance} still={still} className="on-page" />}
       <RoomSheets r={{ ...r, doorDone }} />

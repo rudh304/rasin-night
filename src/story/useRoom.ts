@@ -31,7 +31,7 @@ export type Beat =
   /** ظل النسيان يمر، يطفئ النور لحظة؛ ينتهي وحده */
   | { who: 'shadow'; at: 'wall' | 'om'; done?: () => void }
 
-export type Sheet = { kind: 'evidence'; id: string } | { kind: 'quiz'; qs: Question[] } | { kind: 'phone' } | { kind: 'drawer' } | { kind: 'papers' } | { kind: 'lift' }
+export type Sheet = { kind: 'evidence'; id: string } | { kind: 'quiz'; qs: Question[] } | { kind: 'papers' }
 
 /** مشهد قصير لكل فصل (خط القصة في CHARACTERS.md)؛ الفصل 1 مشهده لقاء أم ورق ومِزلاج، والفصل 7 مشهده الختام */
 function sceneOf(ch: number): Beat[] {

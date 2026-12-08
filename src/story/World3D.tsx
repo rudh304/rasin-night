@@ -36,7 +36,7 @@ const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)
 export default function World3D() {
   const s = story.use()
   const r = useRoom(1, { ready: s.arrived })
-  const { beat, sheet, covering, mizlajAwake, mizlajAlert, mizlajLine, omBubble, omShake, doorOpen, sections, found, advance, skipAll, tapOm, knock, openEvidence, toReader, goNext, knockAnim, rank } = r
+  const { beat, sheet, covering, mizlajAwake, mizlajAlert, mizlajLine, omBubble, omShake, doorOpen, sections, advance, tapOm, knock, openEvidence, toReader, goNext, knockAnim, rank } = r
   const navigate = useNavigate()
 
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -52,6 +52,7 @@ export default function World3D() {
   const [title, setTitle] = useState(!s.arrived)
   const [menu, setMenu] = useState(false)
   const [phoneOpen, setPhoneOpen] = useState(false)
+  const [phoneApp, setPhoneApp] = useState<'mission' | undefined>(undefined)
   const [notebook, setNotebook] = useState(false)
   const [knockBusy, setKnockBusy] = useState(false)
 
@@ -97,7 +98,7 @@ export default function World3D() {
   const pick = useRef((_: string) => {})
   pick.current = (id: string) => {
     arm()
-    if (id === 'phone') { sfx.click(); setPhoneOpen(true); return }
+    if (id === 'phone') { sfx.click(); setPhoneApp(undefined); setPhoneOpen(true); return }
     if (id === 'om') return tapOm()
     if (id === 'mizlaj') return knock()
     if (id === 'reader') return s.card ? toReader() : undefined
@@ -192,28 +193,18 @@ export default function World3D() {
   // ───────── القائمة ─────────
   const useCard = () => {
     const e = engine.current
-    setMenu(false)
     if (!e) return
     if (cardTap(e.where(), HOTS) === 'open') toReader()
     else e.walkTo('reader', () => toReader())
   }
+  /** أقرب دليل: يوجّه النظر إليه */
   const nearest = () => {
     const e = engine.current
-    setMenu(false)
     if (!e) return
     const [x, zz] = e.where()
     const pool = s.card ? (unseen.length ? unseen : ['reader']) : s.phone ? ['om'] : ['phone']
     const hot = HOTS.filter(h => pool.includes(h.id)).sort((a, b) => Math.hypot(a.at[0] - x, a.at[2] - zz) - Math.hypot(b.at[0] - x, b.at[2] - zz))
-    if (hot[0]) { sfx.click(); e.walkTo(hot[0].id) }
-  }
-  const skip = () => {
-    setMenu(false)
-    if (beat) return skipAll()
-    if (!s.arrived) {
-      setPhoneOpen(false)
-      patch(() => ({ arrived: true, phone: true }))
-      engine.current?.place(...LOBBY_START)
-    }
+    if (hot[0]) e.lookAt(hot[0].id)
   }
 
   // ترجمة سينمائية: سطر أم ورق أو مِزلاج الجاري، أو كلام مِزلاج النائم حين تقترب منه
@@ -240,21 +231,14 @@ export default function World3D() {
         <p className={`w-guide ${guideText && !line ? 'on' : ''}`} aria-live="polite">{guideText}</p>
         {/* ٢) نقطة القائمة */}
         <StoryMenu
-          r={r}
+          ch={1}
           open={menu}
           setOpen={setMenu}
-          onPhone={() => setPhoneOpen(true)}
+          onPhone={app => { setPhoneApp(app); setPhoneOpen(true) }}
           onCard={useCard}
+          onNotebook={() => setNotebook(true)}
+          onNearest={nearest}
           className={phoneOpen ? 'over-phone' : ''}
-          extra={
-            <>
-              <button type="button" className="w-mi" onClick={() => { setMenu(false); setNotebook(true) }}>
-                {GUIDE.menu.notebook}<small>{ar(found)} من {ar(sections.length)} · {OM.counter} {ar(s.papers.length)} من {ar(PAPERS)}</small>
-              </button>
-              <button type="button" className="w-mi" onClick={nearest}>{GUIDE.menu.nearest}</button>
-              {(!s.arrived || beat) && <button type="button" className="w-mi" onClick={skip}>{GUIDE.menu.skip}</button>}
-            </>
-          }
         />
 
         {phoneTip && <p className="w-dot-tip" role="status">{PHONE.here}</p>}
@@ -265,6 +249,7 @@ export default function World3D() {
         {phoneOpen && (
           <PhoneReal
             first={!s.phone}
+            app={phoneApp}
             onClose={() => {
               setPhoneOpen(false)
               if (!story.get().phone) { patch(() => ({ phone: true })); setPhoneTip(true) }

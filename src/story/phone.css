@@ -325,3 +325,39 @@
   .ph-lock .ph-hint { margin: 3px 0 0; }
   .ph-lock .ph-swan, .ph-lock .ep-swan { flex-basis: 19%; min-height: 19%; }
 }
+
+/* ───────── كتم الصوت على الشاشة الرئيسية ───────── */
+.ph-mute {
+  position: absolute; z-index: 2; top: 10px; inset-inline-start: 10px;
+  width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: rgba(10, 14, 28, 0.45); color: #fff;
+}
+.ph-mute svg { width: 20px; height: 20px; }
+.ph-mute[aria-pressed='true'] { color: #F2C94C; }
+
+/* ───────── «المهمة» ───────── */
+.ph-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 12px; background: #16203a; }
+.ph-tabs button { min-height: 44px; border: 0; border-radius: 9px; background: none; color: inherit; font: 600 14px Alexandria, sans-serif; opacity: 0.7; }
+.ph-tabs button.on { background: #2a3a5e; opacity: 1; }
+/* المسار: خيط أحمر رأسي يمر بالعقد */
+.ph-path { position: relative; list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.ph-path::before { content: ''; position: absolute; top: 14px; bottom: 14px; inset-inline-start: 13px; width: 3px; border-radius: 2px; background: #B8321C; }
+.ph-path li { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+.ph-path p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.65; }
+.ph-path li.next p { opacity: 0.65; }
+.ph-knot { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #0F1416; box-shadow: 0 0 0 3px #B8321C; font: 700 13px Alexandria, sans-serif; color: #c9d2e6; }
+.ph-path li.done .ph-knot { background: #6CC296; box-shadow: 0 0 0 3px #3b8660; color: #0F1416; }
+.ph-path li.now .ph-knot { background: #F2C94C; box-shadow: 0 0 0 3px #b8913f; color: #1b1505; animation: ph-knot 1.6s ease-in-out infinite; }
+@keyframes ph-knot { 50% { box-shadow: 0 0 0 3px #b8913f, 0 0 0 9px rgba(242, 201, 76, 0.22); } }
+@media (prefers-reduced-motion: reduce) { .ph-path li.now .ph-knot { animation: none; } }
+/* ملفات الشخصيات */
+.ph-people { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ph-people li { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; background: #16203a; }
+.ph-people b { display: block; margin-bottom: 2px; font-size: 15.5px; color: #F2C94C; }
+.ph-people span span { display: block; font-size: 14px; line-height: 1.65; }
+.ph-face { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #2a3a5e, #0b1330); }
+.ph-face svg { display: block; width: 100%; height: 100%; }
+.ph-face-mizlaj svg { width: 82%; }
+/* النسيان: ظل بلا ملامح على ضوء خافت */
+.ph-face-nesyan { background: radial-gradient(circle at 50% 45%, #5a6a8a, #1c2b5a 70%); }
+.ph-face-nesyan svg { width: 62%; position: static; }

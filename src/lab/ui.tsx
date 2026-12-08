@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Source } from './derive'
+import { StoryMenu } from '../story/StoryMenu'
 import { useTitle } from '../useTitle'
 
 /** إطار أدوات الغرفة: المحتوى، وشريط سفلي في متناول الإبهام */
@@ -8,6 +9,7 @@ export function LabShell({ title, sub, back = '/lab', children }: { title: strin
   useTitle(title)
   return (
     <>
+      <div className="sc-top"><StoryMenu /></div>
       <main className="lab">{children}</main>
       <nav className="dock" aria-label="التنقل">
         <Link className="dock-btn" to={back}>

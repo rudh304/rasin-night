@@ -269,6 +269,21 @@ export class RealEngine {
     this.tween = { from: this.pos.clone(), to, y0: this.lookYaw, y1: yaw, t: 0, done }
   }
 
+  /** توجّه النظر إلى شيء دون مشي (أقرب دليل) */
+  lookAt(id: string) {
+    const h = HOTS.find(x => x.id === id)
+    if (!h) return
+    const dx = h.at[0] - this.pos.x, dy = h.at[1] - this.pos.y, dz = h.at[2] - this.pos.z
+    const yaw = Math.atan2(-dx, -dz)
+    // أقصر التفاتة من الاتجاه الحالي
+    let d = yaw - this.lookYaw
+    d = Math.atan2(Math.sin(d), Math.cos(d))
+    this.lookYaw += d
+    this.lookPitch = THREE.MathUtils.clamp(Math.atan2(dy, Math.hypot(dx, dz)), -LIM, LIM)
+    this.tween = null
+    if (this.reduced) { this.yaw = this.lookYaw; this.pitch = this.lookPitch }
+  }
+
   hotspots() { return HOTS }
 
   resize() {

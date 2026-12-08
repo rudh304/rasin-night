@@ -2,12 +2,15 @@
 // شاشة قفل حية (بجعة على بحيرة ليلية)، القضية من رقم مجهول، ثم التذكير، ثم جوال يُستعمل بتطبيقاته الستة.
 // كل النصوص حرفية في script.ts (PHONE وINTRO). الخيارات تُحفظ في الجهاز فقط، ولا يُرسل شيء.
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import chapters from 'virtual:content'
 import monsterUrl from '../../reference/monster.svg?url'
 import { isRecord, persisted } from '../persist'
+import { Mizlaj, OmWaraq, SCARF } from './Characters'
 import { QUOTE } from './quote'
-import { INTRO, PHONE } from './script'
-import { arm, sfx, vibrate } from './sound'
-import { reduced } from './pieces'
+import { INTRO, MISSION, PHONE } from './script'
+import { arm, setSound, sfx, vibrate } from './sound'
+import { reduced, Shadow } from './pieces'
+import { patch, story } from './state'
 import { toBody } from './portal'
 import './phone.css'
 
@@ -50,10 +53,12 @@ const memory = persisted<PhoneMemory>(
 )
 
 // ───────── أيقونات أصلية بعمق وتدرج ─────────
-function Icon({ kind }: { kind: 'unknown' | 'chat' | 'cal' | 'alarm' | 'notes' | 'mail' | 'case' | 'adhkar' }) {
+function Icon({ kind }: { kind: 'unknown' | 'chat' | 'cal' | 'alarm' | 'notes' | 'mail' | 'case' | 'adhkar' | 'mission' }) {
   const G: Record<string, [string, string, ReactNode]> = {
     // أذكار: هلال أخضر بسيط على كحلي
     adhkar: ['#1D2C3D', '#0F1416', <path d="M44 16a20 20 0 1 0 12 30A16 16 0 1 1 44 16z" fill="#6CC296" />],
+    // المهمة: خيط أحمر بعقد على كحلي
+    mission: ['#22395A', '#0F1416', <><path d="M16 52C26 50 24 30 36 30s12 18 22-6" fill="none" stroke="#E4574A" strokeWidth="4" strokeLinecap="round" /><circle cx="16" cy="52" r="5" fill="#6CC296" /><circle cx="36" cy="30" r="5" fill="#6CC296" /><circle cx="58" cy="24" r="6" fill="#F2C94C" /></>],
     unknown: ['#6b6f80', '#3b3f4f', <><circle cx="36" cy="28" r="11" fill="#f2c94c" /><path d="M16 58c3-12 12-17 20-17s17 5 20 17z" fill="#f2c94c" /></>],
     case: ['#2a3a5e', '#141d33', <><circle cx="32" cy="32" r="13" fill="none" stroke="#f2c94c" strokeWidth="5" /><path d="M42 42l12 12" stroke="#f2c94c" strokeWidth="6" strokeLinecap="round" /></>],
     chat: ['#4fd1a5', '#1f8f6c', <><path d="M18 22h36a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H34l-10 8v-8h-6a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6z" fill="#fff" /><circle cx="28" cy="35" r="3" fill="#1f8f6c" /><circle cx="36" cy="35" r="3" fill="#1f8f6c" /><circle cx="44" cy="35" r="3" fill="#1f8f6c" /></>],
@@ -80,7 +85,7 @@ function Icon({ kind }: { kind: 'unknown' | 'chat' | 'cal' | 'alarm' | 'notes' |
   )
 }
 const APP_ICON: Record<string, Parameters<typeof Icon>[0]['kind']> = {
-  القضية: 'case', البريد: 'mail', المحادثات: 'chat', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes',
+  القضية: 'case', المهمة: 'mission', البريد: 'mail', المحادثات: 'chat', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes',
 }
 const NOTE_ICON = (app: string) => (app.startsWith('سوسي') ? 'chat' : APP_ICON[app] ?? 'notes')
 
@@ -150,18 +155,19 @@ export function Swan() {
   )
 }
 
-type View = 'lock' | 'chat' | 'reminder' | 'home' | 'mail' | 'sosi' | 'cal' | 'alarm' | 'notes'
+type View = 'lock' | 'chat' | 'reminder' | 'home' | 'mail' | 'sosi' | 'cal' | 'alarm' | 'notes' | 'mission'
 /** open غائب: إشعار يُقرأ ولا يفتح شيئًا (الأذكار)؛ keep: لا يخفت مع الإرشاد؛ drop: ينزل الآن */
 type Notice = { key: string; app: string; time: string; body: string; more?: string[]; hot?: boolean; keep?: boolean; drop?: boolean; open?: View }
 
 /**
  * first: أول مرة (من الصينية): القضية ثم التذكير. onClose: يعود الجوال إلى جيبها (القائمة).
- * onStudy: «جولة سريعة» من المنبّه يفتح وضع المذاكرة فعلًا.
+ * onStudy: «جولة سريعة» من المنبّه يفتح وضع المذاكرة فعلًا. app: يُفتح على تطبيق «المهمة» مباشرة («دليل المهمة» في ☰).
  */
-export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose: () => void; onStudy: () => void }) {
+export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; onClose: () => void; onStudy: () => void; app?: 'mission' }) {
   const still = useMemo(reduced, [])
-  const [view, setView] = useState<View>('lock')
-  const [stack, setStack] = useState<View[]>([])
+  const [view, setView] = useState<View>(app && !first ? app : 'lock')
+  // من «دليل المهمة»: الرجوع إلى الشاشة الرئيسية
+  const [stack, setStack] = useState<View[]>(app && !first ? ['home'] : [])
   // القضية: هل قُرئت، وهل نزل التذكير
   const [caseDone, setCaseDone] = useState(!first)
   const [unknown, setUnknown] = useState(false)
@@ -267,12 +273,13 @@ export function PhoneReal({ first, onClose, onStudy }: { first: boolean; onClose
               <button type="button" className="ph-btn" onClick={close}>{first ? PHONE.toReception : PHONE.close}</button>
             </AppFrame>
           )}
-          {view === 'home' && <Home onOpen={app => go(({ القضية: 'chat', البريد: 'mail', المحادثات: 'sosi', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes' } as Record<string, View>)[app])} />}
+          {view === 'home' && <Home onOpen={app => go(({ القضية: 'chat', المهمة: 'mission', البريد: 'mail', المحادثات: 'sosi', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes' } as Record<string, View>)[app])} />}
           {view === 'mail' && <MailApp onBack={back} />}
           {view === 'sosi' && <SosiApp onBack={back} />}
           {view === 'cal' && <CalendarApp onBack={back} />}
           {view === 'alarm' && <AlarmApp onBack={back} onStudy={() => { close(); onStudy() }} />}
           {view === 'notes' && <NotesApp onBack={back} />}
+          {view === 'mission' && <MissionApp onBack={back} />}
           <div className="ph-glare" aria-hidden="true" />
           {/* شريط الرجوع: سحب للأعلى أو نقرة */}
           {/* على شاشة القفل: السحب للأعلى يفتح الجوال؛ وفي غيرها رجوع */}
@@ -387,10 +394,16 @@ function CaseChat({ live, onFinish }: { live: boolean; onFinish: () => void }) {
 }
 
 function Home({ onOpen }: { onOpen: (app: string) => void }) {
+  const sound = story.use().sound
+  // كتم الصوت: أيقونة صغيرة على الشاشة الرئيسية (CHANGES-5 §9)
+  const toggle = () => { patch(st => ({ sound: !st.sound })); setSound(!sound); if (!sound) sfx.click() }
   return (
     <div className="ph-home">
       <Wallpaper />
       <p className="ph-time small" dir="ltr">1:47</p>
+      <button type="button" className="ph-mute" onClick={toggle} aria-pressed={!sound} aria-label={sound ? 'كتم الصوت' : 'تشغيل الصوت'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />{sound ? <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" /> : <path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}</svg>
+      </button>
       <ul className="ph-apps">
         {PHONE.apps.map(a => (
           <li key={a}><button type="button" onClick={() => onOpen(a)}><Icon kind={APP_ICON[a]} /><span>{a}</span></button></li>
@@ -564,6 +577,63 @@ function NotesApp({ onBack }: { onBack: () => void }) {
           <li key={i}><button type="button" onClick={() => setOpen(i)}><strong>{n.bare && !n.quote ? n.title : n.title}</strong><span>{n.text ?? n.items?.map(x => x[0]).join(' · ')}</span></button></li>
         ))}
       </ul>
+    </AppFrame>
+  )
+}
+
+// ───────── «المهمة»: المسار وملفات الشخصيات ─────────
+
+/** أين وصلت في المسار: أول عقدة لم تُنجز (6 = أُغلقت القضية) */
+function missionStep(s: ReturnType<typeof story.get>) {
+  const ch1 = chapters.find(c => c.n === 1)!.parts.flatMap(p => p.sections).map(x => x.id)
+  const done = [
+    s.arrived || s.phone || (!!s.pos && s.pos[1] < 59),
+    s.phone,
+    s.card,
+    s.doors.includes(1) || ch1.every(id => s.evidence.includes(id)),
+    s.doors.includes(1),
+    s.doors.includes(7),
+  ]
+  const i = done.indexOf(false)
+  return i < 0 ? done.length : i
+}
+
+function MissionApp({ onBack }: { onBack: () => void }) {
+  const s = story.use()
+  const [tab, setTab] = useState(0)
+  const at = missionStep(s)
+  return (
+    <AppFrame title={MISSION.app} onBack={onBack}>
+      <div className="ph-tabs" role="tablist">
+        {MISSION.tabs.map((t, i) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === i} className={tab === i ? 'on' : ''} onClick={() => { sfx.click(); setTab(i) }}>{t}</button>
+        ))}
+      </div>
+      {tab === 0 ? (
+        <ol className="ph-path" role="tabpanel" aria-label={MISSION.tabs[0]}>
+          {MISSION.path.map((p, i) => {
+            const state = i < at ? 'done' : i === at ? 'now' : 'next'
+            const [head, ...rest] = p.split(': ')
+            return (
+              <li key={i} className={state} aria-current={state === 'now' ? 'step' : undefined}>
+                <span className="ph-knot" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
+                <p>{rest.length ? <><b>{head}:</b> {rest.join(': ')}</> : p}</p>
+              </li>
+            )
+          })}
+        </ol>
+      ) : (
+        <ul className="ph-people" role="tabpanel" aria-label={MISSION.tabs[1]}>
+          {MISSION.people.map(x => (
+            <li key={x.who}>
+              <span className={`ph-face ph-face-${x.who}`} aria-hidden="true">
+                {x.who === 'om' ? <OmWaraq scarf={SCARF.ground} /> : x.who === 'mizlaj' ? <Mizlaj awake /> : <Shadow />}
+              </span>
+              <span><b>{x.name}</b><span>{x.text}</span></span>
+            </li>
+          ))}
+        </ul>
+      )}
     </AppFrame>
   )
 }

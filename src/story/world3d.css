@@ -307,3 +307,20 @@
 }
 @keyframes ep-tip { 0% { opacity: 0; transform: translateY(-6px); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .w-dot-tip { animation: none; } }
+
+/* ───────── القائمة ☰ (CHANGES-5 §9): إغلاق بـ× أو بالنقر خارجها، وتُمرَّر إن طالت ───────── */
+.w-menu-x {
+  align-self: flex-end; width: 44px; min-height: 44px; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06); color: #fff; font: 26px/1 Alexandria, sans-serif;
+}
+.w-mi:disabled { opacity: 0.5; cursor: default; }
+.w-mi:disabled small { display: block; }
+.drawer-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--dim); }
+.w-progress { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.w-progress li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
+.w-progress-body { display: grid; gap: 4px; min-width: 0; }
+.w-progress-body b { font-size: 14.5px; line-height: 1.5; }
+.w-progress-body small { font-size: 12.5px; color: var(--dim); line-height: 1.6; }
+.w-progress-meter { height: 5px; border-radius: 3px; background: #26323a; overflow: hidden; }
+.w-progress-meter span { display: block; height: 100%; background: var(--ok); }
+.lift-start { width: 100%; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }

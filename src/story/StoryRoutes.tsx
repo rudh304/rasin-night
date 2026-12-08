@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useParams } from 'react-router'
 import Ending from './Ending'
 import { Gate, use3d } from './Gate'
 import StoryChapter from './StoryChapter'
+import { currentChapter } from './StoryMenu'
 import { ROOMS, zoneColor } from './rooms'
 import { patch, story } from './state'
 import { ROOM_NAMES } from './script'
@@ -18,8 +19,7 @@ export { use3d }
 /** الاستقبال وحده مشهد كامل؛ لبقية الفصول مدخل ثلاثي الأبعاد ثم صفحة الفصل */
 const ROOMS_3D = [1]
 
-/** أول فصل لم يُفتح بابه */
-const current = (doors: readonly number[]) => [1, 2, 3, 4, 5, 6, 7].find(c => !doors.includes(c)) ?? 7
+const current = currentChapter
 
 /** كل زيارة جديدة تبدأ من البوابة؛ الفصول المفتوحة من قبل في المصعد. وأثناء الزيارة: أول فصل لم يُفتح */
 function Current() {
