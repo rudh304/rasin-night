@@ -8,7 +8,6 @@ import { GUIDE, LOST_TITLE, OM } from './script'
 import { arm, sfx } from './sound'
 import { patch } from './state'
 import { ar, type RoomState } from './useRoom'
-import { hasWebGL } from './webgl'
 import { toBody } from './portal'
 
 export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className = '' }: {
@@ -45,7 +44,6 @@ export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className 
             <button type="button" className="w-mi" onClick={() => sheet('drawer')}>{LOST_TITLE}</button>
             <button type="button" className="w-mi" onClick={() => sheet('lift')}>المصعد</button>
             <button type="button" className="w-mi" aria-pressed={s.sound} onClick={() => patch(st => ({ sound: !st.sound }))}>{GUIDE.menu.sound}<small>{s.sound ? 'يعمل' : 'مكتوم'}</small></button>
-            {hasWebGL() && !s.light && <button type="button" className="w-mi" onClick={() => { close(); patch(() => ({ light: true })) }}>{GUIDE.menu.light}</button>}
             <button type="button" className="w-mi" onClick={() => { close(); setReport(true) }}>لقيتي خطأ؟</button>
             <button type="button" className="w-mi" onClick={() => navigate('/')}>{GUIDE.menu.exit}</button>
             <button type="button" className="w-mi w-mi-back" onClick={close}>رجوع</button>

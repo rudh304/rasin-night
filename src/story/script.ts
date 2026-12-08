@@ -172,7 +172,6 @@ export const GUIDE = {
     card: 'البطاقة',
     notebook: 'دفتر الأدلة',
     nearest: 'أقرب دليل',
-    light: 'نسخة خفيفة',
     sound: 'الصوت',
     exit: 'خروج',
     skip: 'تخطي',

@@ -120,7 +120,6 @@ export interface RealEvents {
   onLooked: () => void
   /** مشت مسافة (للتعليمة التالية) */
   onWalked: (m: number) => void
-  onWeak: () => void
 }
 
 export class RealEngine {
@@ -611,15 +610,15 @@ export class RealEngine {
     return best ?? this.focus
   }
 
-  /** مراقبة الأداء: يخفض الدقة ثم التوهج، ثم يقترح النسخة الخفيفة */
+  /** مراقبة الأداء: يخفض الجودة فقط، الدقة ثم التوهج ثم اللمعة */
   private watch(dt: number) {
     this.frames++
     if (this.frames < 30) return
     this.slowFrames = dt > 0.036 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 1)
     if (this.slowFrames < 45) return
     this.slowFrames = 0
-    if (this.dpr > 1.01) { this.dpr = Math.max(1, this.dpr - 0.35); this.resize() }
+    if (this.dpr > 0.76) { this.dpr = Math.max(0.75, this.dpr - 0.35); this.resize() }
     else if (this.bloom.enabled) this.bloom.enabled = false
-    else this.ev.onWeak()
+    else this.outline.edgeGlow = 0
   }
 }

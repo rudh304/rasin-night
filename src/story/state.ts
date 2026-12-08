@@ -36,10 +36,6 @@ export interface Story {
   /** اسم الخريجة: في الجهاز فقط ولا يُرسل */
   gradName: string
   finished: boolean
-  /** اختارت «نسخة خفيفة» (الثنائية) */
-  light: boolean
-  /** ثلاثي الأبعاد لا يعمل جيدًا هنا (اكتُشف تلقائيًا) */
-  weak3d: boolean
 }
 
 export const DEFAULT_STORY: Story = {
@@ -62,8 +58,6 @@ export const DEFAULT_STORY: Story = {
   caught: false,
   gradName: '',
   finished: false,
-  light: false,
-  weak3d: false,
 }
 
 const isDoors = (x: unknown): x is number[] => Array.isArray(x) && x.every(n => Number.isInteger(n) && n >= 1 && n <= 7)
@@ -71,7 +65,7 @@ const isDoors = (x: unknown): x is number[] => Array.isArray(x) && x.every(n => 
 /** الأبواب المفتوحة: الشيء الوحيد من القصة المحفوظ دائمًا في الجهاز */
 const opened = persisted<number[]>('rasin-night:doors:v1', [], isDoors)
 
-/** بقية القصة للزيارة نفسها فقط: البداية والموقع والبطاقة واللقاءات والمشاهد والمداخل والأوراق والنسخة الخفيفة */
+/** بقية القصة للزيارة نفسها فقط: البداية والموقع والبطاقة واللقاءات والمشاهد والمداخل والأوراق */
 const visit = persisted<Story>(
   'rasin-night:story:v2',
   DEFAULT_STORY,

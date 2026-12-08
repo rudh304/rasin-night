@@ -1,5 +1,5 @@
-// منطق غرفة القصة، مشترك بين النسخة الثنائية (Room) وثلاثية الأبعاد (World3D):
-// الحوار، لقاءات الشخصيات، الأدلة، الباب. التقدم نفسه في النسختين.
+// منطق غرفة القصة، مشترك بين الاستقبال ثلاثي الأبعاد (World3D) والفصول (StoryChapter):
+// الحوار، لقاءات الشخصيات، الأدلة، الباب.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import chapters from 'virtual:content'
@@ -67,11 +67,9 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   const [omBubble, setOmBubble] = useState(false)
   const [omShake, setOmShake] = useState(false)
   const [mizlajAlert, setMizlajAlert] = useState(false)
-  const [lit, setLit] = useState(false)
   const chat = useRef(0)
   const started = useRef(false)
   const sceneStarted = useRef(false)
-  const catcherRef = useRef<HTMLButtonElement>(null)
 
   const rec = s.door[ch] ?? emptyDoor()
   const doorOpen = s.doors.includes(ch)
@@ -126,12 +124,6 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     setBeats(bs)
   }, [ready, focus, s.omMet, sceneDone, beat, scene, ch])
 
-  // لوحة المفاتيح: الحوار يأخذ التركيز، وEnter يتخطى السطر
-  const speaking = !!beat
-  useEffect(() => {
-    if (speaking) catcherRef.current?.focus({ preventScroll: true })
-  }, [speaking])
-
   // ظل النسيان ينتهي وحده
   useEffect(() => {
     if (beat?.who !== 'shadow') return
@@ -177,14 +169,6 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   }
   const say = (...bs: Beat[]) => setBeats(b => [...b, ...bs])
 
-  // لمسة تبدأ الحوار قد يتبعها «نقر» تلقائي من المتصفح يقع على طبقة الحوار: لا يُحسب
-  const beatAt = useRef(0)
-  useEffect(() => { beatAt.current = performance.now() }, [beat])
-  const tapAdvance = () => {
-    if (performance.now() - beatAt.current < 250) return
-    advance()
-  }
-
   const pullPaper = () => {
     if (!tip) return
     setOmBubble(false)
@@ -227,18 +211,6 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
       return
     }
     say({ who: 'mizlaj', text: MIZLAJ.chats[chat.current++ % MIZLAJ.chats.length] })
-  }
-
-  /** «تركيز» يخفي الشخصيات؛ قبل اللقاء الأول تُمنح البطاقة ويُفتح القارئ مباشرة */
-  const toggleFocus = () => {
-    const on = !focus
-    if (on) {
-      // الحوار الجاري لم يكتمل فلا يُحسب، ويعود حين يُطفأ التركيز
-      setBeats([])
-      started.current = false
-      sceneStarted.current = false
-    }
-    patch(st => ({ focus: on, ...(on && !st.card ? { card: true, focusSkip: true } : {}) }))
   }
 
   // ───────── الأدلة والباب ─────────
@@ -285,16 +257,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     navigate(ch < 7 ? `/story/${ch + 1}` : '/story/end')
   }
 
-  const goal = !s.card
-    ? 'استلمي بطاقتك من أم ورق'
-    : !readerFree
-      ? MIZLAJ.knockHint
-      : doorOpen
-        ? ch < 7 ? `انفتح الباب: ادخلي ${next}` : 'انفتح الباب الأخير'
-        : 'اسحبي البطاقة إلى قارئ الباب'
-
   const rank = RANKS[rankOf(s.doors)]
-  const shadowAt = beat?.who === 'shadow' ? beat.at : null
   const evidenceLabel = (id: string) => {
     const o = def.objects.find(x => x.id === id)
     if (o) return o.tag
@@ -305,8 +268,8 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
 
   return {
     ch, def, sections, tents, s, focus, beats, beat, sheet, setSheet, knocks, knockAnim, mizlajLine, omBubble, omShake, mizlajAlert,
-    lit, setLit, catcherRef, rec, doorOpen, mizlajAwake, covering, readerFree, tip, found, next, needsHint, goal, rank, shadowAt,
-    evidenceLabel, passText, advance, tapAdvance, skipAll, say, pullPaper, tapOm, knock, toggleFocus, openEvidence, toReader, doorDone, goNext,
+    rec, doorOpen, mizlajAwake, covering, readerFree, tip, found, next, needsHint, rank,
+    evidenceLabel, passText, advance, skipAll, say, pullPaper, tapOm, knock, openEvidence, toReader, doorDone, goNext,
     onFirstWrong: () => patch(st => ({ door: { ...st.door, [ch]: { ...(st.door[ch] ?? emptyDoor()), wrongShown: true } } })),
   }
 }

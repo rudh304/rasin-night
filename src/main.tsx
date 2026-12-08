@@ -6,6 +6,7 @@ import { ChapterView } from './pages/ChapterView'
 import { IndexView } from './pages/IndexView'
 import { Gate, LAB_GATE } from './story/Gate'
 import { patch, story } from './story/state'
+import { hasWebGL } from './story/webgl'
 import './styles.css'
 import './components/thread/thread.css'
 
@@ -33,7 +34,8 @@ function Home() {
       {!seen && (
         <Suspense fallback={<div className="intro" />}>
           <StartScreen
-            onEnter={() => { patch(() => ({ introSeen: true })); navigate('/story') }}
+            // بلا WebGL: «جولة سريعة» مباشرة
+            onEnter={() => { patch(() => ({ introSeen: true })); if (hasWebGL()) navigate('/story') }}
             onStudy={() => patch(() => ({ introSeen: true }))}
           />
         </Suspense>

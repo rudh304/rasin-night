@@ -1,7 +1,7 @@
 // رَصين ثلاثي الأبعاد (CHANGES-4): الطابق الأرضي من البوابة إلى باب الفصل الأول، على نموذج Blender.
 // الشاشة نظيفة (§4): المشهد، وتعليمة صغيرة أعلى الوسط، ونقطة قائمة ☰. الكلام ترجمة سينمائية أسفل الشاشة (§7).
 // المحرك (src/rasin3d/real.ts) three.js مباشرة ولا يعيد رسم React في كل إطار.
-// المنطق كله في useRoom، مشترك مع النسخة الخفيفة، والتقدم نفسه بينهما.
+// المنطق كله في useRoom، مشترك مع الفصول.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import chapters from 'virtual:content'
@@ -125,7 +125,6 @@ export default function World3D() {
         const [x, zz] = e.where()
         if (Math.hypot(x - OM_AT[0], zz - OM_AT[2]) < 3.6) arrive.current()
       },
-      onWeak: () => patch(() => ({ weak3d: true })),
     }, stateRef.current, { label: label.current, stick: stick.current }, { reduced: still })
     engine.current = e
     const st = story.get()
@@ -133,7 +132,7 @@ export default function World3D() {
       ? st.pos && ['lobby', 'security'].includes(areaAt(st.pos[0], st.pos[1])) ? st.pos : LOBBY_START
       : st.pos ?? GATE_START
     // المحرك الحالي فقط يعلن الجاهزية (التركيب المزدوج في وضع التطوير ينشئ محركًا يُغلق فورًا)
-    e.load(start).then(() => { if (engine.current === e) setLoaded(true) }).catch(() => { if (engine.current === e) patch(() => ({ weak3d: true })) })
+    e.load(start).then(() => { if (engine.current === e) setLoaded(true) }).catch(() => { if (engine.current === e) { patch(() => ({ introSeen: true })); navigate('/') } })
     const ro = new ResizeObserver(() => e.resize())
     ro.observe(el)
     return () => { ro.disconnect(); e.dispose(); engine.current = null }

@@ -7,7 +7,6 @@ import { deriveCards, deriveCompareItems, deriveOrderPuzzles, plain, sectionForP
 import { MISTAKE_EXIT, grade, normalize, pickQuiz, prepare, recordMistake, seeded, shuffle, verdict, type Mistakes } from '../../src/lab/logic'
 import { mistakes, recordAnswer } from '../../src/lab/store'
 import { splitBank, type BankEntry, type Question } from '../../src/lab/types'
-import { fogLevels } from '../../src/story/fogLevels'
 
 const { questions, cases, caseParts } = splitBank(bank as BankEntry[])
 const of = <T extends Question['type']>(t: T) => questions.filter((q): q is Extract<Question, { type: T }> => q.type === t)
@@ -251,18 +250,3 @@ test('«وليش مو غيره؟»: كل مفتاح في wrong خيار خاطئ
   }
 })
 
-test('ضباب النسيان: كثيف لسؤال دخل «أخطائي» للتو، يخفّ بإجابة صحيحة، ويزول حين يخرج', () => {
-  const chapters = parseAll()
-  const src = (q: Question) => sectionForPage(chapters, q.ch, q.page)
-  const all = [...questions, ...caseParts]
-  const q = all.find(x => x.ch === 1 && src(x))!
-  const id = src(q)!.sectionId
-  assert.equal(fogLevels({ [q.id]: 0 }, 1, all, src)[id], 1)
-  assert.equal(fogLevels({ [q.id]: 1 }, 1, all, src)[id], 1 - 1 / MISTAKE_EXIT)
-  assert.equal(fogLevels({}, 1, all, src)[id], undefined)
-  // فصل آخر لا يتأثر
-  assert.deepEqual(fogLevels({ [q.id]: 0 }, 2, all, src), {})
-  // كل أسئلة الفصل الأول تقع على أقسام لها دليل في الغرفة
-  const every = fogLevels(Object.fromEntries(all.filter(x => x.ch === 1).map(x => [x.id, 0])), 1, all, src)
-  for (const k of Object.keys(every)) assert.match(k, /^s-1./)
-})

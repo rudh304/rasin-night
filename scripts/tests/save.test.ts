@@ -31,14 +31,13 @@ test('الترقية: الأبواب المفتوحة تبقى، وبقية ال
   assert.deepEqual(story.get().doors, [1, 2, 3])
   assert.equal(local.getItem('rasin-night:story:v1'), null)
   assert.equal(local.getItem('rasin-night:phone:v1'), null)
-  // زيارة جديدة: من البداية، لا بطاقة ولا أوراق ولا مداخل ولا نسخة خفيفة
+  // زيارة جديدة: من البداية، لا بطاقة ولا أوراق ولا مداخل
   const s = story.get()
   assert.equal(s.introSeen, false)
   assert.equal(s.arrived, false)
   assert.equal(s.card, false)
   assert.deepEqual(s.papers, [])
   assert.deepEqual(s.gates, [])
-  assert.equal(s.light, false)
 })
 
 test('تقدم الفصول والاختبارات لا يُمس', () => {

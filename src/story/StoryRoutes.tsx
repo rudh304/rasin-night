@@ -3,12 +3,11 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import Ending from './Ending'
 import { Gate, use3d } from './Gate'
-import Room, { unlocked } from './Room'
 import StoryChapter from './StoryChapter'
 import { ROOMS, zoneColor } from './rooms'
-import { story } from './state'
+import { patch, story } from './state'
 import { ROOM_NAMES } from './script'
-import { ar } from './useRoom'
+import { ar, unlocked } from './useRoom'
 import { useTitle } from '../useTitle'
 
 /** ثلاثي الأبعاد: three.js يُحمَّل هنا فقط، وعند الحاجة */
@@ -34,15 +33,18 @@ function RoomRoute() {
   const doors = s.doors
   useTitle(ROOM_NAMES[n - 1] ?? 'القصة')
   if (!(n >= 1 && n <= 7) || !unlocked(doors, n)) return <Navigate to={`/story/${current(doors)}`} replace />
-  if (ROOMS_3D.includes(n) && use3d(s)) {
+  // بلا WebGL: «جولة سريعة» مباشرة
+  if (!use3d()) {
+    patch(() => ({ introSeen: true }))
+    return <Navigate to="/" replace />
+  }
+  if (ROOMS_3D.includes(n)) {
     return (
       <Suspense fallback={<p className="loading">تُضاء رَصين…</p>}>
         <World3D />
       </Suspense>
     )
   }
-  // الاستقبال في النسخة الخفيفة: الغرفة الثنائية
-  if (n === 1) return <Room key={n} ch={n} />
   // بقية الفصول: المدخل أول مرة، ثم صفحة الفصل؛ والمفتاح يبدأ حالة كل فصل من جديد
   return (
     <Gate key={n} id={n} name={ROOM_NAMES[n - 1]} sub={`الفصل ${ar(n)}`} zone={zoneColor(ROOMS[n - 1])}>

@@ -1,4 +1,4 @@
-// هل يدعم الجهاز WebGL؟ (غيابه يعني النسخة الخفيفة تلقائيًا)
+// هل يدعم الجهاز WebGL؟ (غيابه يعني «جولة سريعة» مباشرة)
 let webgl: boolean | null = null
 
 export function hasWebGL() {

@@ -106,21 +106,6 @@ export function Printout({ text, onDone, className = '', label = 'ورقة من 
   )
 }
 
-/** البطاقة تخرج من أم ورق (بلا سطر تحتها: التعديل 1) */
-export function CardOut({ rank, onDone }: { rank: string; onDone: () => void }) {
-  const [pulled, setPulled] = useState(false)
-  const pull = () => {
-    if (pulled) return
-    setPulled(true)
-    setTimeout(onDone, reduced() ? 0 : 380)
-  }
-  return (
-    <button type="button" className={`card-out ${pulled ? 'pulled' : ''}`} onClick={pull} onPointerUp={e => e.pointerType !== 'mouse' && pull()} aria-label="بطاقتك تخرج من أم ورق، اسحبيها">
-      <IdCard rank={rank} />
-    </button>
-  )
-}
-
 export function IdCard({ rank }: { rank: string }) {
   const color = rank === RANKS[0] ? '#3b8660' : rank === RANKS[1] ? '#3a6ca3' : '#8a6d1a'
   return (
@@ -153,16 +138,3 @@ export function Shadow({ className = '' }: { className?: string }) {
   )
 }
 
-/** الجوال في الجيب: يعيد فتح الرسائل والتذكير */
-export function PocketPhone({ onOpen, className = '' }: { onOpen: () => void; className?: string }) {
-  return (
-    <button type="button" className={`pocket-phone ${className}`} onClick={onOpen} aria-label="الجوال: الرسائل والتذكير">
-      <svg viewBox="0 0 48 80" aria-hidden="true">
-        <rect x="3" y="3" width="42" height="74" rx="8" fill="#0b0f11" stroke="#8e9ca1" strokeWidth="3" />
-        <rect x="8" y="10" width="32" height="56" rx="4" fill="#22395a" />
-        <rect x="11" y="16" width="26" height="9" rx="3" fill="#e2e7e5" />
-        <rect x="11" y="29" width="22" height="9" rx="3" fill="#e2e7e5" />
-      </svg>
-    </button>
-  )
-}
