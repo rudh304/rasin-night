@@ -70,9 +70,9 @@ export function DoorQuiz({
         </div>
         {leds}
         <h2 className="term-h">{passed ? 'الباب انفتح' : 'الباب باقي مقفل'}</h2>
-        <p className="term-p">{passed ? passText : `تحتاجين ${DOOR_PASS} إجابات. راجعي الأدلة وحاولي مرة ثانية.`}</p>
+        <p className="term-p">{passed ? passText : `يلزم ${DOOR_PASS} إجابات. مراجعة الأدلة، ثم المحاولة مرة ثانية.`}</p>
         <button type="button" className="btn btn-torch btn-wide" autoFocus onClick={() => onDone(results)}>
-          {passed ? 'افتحي الباب' : 'ارجعي للغرفة'}
+          {passed ? 'فتح الباب' : 'الرجوع للغرفة'}
         </button>
       </div>
     )
@@ -93,7 +93,7 @@ export function DoorQuiz({
         )}
       </div>
       <div className="row">
-        <button type="button" className="btn btn-night" onClick={onWithdraw}>انسحبي</button>
+        <button type="button" className="btn btn-night" onClick={onWithdraw}>انسحاب</button>
         <button
           type="button"
           className="btn btn-torch"

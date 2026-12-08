@@ -1,4 +1,4 @@
-// «لقيتي خطأ؟»: زر صغير هادئ يفتح ورقة من الأسفل بنص جاهز يُنسخ ثم يُفتح حساب X في نافذة جديدة.
+// «تبليغ عن خطأ»: زر صغير هادئ يفتح ورقة من الأسفل بنص جاهز يُنسخ ثم يُفتح حساب X في نافذة جديدة.
 // لا يُجمع شيء ولا يُرسل تلقائيًا. الورقة dialog على body (فوق نافذة الباب أيضًا)، ولا تمس حالة السؤال أو الاختبار.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -6,10 +6,10 @@ import { createPortal } from 'react-dom'
 const X_URL = 'https://x.com/rudhAlmrshdi'
 const SITE = 'ليلة في رَصين'
 const T = {
-  button: 'لقيتي خطأ؟',
-  title: 'لقيتي خطأ؟ علّميني',
-  copyOpen: 'انسخي وافتحي X',
-  copied: 'انسخ النص، الصقيه في رسالة خاصة',
+  button: 'تبليغ عن خطأ',
+  title: 'تبليغ عن خطأ',
+  copyOpen: 'نسخ النص وفتح X',
+  copied: 'نُسخ النص، ويُلصق في رسالة خاصة',
   close: 'إغلاق',
 }
 

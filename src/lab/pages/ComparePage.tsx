@@ -12,7 +12,7 @@ export function ComparePage() {
     <LabShell title="المقارنات" sub="طابور المشتبه بهم">
       <header className="lab-head">
         <h1>المقارنات</h1>
-        <p className="lede">وصف يُقرأ، وتختارين أي المتشابهين هو.</p>
+        <p className="lede">وصف يُقرأ، ثم اختيار أي المتشابهين هو.</p>
       </header>
       <div className="tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'quiz'} onClick={() => setTab('quiz')}>من هو؟</button>

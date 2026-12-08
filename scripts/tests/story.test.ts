@@ -1,4 +1,4 @@
-// نصوص القصة حرفية: كل نص في src/story/script.ts موجود كما هو في CHARACTERS.md أو DESIGN.md أو CHANGES-4.md.
+// نصوص القصة حرفية: كل نص في src/story/script.ts موجود كما هو في CHARACTERS.md أو DESIGN.md أو CHANGES-4.md أو CHANGES-5.md.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -12,7 +12,7 @@ import { ENDING, EPILOGUE, GUIDE, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MIZLAJ
 const { questions, caseParts } = splitBank(bank as BankEntry[])
 
 const root = resolve(import.meta.dirname, '../..')
-const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
+const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
 
 function strings(x: unknown): string[] {
   if (typeof x === 'string') return [x]
@@ -22,7 +22,7 @@ function strings(x: unknown): string[] {
   return []
 }
 
-test('كل نصوص الشخصيات والتعليمات والجوال حرفية من CHARACTERS.md وDESIGN.md وCHANGES-4.md', () => {
+test('كل نصوص الشخصيات والتعليمات والجوال حرفية من CHARACTERS.md وDESIGN.md وCHANGES-4.md وCHANGES-5.md', () => {
   const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, EPILOGUE, ROOM_NAMES, GUIDE, PHONE])
   assert.ok(all.length > 40)
   for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)

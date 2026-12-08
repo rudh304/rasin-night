@@ -335,7 +335,7 @@ function LockScreen({ notices, onOpen, onUnlock, guided = false, locked = false,
         })}
       </ul>
       <Swan />
-      {!locked && <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="افتحي الجوال" />}
+      {!locked && <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="فتح الجوال" />}
     </div>
   )
 }

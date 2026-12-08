@@ -93,7 +93,7 @@ export function Printout({ text, onDone, className = '', label = 'ورقة من 
         if (st && Math.hypot(e.clientX - st[0], e.clientY - st[1]) > 50) tear()
       }}
       onClick={tap}
-      aria-label={`${label}: ${text}. ${done ? 'انقري لقطعها' : 'انقري لإكمالها'}`}
+      aria-label={`${label}: ${text}. ${done ? 'النقر لقطعها' : 'النقر لإكمالها'}`}
     >
       <span className="sr-only">{text}</span>
       <span className="printout-text" ref={body} aria-hidden="true">

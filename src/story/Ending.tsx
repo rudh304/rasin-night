@@ -157,14 +157,14 @@ export default function Ending() {
                 onPointerUp={up}
                 onPointerCancel={() => { drag.current = null; setShadowXY(null) }}
                 onClick={() => { if (!dragged.current) catchIt() }}
-                aria-label="النسيان محاصر عند مِزلاج: انقريه أو اسحبيه للقبض عليه"
+                aria-label="النسيان محاصر عند مِزلاج: النقر أو السحب للقبض عليه"
               >
                 <Shadow />
               </button>
             ) : (
               <p className="caught-banner">{ENDING.caught}</p>
             )}
-            <p className="catch-hint">{step === 'catch' ? 'انقري النسيان أو اسحبيه للقبض عليه' : ''}</p>
+            <p className="catch-hint">{step === 'catch' ? 'نقر النسيان أو سحبه للقبض عليه' : ''}</p>
             {step === 'caught' && (
               <button type="button" className="btn btn-torch btn-wide" onClick={() => go('after')} autoFocus>التالي</button>
             )}
@@ -191,7 +191,7 @@ export default function Ending() {
         {step === 'raghad' && (
           <div className="raghad">
             <p className="raghad-paper">{ENDING.raghad}</p>
-            <button type="button" className="btn btn-torch btn-wide" onClick={() => go('exit1')} autoFocus>اخرجي من باب مِزلاج</button>
+            <button type="button" className="btn btn-torch btn-wide" onClick={() => go('exit1')} autoFocus>الخروج من باب مِزلاج</button>
           </div>
         )}
 

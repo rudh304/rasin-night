@@ -21,7 +21,7 @@ export function ProgressPage() {
             آخر اختبار: {percent(last.correct, last.total)}% · <strong>{verdict(percent(last.correct, last.total))}</strong>
           </p>
         ) : (
-          <p className="lede">لم تُجري اختبارًا بعد. الدرجات تظهر هنا بعد أول اختبار.</p>
+          <p className="lede">لا اختبارات بعد. الدرجات تظهر هنا بعد أول اختبار.</p>
         )}
       </header>
 

@@ -50,7 +50,7 @@ export function CardsPage() {
     <LabShell title="بطاقات المراجعة" sub={`${Object.values(marks).filter(v => v === 'know').length} / ${cardsData.length} أعرفها`}>
       <header className="lab-head">
         <h1>بطاقات المراجعة</h1>
-        <p className="lede">انقري البطاقة لقلبها، ثم «أعرفها» أو «أراجعها». ويمكنك السحب: يسارًا أعرفها، يمينًا أراجعها.</p>
+        <p className="lede">نقر البطاقة لقلبها، ثم «أعرفها» أو «أراجعها». والسحب ممكن أيضًا: يسارًا أعرفها، يمينًا أراجعها.</p>
       </header>
 
       <Chips
@@ -73,7 +73,7 @@ export function CardsPage() {
             </>
           )}
           <div className="row">
-            <button type="button" className="btn btn-night" onClick={() => { setRound(r => r + 1); reset() }}>أعيدي الرزمة</button>
+            <button type="button" className="btn btn-night" onClick={() => { setRound(r => r + 1); reset() }}>إعادة الرزمة</button>
             <button type="button" className="btn btn-torch" onClick={() => { setView('review'); setRound(r => r + 1); reset() }}>ما أراجعه فقط</button>
           </div>
         </div>
@@ -106,7 +106,7 @@ export function CardsPage() {
               type="button"
               className="flash-face"
               aria-pressed={flipped}
-              aria-label={flipped ? 'الوجه الخلفي، انقري للرجوع' : 'انقري لقلب البطاقة'}
+              aria-label={flipped ? 'الوجه الخلفي، النقر للرجوع' : 'النقر لقلب البطاقة'}
               // النقر بالفأرة واللمس يمر عبر onPointerUp؛ هذا للوحة المفاتيح
               onClick={e => { if (e.detail === 0) setFlipped(f => !f) }}
             >
@@ -123,7 +123,7 @@ export function CardsPage() {
                   ))}
                 </span>
               )}
-              <span className="flash-hint" aria-hidden="true">{flipped ? 'انقري للرجوع' : 'انقري لقلبها'}</span>
+              <span className="flash-hint" aria-hidden="true">{flipped ? 'النقر للرجوع' : 'النقر لقلبها'}</span>
             </button>
             {marks[card.id] && <span className={`flash-mark ${marks[card.id]}`}>{marks[card.id] === 'know' ? 'سبق: أعرفها' : 'سبق: أراجعها'}</span>}
           </div>

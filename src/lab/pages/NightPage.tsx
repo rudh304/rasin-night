@@ -10,7 +10,7 @@ export function NightPage() {
       <header className="lab-head">
         <h1>ملف «ليلة الاختبار»</h1>
         <p className="lede">المقارنات والتسلسلات والأرقام و«للتذكر» من الفصول السبعة، مرتبة حسب الأقسام.</p>
-        <button type="button" className="btn btn-torch no-print" onClick={() => window.print()}>اطبعي الملف</button>
+        <button type="button" className="btn btn-torch no-print" onClick={() => window.print()}>طباعة الملف</button>
       </header>
       <div className="night thread-lab">
         {night.map(({ ch, sections }) => (

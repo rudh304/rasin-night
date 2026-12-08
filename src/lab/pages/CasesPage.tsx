@@ -95,13 +95,13 @@ function CaseRun({ file, onBack }: { file: CaseFile; onBack: () => void }) {
       {(story || i === -1 || done) && <p className="run-story">{file.story}</p>}
       {i >= 0 && !done && (
         <button type="button" className="t-btn" aria-expanded={story} onClick={() => setStory(s => !s)}>
-          <BookOpen size={20} /> {story ? 'اطوي القصة' : 'ارجعي للقصة'}
+          <BookOpen size={20} /> {story ? 'طي القصة' : 'الرجوع للقصة'}
         </button>
       )}
 
       {i === -1 && (
         <button type="button" className="btn btn-torch btn-wide run-go" onClick={() => { setI(0); setStory(false) }}>
-          ابدئي الأسئلة · {parts.length}
+          بدء الأسئلة · {parts.length}
         </button>
       )}
 
@@ -130,7 +130,7 @@ function CaseRun({ file, onBack }: { file: CaseFile; onBack: () => void }) {
               {p.why && <p className="fb-why">{p.why}</p>}
               <WhyNot q={p} />
               <SrcLink src={questionSource(p)} />
-              <button type="button" className="btn btn-torch btn-wide" onClick={forward}>{i + 1 < parts.length ? 'السؤال التالي' : 'أغلقي الملف'}</button>
+              <button type="button" className="btn btn-torch btn-wide" onClick={forward}>{i + 1 < parts.length ? 'السؤال التالي' : 'إغلاق الملف'}</button>
             </div>
           )}
         </section>

@@ -74,7 +74,7 @@ export function QuizPage() {
 
       <div className="row row-stick">
         <button type="button" className="btn btn-torch btn-wide" disabled={!n} onClick={start}>
-          {n ? `ابدئي الاستجواب · ${questionsLabel(n)}${mode === 'sim' ? ` · ${minutesLabel(Math.ceil((n * SECONDS_PER_QUESTION) / 60))}` : ''}` : 'لا أسئلة بهذا الاختيار'}
+          {n ? `بدء الاستجواب · ${questionsLabel(n)}${mode === 'sim' ? ` · ${minutesLabel(Math.ceil((n * SECONDS_PER_QUESTION) / 60))}` : ''}` : 'لا أسئلة بهذا الاختيار'}
         </button>
       </div>
     </LabShell>

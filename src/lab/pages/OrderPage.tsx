@@ -20,7 +20,7 @@ const strips: Strip[] = [
   ...questions.filter((q): q is Extract<Question, { type: 'order' }> => q.type === 'order').map(q => ({
     id: q.id, prompt: q.q, items: q.items, src: questionSource(q), bank: true,
   })),
-  ...orderPuzzles.map(p => ({ id: p.id, prompt: `رتّبي: ${p.prompt}`, items: p.items, src: p.src, bank: false })),
+  ...orderPuzzles.map(p => ({ id: p.id, prompt: `ترتيب: ${p.prompt}`, items: p.items, src: p.src, bank: false })),
 ]
 
 export function OrderPage() {
@@ -50,7 +50,7 @@ export function OrderPage() {
     <LabShell title="الترتيب" sub="شريط كاميرا مقطّع">
       <header className="lab-head">
         <h1>الترتيب</h1>
-        <p className="lede">كل تسلسل في المحتوى وأسئلة الترتيب ({strips.length}). انقري المقاطع بالترتيب.</p>
+        <p className="lede">كل تسلسل في المحتوى وأسئلة الترتيب ({strips.length}). نقر المقاطع بالترتيب.</p>
       </header>
       <Chips
         label="الفصل"
@@ -106,7 +106,7 @@ export function MatchPage() {
     <LabShell title="التوصيل" sub="كرة الخيط">
       <header className="lab-head">
         <h1>التوصيل</h1>
-        <p className="lede">انقري طرفًا ثم ما يقابله؛ الرقم نفسه يظهر على الطرفين.</p>
+        <p className="lede">نقر طرف ثم ما يقابله؛ الرقم نفسه يظهر على الطرفين.</p>
       </header>
       <p className="deck-count">الخيط {idx + 1} من {deck.length}</p>
       <div className="paper q-paper">

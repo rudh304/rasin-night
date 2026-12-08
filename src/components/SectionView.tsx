@@ -29,7 +29,7 @@ function PaperSection({ s }: { s: Section }) {
             <span className="badge badge-study" data-check-tag="مذاكرة">للتذكر</span>
           )}
           <button type="button" className="btn btn-ghost" aria-pressed={redact} onClick={() => setRedact(r => !r)}>
-            {redact ? 'اكشفي الكلمات' : 'احجبي الكلمات'}
+            {redact ? 'كشف الكلمات' : 'حجب الكلمات'}
           </button>
         </div>
       </header>

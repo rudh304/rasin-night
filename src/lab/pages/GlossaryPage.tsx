@@ -24,10 +24,10 @@ export function GlossaryPage() {
     <LabShell title="القاموس" sub="دولاب الأرشيف">
       <header className="lab-head">
         <h1>القاموس</h1>
-        <p className="lede">ابحثي بالعربي أو الإنجليزي. الهمزات والتشكيل لا تؤثر.</p>
+        <p className="lede">البحث بالعربي أو الإنجليزي. الهمزات والتشكيل لا تؤثر.</p>
       </header>
       <div className="search">
-        <label htmlFor="gq" className="sr-only">ابحثي في القاموس</label>
+        <label htmlFor="gq" className="sr-only">البحث في القاموس</label>
         <input id="gq" type="search" inputMode="search" placeholder="مثال: التشفير أو encryption" value={q} onChange={e => setQ(e.target.value)} />
       </div>
       <p className="deck-count" aria-live="polite">{results.length} نتيجة</p>

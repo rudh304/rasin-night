@@ -51,12 +51,12 @@ export default function Entrance({ name, sub, zone, onDone }: { name: string; su
       <canvas
         ref={canvas}
         className="world-canvas"
-        aria-label={`مدخل ${name}: اسحبي لتنظري حولك، وانقري الباب لتدخلي`}
+        aria-label={`مدخل ${name}: السحب للنظر حولك، ونقر الباب للدخول`}
       />
       {!loaded && <p className="world-loading">تُضاء {name}…</p>}
       <button type="button" className={`ent-cta ${loaded && !opening ? 'on' : ''}`} onClick={open} style={{ ['--zone' as string]: zone }}>
         <b>{name}</b>
-        <small>{sub} · انقري الباب لتدخلي</small>
+        <small>{sub} · نقر الباب للدخول</small>
       </button>
       {opening && <button type="button" className="ent-skip" onClick={open} aria-label="تخطّي الدخول" />}
     </div>

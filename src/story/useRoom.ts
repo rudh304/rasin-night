@@ -264,7 +264,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     const i = tents.findIndex(x => x.id === id)
     return i >= 0 ? `دليل ${i + 1}` : 'دليل'
   }
-  const passText = `${rankOf(addUnique(s.doors, ch)) > rankOf(s.doors) ? 'ترقّت بطاقتك' : 'بطاقتك مقبولة'}${next ? `، وتقدرين تدخلين ${next}.` : '.'}`
+  const passText = `${rankOf(addUnique(s.doors, ch)) > rankOf(s.doors) ? 'ترقّت بطاقتك' : 'بطاقتك مقبولة'}${next ? `، والطريق إلى ${next} مفتوح.` : '.'}`
 
   return {
     ch, def, sections, tents, s, focus, beats, beat, sheet, setSheet, knocks, knockAnim, mizlajLine, omBubble, omShake, mizlajAlert,

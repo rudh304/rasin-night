@@ -62,7 +62,7 @@ function XRef({ n, c }: { n: number; c: Extract<Block, { t: 'xref' }>['c'] }) {
   return (
     <aside className="note note-link" data-check-tag="رابط">
       <p><Inlines c={c} /></p>
-      <Link className="xref" to={`/ch/${n}`}>انتقلي إلى {target ? target.title : `الفصل ${n}`}</Link>
+      <Link className="xref" to={`/ch/${n}`}>الانتقال إلى {target ? target.title : `الفصل ${n}`}</Link>
     </aside>
   )
 }
@@ -98,7 +98,7 @@ function TableView({ table, hidden, keep }: TableProps) {
                       <button
                         type="button"
                         className="veil"
-                        aria-label={`${label}: مخفي، اضغطي لكشفه`}
+                        aria-label={`${label}: مخفي، الضغط لكشفه`}
                         onClick={() => setShown(s => new Set(s).add(`${r}:${j}`))}
                       >
                         <span aria-hidden="true"><Inlines c={cell} /></span>
@@ -142,7 +142,7 @@ function Compare({ intro, table }: { intro: Extract<Block, { t: 'compare' }>['in
       <div className="compare-tools" role="group" aria-label="إخفاء عمود للاختبار">
         {hideable.map(j => (
           <button key={j} type="button" className="chip" aria-pressed={hidden.has(j)} onClick={() => toggle(j)}>
-            {hidden.has(j) ? 'أظهري' : 'اخفي'}: {plain(table.head[j])}
+            {hidden.has(j) ? 'إظهار' : 'إخفاء'}: {plain(table.head[j])}
           </button>
         ))}
       </div>

@@ -168,7 +168,7 @@ export function QuizRunner({
       <Interrogation
         confessions={sim ? 0 : correct}
         total={questions.length}
-        note={sim ? `أجبتِ ${answered} من ${questions.length} · الاعترافات تُكشف عند إغلاق الملف` : `اعترافات: ${correct}`}
+        note={sim ? `أُجيب ${answered} من ${questions.length} · الاعترافات تُكشف عند إغلاق الملف` : `اعترافات: ${correct}`}
       />
 
       <div className="paper q-paper">
@@ -178,8 +178,8 @@ export function QuizRunner({
       <div className="row row-stick">
         {sim ? (
           <>
-            <button type="button" className="btn btn-night" onClick={finish}>أغلقي الملف</button>
-            <button type="button" className="btn btn-torch" disabled={i === questions.length - 1} onClick={() => setI(i + 1)}>تخطّي</button>
+            <button type="button" className="btn btn-night" onClick={finish}>إغلاق الملف</button>
+            <button type="button" className="btn btn-torch" disabled={i === questions.length - 1} onClick={() => setI(i + 1)}>تخطي السؤال</button>
           </>
         ) : (
           <button
@@ -188,7 +188,7 @@ export function QuizRunner({
             disabled={!current}
             onClick={() => (i < questions.length - 1 ? setI(i + 1) : finish())}
           >
-            {i < questions.length - 1 ? 'التالي' : 'أغلقي الملف'}
+            {i < questions.length - 1 ? 'التالي' : 'إغلاق الملف'}
           </button>
         )}
       </div>

@@ -44,7 +44,7 @@ export function StoryMenu({ r, open, setOpen, onPhone, onCard, extra, className 
             <button type="button" className="w-mi" onClick={() => sheet('drawer')}>{LOST_TITLE}</button>
             <button type="button" className="w-mi" onClick={() => sheet('lift')}>المصعد</button>
             <button type="button" className="w-mi" aria-pressed={s.sound} onClick={() => patch(st => ({ sound: !st.sound }))}>{GUIDE.menu.sound}<small>{s.sound ? 'يعمل' : 'مكتوم'}</small></button>
-            <button type="button" className="w-mi" onClick={() => { close(); setReport(true) }}>لقيتي خطأ؟</button>
+            <button type="button" className="w-mi" onClick={() => { close(); setReport(true) }}>تبليغ عن خطأ</button>
             <button type="button" className="w-mi" onClick={() => navigate('/')}>{GUIDE.menu.exit}</button>
             <button type="button" className="w-mi w-mi-back" onClick={close}>رجوع</button>
           </div>

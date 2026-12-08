@@ -14,7 +14,7 @@ export function MistakesPage() {
   if (drill) {
     return (
       <LabShell title="أخطائي" sub="جولة على القضايا المعلقة">
-        <QuizRunner key={drill.key} questions={drill.qs} mode="train" record={false} onAgain={() => setDrill(null)} againLabel="ارجعي للدرج" />
+        <QuizRunner key={drill.key} questions={drill.qs} mode="train" record={false} onAgain={() => setDrill(null)} againLabel="الرجوع للدرج" />
       </LabShell>
     )
   }
@@ -23,7 +23,7 @@ export function MistakesPage() {
     <LabShell title="أخطائي" sub="درج القضايا المعلقة">
       <header className="lab-head">
         <h1>أخطائي</h1>
-        <p className="lede">كل سؤال تخطئين فيه، في أي أداة، يدخل الدرج. ويخرج بعد إجابتين صحيحتين متتاليتين، والخطأ يعيد العدّ من الصفر.</p>
+        <p className="lede">كل سؤال فيه خطأ، في أي أداة، يدخل الدرج. ويخرج بعد إجابتين صحيحتين متتاليتين، والخطأ يعيد العدّ من الصفر.</p>
       </header>
 
       {list.length === 0 ? (
@@ -50,7 +50,7 @@ export function MistakesPage() {
           </ul>
           <div className="row row-stick">
             <button type="button" className="btn btn-torch btn-wide" onClick={() => setDrill({ key: Date.now(), qs: list })}>
-              حلّي القضايا المعلقة ({list.length})
+              حل القضايا المعلقة ({list.length})
             </button>
           </div>
         </>

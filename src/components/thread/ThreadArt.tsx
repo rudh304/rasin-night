@@ -74,7 +74,7 @@ function Cia({ side, s }: { side: 0 | 1 | 2; s: Section }) {
       </svg>
       {breachLabel && (
         <button type="button" className="t-btn art-btn" aria-pressed={broken} onClick={() => setBroken(b => !b)}>
-          {broken ? `أصلحي الضلع` : breachLabel}
+          {broken ? `إصلاح الضلع` : breachLabel}
         </button>
       )}
     </figure>
@@ -98,7 +98,7 @@ function Crypto({ s }: { s: Section }) {
       </p>
       <div className="crypto-row" aria-hidden="true">
         <span className="c-key k1"><Key size={40} weight="duotone" /><small>{two ? 'العام' : 'واحد'}</small></span>
-        <button type="button" className="c-msg" aria-label={locked ? 'افتحي الرسالة' : 'اقفلي الرسالة'} onClick={() => setLocked(l => !l)}>
+        <button type="button" className="c-msg" aria-label={locked ? 'فتح الرسالة' : 'قفل الرسالة'} onClick={() => setLocked(l => !l)}>
           <EnvelopeSimple size={56} weight="duotone" />
           {locked ? <LockKey size={30} weight="fill" className="c-lock" /> : <LockKeyOpen size={30} weight="fill" className="c-lock" />}
         </button>
@@ -134,7 +134,7 @@ function Gates({ s }: { s: Section }) {
         <span className="walker" style={{ ['--at' as string]: at }} />
       </div>
       <button type="button" className="t-btn art-btn" onClick={() => setAt(a => (a + 1) % 3)}>
-        {at === 2 ? 'من البداية' : `اعبري: ${names[at]}`}
+        {at === 2 ? 'من البداية' : `العبور: ${names[at]}`}
       </button>
     </figure>
   )
@@ -219,7 +219,7 @@ function Matrix({ s }: { s: Section }) {
             <strong className="ink-num">{pick[0] * pick[1]}</strong>
             <span className="mx-level" style={{ color: sel.color }}> · {sel.level} · {sel.action}</span>
           </>
-        ) : 'اضغطي خلية'}
+        ) : 'الضغط على خلية'}
       </p>
     </figure>
   )

@@ -81,7 +81,7 @@ export default function World3D() {
   const z = s.pos?.[1] ?? GATE_START[1]
   let guide = ''
   if (!s.arrived) {
-    if (area === 'outside' && z > 59.4) guide = !looked ? (touch ? GUIDE.look : 'اسحبي أو انقري لتنظري حولك') : !walkedFar ? (touch ? GUIDE.walk : 'امشي بالأسهم أو WASD') : GUIDE.entrance
+    if (area === 'outside' && z > 59.4) guide = !looked ? (touch ? GUIDE.look : 'السحب أو النقر للنظر حولك') : !walkedFar ? (touch ? GUIDE.walk : 'المشي بالأسهم أو WASD') : GUIDE.entrance
     else if (area === 'outside') guide = GUIDE.entrance
     else if (ringing && area === 'security') guide = GUIDE.ring
     else if (s.phone) guide = GUIDE.reception
@@ -228,7 +228,7 @@ export default function World3D() {
   return (
     <ChaptersContext.Provider value={chapters}>
       <div className={`world3d ${loaded ? 'ready' : ''}`}>
-        <canvas ref={canvas} className="world-canvas" aria-label="رَصين: اسحبي يمين الشاشة لتنظري، ويسارها لتمشي" />
+        <canvas ref={canvas} className="world-canvas" aria-label="رَصين: السحب يمين الشاشة للنظر، ويسارها للمشي" />
         {!loaded && <p className="world-loading">تُضاء رَصين…</p>}
 
         {/* العصا: تظهر تحت الإبهام عند اللمس فقط */}
@@ -293,7 +293,7 @@ export default function World3D() {
             {s.papers.length ? (
               <ul className="papers">{[...s.papers].sort((a, b) => a - b).map(n => <li key={n} className="paper-slip">{OM.rooms[n - 1]}</li>)}</ul>
             ) : <p className="empty-note">لا أوراق بعد.</p>}
-            <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setNotebook(false)}>أغلقي</button>
+            <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setNotebook(false)}>إغلاق</button>
           </Modal>
         )}
       </div>

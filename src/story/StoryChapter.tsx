@@ -66,17 +66,17 @@ export default function StoryChapter({ ch }: { ch: number }) {
       {doorOpen ? (
         <>
           <p className="sc-door-p">الباب مفتوح.</p>
-          <button type="button" className="btn btn-torch btn-wide" onClick={goNext}>{next ? `ادخلي ${next}` : 'إلى الختام'}</button>
+          <button type="button" className="btn btn-torch btn-wide" onClick={goNext}>{next ? `دخول ${next}` : 'إلى الختام'}</button>
         </>
       ) : (
         <>
           <p className="sc-door-p">خمسة أسئلة، ويُفتح بأربع.</p>
           {hintSec && (
             <button type="button" className="sc-hint" onClick={() => toSection(hintSec.id)}>
-              راجعي: <b>{hintSec.num} {hintSec.title}</b>
+              للمراجعة: <b>{hintSec.num} {hintSec.title}</b>
             </button>
           )}
-          <button type="button" className="btn btn-torch btn-wide" onClick={toReader}>افتحي الباب</button>
+          <button type="button" className="btn btn-torch btn-wide" onClick={toReader}>فتح الباب</button>
         </>
       )}
     </section>

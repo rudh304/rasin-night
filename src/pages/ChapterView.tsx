@@ -92,7 +92,7 @@ export function ChapterView({ chapter, chapters, story }: { chapter: Chapter; ch
             {current.pages ? `ص ${current.pages}` : 'للتذكر'} · الأقسام ▴
           </span>
         </button>
-        <span className="dock-progress" aria-label={`أنهيتِ ${finished} من ${sections.length} أقسام`}>
+        <span className="dock-progress" aria-label={`${finished} من ${sections.length} أقسام منتهية`}>
           {finished}/{sections.length}
           <span className="meter" aria-hidden="true"><span style={{ width: `${(finished / sections.length) * 100}%` }} /></span>
         </span>

@@ -20,7 +20,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
         <Modal label={`دليل: ${evidenceSec.title}`} onClose={() => setSheet(null)} className={hasThread(evidenceSec.id) ? 'modal-paper modal-thread' : 'modal-paper'}>
           <p className="evidence-tag">{r.evidenceLabel(evidenceSec.id)}</p>
           <SectionView s={evidenceSec} />
-          <button type="button" className="btn btn-torch btn-wide modal-close" onClick={() => setSheet(null)}>ارجعي للغرفة</button>
+          <button type="button" className="btn btn-torch btn-wide modal-close" onClick={() => setSheet(null)}>الرجوع للغرفة</button>
         </Modal>
       )}
 
@@ -46,7 +46,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
       {sheet?.kind === 'drawer' && (
         <Modal label={LOST_TITLE} onClose={() => setSheet(null)} className="modal-drawer">
           <LostDrawer doors={s.doors} />
-          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>أغلقي الدرج</button>
+          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>إغلاق الدرج</button>
         </Modal>
       )}
 
@@ -58,7 +58,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
           ) : (
             <p className="empty-note">لا أوراق بعد.</p>
           )}
-          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>أغلقي</button>
+          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>إغلاق</button>
         </Modal>
       )}
 
@@ -79,7 +79,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
                   ) : (
                     <span className={`lift-row ${here ? 'here' : 'locked'}`} aria-current={here ? 'location' : undefined}>
                       <span className="lift-n" style={{ background: open ? zoneColor(r) : '#3a4549' }}>{ar(r.ch)}</span>
-                      <span>{ROOM_NAMES[r.ch - 1]}<small>{here ? 'أنتِ هنا' : `مقفلة · افتحي باب الفصل ${ar(r.ch - 1)}`}</small></span>
+                      <span>{ROOM_NAMES[r.ch - 1]}<small>{here ? 'المكان الحالي' : `مقفلة · تُفتح بباب الفصل ${ar(r.ch - 1)}`}</small></span>
                     </span>
                   )}
                 </li>
@@ -92,7 +92,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
               </Link>
             </li>
           </ol>
-          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>أغلقي</button>
+          <button type="button" className="btn btn-night btn-wide modal-close" onClick={() => setSheet(null)}>إغلاق</button>
         </Modal>
       )}
     </>

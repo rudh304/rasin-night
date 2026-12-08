@@ -32,7 +32,7 @@ export function OrderBoard({
             <li key={i} className={`slot ${text ? 'filled' : ''} ${mark}`}>
               <span className="slot-n" aria-hidden="true">{i + 1}</span>
               {text && !done ? (
-                <button type="button" className="slot-btn" onClick={() => setPlaced(p => p.filter((_, k) => k !== i))} aria-label={`${text}، انقري لإرجاعه`}>
+                <button type="button" className="slot-btn" onClick={() => setPlaced(p => p.filter((_, k) => k !== i))} aria-label={`${text}، النقر لإرجاعه`}>
                   {text}
                 </button>
               ) : (
@@ -49,7 +49,7 @@ export function OrderBoard({
 
       {!done && (
         <>
-          <p className="hint">انقري العناصر بالترتيب الصحيح:</p>
+          <p className="hint">نقر العناصر بالترتيب الصحيح:</p>
           <div className="pool">
             {pool.map((text, i) =>
               placed.includes(i) ? null : (
@@ -61,7 +61,7 @@ export function OrderBoard({
           </div>
           <div className="row">
             <button type="button" className="btn btn-night" disabled={!placed.length} onClick={() => setPlaced([])}>
-              ابدئي من جديد
+              البدء من جديد
             </button>
             <button type="button" className="btn btn-torch" disabled={placed.length !== items.length} onClick={() => onSubmit(placed.map(i => pool[i]))}>
               تحقّقي
@@ -127,7 +127,7 @@ export function MatchBoard({
 
   return (
     <div className="board">
-      <p className="hint">{done ? 'توصيلك:' : sel === null ? 'انقري طرفًا من العمود الأول، ثم ما يقابله.' : 'الآن انقري ما يقابله في العمود الثاني.'}</p>
+      <p className="hint">{done ? 'توصيلك:' : sel === null ? 'نقر طرف من العمود الأول، ثم ما يقابله.' : 'الآن نقر ما يقابله في العمود الثاني.'}</p>
       <div className="match">
         <ul className="match-col" aria-label="العمود الأول">
           {left.map(p => {
@@ -164,7 +164,7 @@ export function MatchBoard({
       {!done && (
         <div className="row">
           <button type="button" className="btn btn-night" disabled={!order.length} onClick={() => { setLinks({}); setSel(null) }}>
-            ابدئي من جديد
+            البدء من جديد
           </button>
           <button type="button" className="btn btn-torch" disabled={order.length !== pairs.length} onClick={() => onSubmit(pairs.map((_, p) => right[links[p]]))}>
             تحقّقي

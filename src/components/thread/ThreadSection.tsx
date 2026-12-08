@@ -76,7 +76,7 @@ function segments(text: string, ctx: Ctx): ReactNode[] {
 function Blot({ children, label }: { children: ReactNode; label: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <button type="button" className={open ? 'blot on' : 'blot'} data-check="b" aria-label={open ? label : 'كلمة محجوبة بالحبر، اضغطي لمسحها'} onClick={() => setOpen(o => !o)}>
+    <button type="button" className={open ? 'blot on' : 'blot'} data-check="b" aria-label={open ? label : 'كلمة محجوبة بالحبر، الضغط لمسحها'} onClick={() => setOpen(o => !o)}>
       {children}
     </button>
   )
@@ -186,7 +186,7 @@ function ThreadBlock({ b }: { b: Block }) {
     case 'study':
       return (
         <div className="t-trap" data-check-tag="مذاكرة">
-          <span className="hand-label">انتبهي</span>
+          <span className="hand-label">انتباه</span>
           <AnnCtx.Provider value={{ ...ctx, trap: true }}><ThreadBlocks blocks={b.c} /></AnnCtx.Provider>
         </div>
       )
@@ -224,7 +224,7 @@ function XRef({ n, c }: { n: number; c: Inline[] }) {
   return (
     <p className="t-xref" data-check-tag="رابط">
       <ThreadInlines c={c} />{' '}
-      <Link to={`/ch/${n}`} className="t-link">انتقلي إلى {target ? target.title : `الفصل ${n}`}</Link>
+      <Link to={`/ch/${n}`} className="t-link">الانتقال إلى {target ? target.title : `الفصل ${n}`}</Link>
     </p>
   )
 }
@@ -344,7 +344,7 @@ function Compare({ intro, table }: { intro: Inline[]; table: Table }) {
   }
   const veil = (r: number, j: number, cell: Cell) =>
     hidden.has(j) && !shown.has(`${r}:${j}`) ? (
-      <button type="button" className="blot-cell" aria-label={`${plain(table.head[j])}: مخفي، اضغطي لكشفه`} onClick={() => setShown(s => new Set(s).add(`${r}:${j}`))}>
+      <button type="button" className="blot-cell" aria-label={`${plain(table.head[j])}: مخفي، الضغط لكشفه`} onClick={() => setShown(s => new Set(s).add(`${r}:${j}`))}>
         <span aria-hidden="true"><ThreadInlines c={cell} /></span>
       </button>
     ) : (
@@ -359,7 +359,7 @@ function Compare({ intro, table }: { intro: Inline[]; table: Table }) {
       <p className="t-tools" role="group" aria-label="إخفاء عمود للاختبار">
         {faces.map(j => (
           <button key={j} type="button" className="t-toggle" aria-pressed={hidden.has(j)} onClick={() => toggle(j)}>
-            {hidden.has(j) ? <Eye size={18} /> : <EyeSlash size={18} />} {hidden.has(j) ? 'أظهري' : 'اخفي'}: {plain(table.head[j])}
+            {hidden.has(j) ? <Eye size={18} /> : <EyeSlash size={18} />} {hidden.has(j) ? 'إظهار' : 'إخفاء'}: {plain(table.head[j])}
           </button>
         ))}
       </p>
@@ -517,7 +517,7 @@ export function ThreadSection({ s }: { s: Section }) {
         <p className="t-meta">
           {s.pages ? <span className="t-page" data-check="page">ص {s.pages}</span> : <span className="hand-label" data-check-tag="مذاكرة">للتذكر</span>}
           <button type="button" className="t-btn" aria-pressed={redact} onClick={() => setRedact(r => !r)}>
-            {redact ? <Eye size={20} /> : <EyeSlash size={20} />} {redact ? 'اكشفي الكلمات' : 'احجبي الكلمات'}
+            {redact ? <Eye size={20} /> : <EyeSlash size={20} />} {redact ? 'كشف الكلمات' : 'حجب الكلمات'}
           </button>
         </p>
         {done && <span className="stamp-done" aria-hidden="true">تم</span>}
@@ -547,7 +547,7 @@ export function InkLegend() {
       <span className="ink-term">مصطلح</span>
       <span className="ink-key">كلمة مميزة</span>
       <span className="ink-example"><HandArrow />مثال</span>
-      <span className="t-trap-sample">انتبهي</span>
+      <span className="t-trap-sample">انتباه</span>
       <span className="ink-num">رقم</span>
       <span className="t-discuss-sample">؟ نقاش</span>
     </p>

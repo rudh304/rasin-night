@@ -28,7 +28,7 @@ export function SrcLink({ src }: { src: Source | null }) {
   if (!src) return null
   return (
     <Link className="src-link" to={`/ch/${src.ch}#${src.sectionId}`}>
-      راجعي القسم {src.num} · {src.pages ? `ص ${src.pages}` : 'للتذكر'}
+      مراجعة القسم {src.num} · {src.pages ? `ص ${src.pages}` : 'للتذكر'}
     </Link>
   )
 }

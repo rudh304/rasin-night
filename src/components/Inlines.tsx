@@ -11,7 +11,7 @@ function Bar({ children, label }: { children: ReactNode; label: string }) {
       type="button"
       className={open ? 'bar on' : 'bar'}
       data-check="b"
-      aria-label={open ? label : 'كلمة محجوبة، اضغطي لكشفها'}
+      aria-label={open ? label : 'كلمة محجوبة، الضغط لكشفها'}
       onClick={() => setOpen(o => !o)}
     >
       {children}
