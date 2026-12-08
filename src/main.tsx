@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes, useLocation, useNavigate, useParams } fro
 import chapters from 'virtual:content'
 import { ChapterView } from './pages/ChapterView'
 import { IndexView } from './pages/IndexView'
+import { Gate, LAB_GATE } from './story/Gate'
 import { requestGyro } from './story/gyro'
 import { patch, story } from './story/state'
 import './styles.css'
@@ -57,9 +58,12 @@ createRoot(document.getElementById('root')!).render(
         <Route
           path="/lab/*"
           element={
-            <Suspense fallback={<p className="loading">تُفتح غرفة التحقيق…</p>}>
-              <LabRoutes />
-            </Suspense>
+            // مدخلها لمن في القصة فقط؛ من وضع المذاكرة تُفتح مباشرة
+            <Gate id={LAB_GATE} when={story.get().arrived} name="غرفة التحقيق" sub="مفتوحة دائمًا" zone="#F2C94C">
+              <Suspense fallback={<p className="loading">تُفتح غرفة التحقيق…</p>}>
+                <LabRoutes />
+              </Suspense>
+            </Gate>
           }
         />
         <Route

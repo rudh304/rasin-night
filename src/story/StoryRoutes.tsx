@@ -2,19 +2,20 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import Ending from './Ending'
+import { Gate, use3d } from './Gate'
 import Room, { unlocked } from './Room'
+import { ROOMS, zoneColor } from './rooms'
 import { story } from './state'
-import { hasWebGL } from './webgl'
 import { ROOM_NAMES } from './script'
+import { ar } from './useRoom'
 import { useTitle } from '../useTitle'
 
 /** ثلاثي الأبعاد: three.js يُحمَّل هنا فقط، وعند الحاجة */
 const World3D = lazy(() => import('./World3D'))
 
-/** ثلاثي الأبعاد هو الأساس؛ الثنائية عند «نسخة خفيفة» أو غياب WebGL أو ضعف الأداء */
-export const use3d = (s: { light: boolean; weak3d: boolean }) => hasWebGL() && !s.light && !s.weak3d
+export { use3d }
 
-/** الغرف المبنية بثلاثي الأبعاد حتى الآن */
+/** الاستقبال وحده مشهد كامل؛ لبقية الفصول مدخل ثلاثي الأبعاد ثم محتواها */
 const ROOMS_3D = [1]
 
 /** أول فصل لم يُفتح بابه */
@@ -38,7 +39,11 @@ function RoomRoute() {
     )
   }
   // مفتاح الغرفة: الانتقال لغرفة أخرى يبدأ حالتها من جديد
-  return <Room key={n} ch={n} />
+  return (
+    <Gate key={n} id={n} when={n > 1} name={ROOM_NAMES[n - 1]} sub={`الفصل ${ar(n)}`} zone={zoneColor(ROOMS[n - 1])}>
+      <Room ch={n} />
+    </Gate>
+  )
 }
 
 /** الختام بعد باب الفصل السابع فقط */

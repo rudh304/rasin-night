@@ -193,3 +193,33 @@
 .w-notes button { width: 100%; min-height: 48px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: inherit; font: 15px Alexandria, sans-serif; text-align: start; }
 .w-notes button.seen { border-color: #6CC296; }
 .w-notes small { font-size: 13px; opacity: 0.75; }
+
+/* ───────── المدخل: اسم الغرفة أسفل الشاشة زرًّا، ووميض بلون المنطقة إلى المحتوى ───────── */
+.ent-wait { position: fixed; inset: 0; background: #0F1416; }
+.ent-cta {
+  position: absolute;
+  inset-inline: 16px;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  margin-inline: auto;
+  max-width: 420px;
+  min-height: 44px;
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(15, 20, 22, 0.55);
+  color: #EEF3F8;
+  font: 700 18px/1.4 Alexandria, sans-serif;
+  text-align: center;
+  box-shadow: inset 0 -3px 0 var(--zone);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.ent-cta small { font-weight: 500; font-size: 13.5px; color: #B9C6D3; }
+.ent-cta.on { opacity: 1; pointer-events: auto; }
+.ent-skip { position: absolute; inset: 0; border: 0; background: transparent; }
+.ent-flash { position: fixed; inset: 0; z-index: 60; pointer-events: none; animation: ent-flash 0.6s ease-out forwards; }
+@keyframes ent-flash { from { opacity: 0.85; } to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .ent-flash { animation-duration: 0.01s; } .ent-cta { transition: none; } }

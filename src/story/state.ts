@@ -28,6 +28,8 @@ export interface Story {
   door: Record<string, DoorRecord>
   /** مشاهد الغرف التي عُرضت: رقم الفصل */
   scenes: number[]
+  /** المداخل ثلاثية الأبعاد التي عُبرت: رقم الفصل، و8 لغرفة التحقيق */
+  gates: number[]
   /** الختام */
   caught: boolean
   /** اسم الخريجة: في الجهاز فقط ولا يُرسل */
@@ -55,6 +57,7 @@ export const DEFAULT_STORY: Story = {
   doors: [],
   door: {},
   scenes: [],
+  gates: [],
   caught: false,
   gradName: '',
   finished: false,
