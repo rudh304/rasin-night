@@ -12,6 +12,7 @@ import './components/thread/thread.css'
 
 const LabRoutes = lazy(() => import('./lab/LabRoutes'))
 const StoryRoutes = lazy(() => import('./story/StoryRoutes'))
+const Plot = lazy(() => import('./story/Plot'))
 const StartScreen = lazy(() => import('./story/Start').then(m => ({ default: m.StartScreen })))
 
 function ScrollToTarget() {
@@ -37,6 +38,7 @@ function Home() {
             // بلا WebGL: «جولة سريعة» مباشرة
             onEnter={() => { patch(() => ({ introSeen: true })); if (hasWebGL()) navigate('/story') }}
             onStudy={() => patch(() => ({ introSeen: true }))}
+            onPlot={() => navigate('/plot')}
           />
         </Suspense>
       )}
@@ -71,6 +73,14 @@ createRoot(document.getElementById('root')!).render(
           element={
             <Suspense fallback={<p className="loading">يُفتح رَصين…</p>}>
               <StoryRoutes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/plot"
+          element={
+            <Suspense fallback={<p className="loading">يُفتح الملف…</p>}>
+              <Plot />
             </Suspense>
           }
         />

@@ -5,7 +5,8 @@ import { reduced } from './pieces'
 import { arm, sfx, vibrate } from './sound'
 import './world3d.css'
 
-export default function Entrance({ name, sub, zone, onDone }: { name: string; sub: string; zone: string; onDone: () => void }) {
+/** auto: «نظرة على الحبكة» — الباب ينفتح وحده بعد التحميل */
+export default function Entrance({ name, sub, zone, onDone, auto = false }: { name: string; sub: string; zone: string; onDone: () => void; auto?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<EntranceEngine | null>(null)
   const done = useRef(onDone)
@@ -45,6 +46,11 @@ export default function Entrance({ name, sub, zone, onDone }: { name: string; su
   // نقرة الباب يكتشفها المحرك
   const openRef = useRef(open)
   openRef.current = open
+  useEffect(() => {
+    if (!auto || !loaded) return
+    const t = setTimeout(() => openRef.current(), 350)
+    return () => clearTimeout(t)
+  }, [auto, loaded])
 
   return (
     <div className={`world3d entrance ${loaded ? 'ready' : ''}`}>
@@ -58,7 +64,7 @@ export default function Entrance({ name, sub, zone, onDone }: { name: string; su
         <b>{name}</b>
         <small>{sub} · نقر الباب للدخول</small>
       </button>
-      {opening && <button type="button" className="ent-skip" onClick={open} aria-label="تخطّي الدخول" />}
+      {opening && !auto && <button type="button" className="ent-skip" onClick={open} aria-label="تخطّي الدخول" />}
     </div>
   )
 }

@@ -189,7 +189,8 @@
 }
 
 /* ───────── الختام ───────── */
-.ending { max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--night); }
+.ending { max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: 1fr; background: var(--night); }
+.ending > .sc-top + .stage, .ending > .stage { grid-row: 1; }
 .stage {
   position: relative; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 20px 16px calc(24px + var(--safe-b));
   background: radial-gradient(circle at 50% 35%, #1d272b, #0a0e0f 70%); transition: background 0.6s;
@@ -336,7 +337,7 @@
 
 /* ───────── ما بعد الختام: بأسلوب «الخيط الأحمر»، بلا صناديق ولا ورق أبيض ───────── */
 .ending-done { display: block; }
-.done { position: relative; min-height: 70dvh; display: grid; align-content: center; justify-items: center; gap: 26px; padding: 72px var(--gutter) 24px; text-align: center; }
+.end-page { position: relative; min-height: 70dvh; display: grid; align-content: center; justify-items: center; gap: 26px; padding: 72px var(--gutter) 24px; text-align: center; }
 .done-thread {
   position: absolute; top: 0; bottom: 0; left: 50%; width: 26px; margin-left: -13px; opacity: 0.55; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 120'%3E%3Cpath d='M13 0C3 20 23 40 13 60S3 100 13 120' fill='none' stroke='%23E0442C' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-y center top / 26px 120px;
@@ -347,3 +348,4 @@
   min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; border: 0; background: none;
   color: var(--ink); font: 16px var(--read); text-decoration: underline; text-decoration-color: #E0442C; text-underline-offset: 6px; text-decoration-thickness: 2px; cursor: pointer;
 }
+.start-plot { justify-self: center; width: auto !important; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #c9d3d6; font: 14px Alexandria, sans-serif; text-decoration: underline; text-underline-offset: 5px; }

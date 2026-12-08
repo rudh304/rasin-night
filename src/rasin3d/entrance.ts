@@ -67,6 +67,10 @@ export class EntranceEngine {
   private spill: THREE.PointLight
   private pool: THREE.Mesh
   private led: THREE.MeshBasicMaterial
+  private face: THREE.MeshBasicMaterial | null = null
+  private strips: THREE.MeshBasicMaterial[] = []
+  /** سرعة الانفتاح («نظرة على الحبكة» أسرع) */
+  rate = 1
   private yaw = 0
   private pitch = 0
   private opening = -1
@@ -147,6 +151,7 @@ export class EntranceEngine {
       const base = box(0.05, 0.1, L, black)
       base.position.set(sx * (W / 2 - 0.03), 0.05, L / 2 - 0.2)
       const strip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, L - 0.4), glow(zone, 1.5))
+      this.strips.push(strip.material as THREE.MeshBasicMaterial)
       strip.position.set(sx * (W / 2 - 0.22), 0.01, L / 2)
       s.add(w, wain, base, strip)
       // أعمدة رفيعة تقسم الجدار، كل مترين
@@ -201,7 +206,8 @@ export class EntranceEngine {
     // لوحة الاسم مضيئة فوق الباب
     const plate = box(1.7, 0.45, 0.05, black, 0.015)
     plate.position.set(0, DOOR_H + 0.42, 0.03)
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshBasicMaterial({ map: sign, toneMapped: false, color: new THREE.Color(0.95, 0.95, 0.95) }))
+    this.face = new THREE.MeshBasicMaterial({ map: sign, toneMapped: false, color: new THREE.Color(0.95, 0.95, 0.95) })
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), this.face)
     face.position.set(0, DOOR_H + 0.42, 0.06)
     s.add(plate, face)
 
@@ -220,6 +226,28 @@ export class EntranceEngine {
     warm.rotation.x = -Math.PI / 2
     warm.position.set(0, 0.006, 1.0)
     s.add(warm)
+  }
+
+  /** المشهد نفسه لغرفة أخرى، دون بناء محرك جديد («نظرة على الحبكة»: المداخل السبعة تباعًا) */
+  async retarget(name: string, sub: string, zone: string, onDone: () => void) {
+    const sign = await signTexture(name, sub, zone)
+    if (this.face) { this.face.map?.dispose(); this.face.map = sign; this.face.needsUpdate = true }
+    this.opts = { ...this.opts, name, sub, zone }
+    this.ev = { ...this.ev, onDone }
+    const z = new THREE.Color(zone)
+    this.spill.color.copy(z)
+    this.spill.intensity = 0
+    ;(this.beyond.material as THREE.MeshBasicMaterial).color.copy(z).multiplyScalar(0.05)
+    ;(this.pool.material as THREE.MeshBasicMaterial).color.copy(z)
+    ;(this.pool.material as THREE.MeshBasicMaterial).opacity = 0
+    for (const m of this.strips) m.color.set(zone).multiplyScalar(1.5)
+    this.led.color.set(C.z4).multiplyScalar(1.4)
+    this.hinge.rotation.y = 0
+    this.camera.position.set(0, EYE, START)
+    this.bloom.strength = 0.45
+    this.yaw = this.pitch = 0
+    this.opening = -1
+    this.finished = false
   }
 
   /** الانفتاح؛ والنقرة الثانية تتخطاه */
@@ -295,7 +323,7 @@ export class EntranceEngine {
     let yaw = this.yaw
     let pitch = this.pitch
     if (this.opening >= 0) {
-      this.opening += dt
+      this.opening += dt * this.rate
       const o = this.opening
       const e = (a: number, b: number) => THREE.MathUtils.smootherstep(o, a, b)
       // الباب (0–1ث)، الضوء معه، ثم تتقدم العين وتستقيم نحو الباب (0.5–2.2ث)

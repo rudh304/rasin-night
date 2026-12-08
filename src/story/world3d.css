@@ -324,3 +324,45 @@
 .w-progress-meter { height: 5px; border-radius: 3px; background: #26323a; overflow: hidden; }
 .w-progress-meter span { display: block; height: 100%; background: var(--ok); }
 .lift-start { width: 100%; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+
+/* ───────── «نظرة على الحبكة» (CHANGES-5 §5) ───────── */
+.plot { position: fixed; inset: 0 0 auto; height: 100dvh; z-index: 40; overflow: hidden; background: #05080a; color: var(--ink); }
+.plot-bar {
+  position: fixed; z-index: 80; top: 0; inset-inline: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 10px 8px; pointer-events: none;
+}
+.plot-bar > * { pointer-events: auto; }
+.plot-close, .plot-next { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(15, 20, 22, 0.7); color: #fff; font: 600 14px Alexandria, sans-serif; }
+.plot-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; }
+.plot-dots li { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
+.plot-dots li.done { background: #6CC296; }
+.plot-dots li.now { background: #F2C94C; }
+.plot-gate { position: absolute; inset: 0; }
+.plot-gate img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; animation: start-shot 5s ease-out both; }
+.plot-cap { position: absolute; inset-inline: 0; bottom: max(40px, env(safe-area-inset-bottom)); margin: 0; text-align: center; font: 600 22px Alexandria, sans-serif; text-shadow: 0 2px 14px #000; animation: plot-fade 1.2s 0.6s both; }
+@keyframes plot-fade { from { opacity: 0; } }
+.plot-stage { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #1d2a33, #070b0d 70%); animation: plot-fade 0.8s both; }
+.plot-om { width: min(70vw, 280px); margin-top: -18dvh; }
+.plot-om svg, .plot-mizlaj svg { display: block; width: 100%; }
+.plot-card { position: absolute; width: 74px; top: 50%; left: 50%; margin-left: -37px; animation: plot-card 1.4s 1.2s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+@keyframes plot-card { from { transform: translateY(-80px) scale(0.6); opacity: 0; } }
+.plot-mizlaj { width: min(46vw, 190px); margin-top: -16dvh; }
+.plot-phone { z-index: 1; }
+.plot-thread { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 18% 12px 40px; background: linear-gradient(transparent, rgba(5, 9, 22, 0.7) 30%); }
+.plot-from { margin: 0 0 4px; text-align: center; font-size: 13px; opacity: 0.8; }
+.plot-doors { position: absolute; inset: 0; }
+.plot-count { position: absolute; z-index: 3; inset-inline: 0; bottom: max(14px, env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 13px; color: #9FB8D6; }
+.plot-doors .ent-cta { display: none; }
+.plot-door2d { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 18px; background: radial-gradient(circle at 50% 45%, #1d2a33, #070b0d 70%); perspective: 800px; }
+.plot-door2d-leaf { width: 120px; height: 200px; border: 6px solid #3a4549; background: linear-gradient(100deg, #5c6a70, #3f4c52); transform-origin: right; animation: plot-door 1.2s 0.2s ease-in forwards; box-shadow: 0 0 0 200px transparent; }
+@keyframes plot-door { to { transform: rotateY(70deg); box-shadow: -30px 0 60px var(--zone); } }
+.plot-door2d p { margin: 0; display: grid; text-align: center; }
+.plot-door2d small { color: var(--zone); }
+.shot-ending .ending { min-height: 100dvh; }
+.plot-end { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 28px; padding: 0 24px; text-align: center; }
+.plot-end .btn { position: relative; max-width: 420px; }
+.plot-end-t { position: relative; margin: 0; padding: 6px 10px; background: #05080a; font-size: 30px; }
+.shot-ending { overflow-y: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .plot-gate img, .plot-cap, .plot-stage, .plot-card, .plot-door2d-leaf { animation: none; }
+}

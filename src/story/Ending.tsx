@@ -37,10 +37,13 @@ export default function Ending({ preview = false, onFinish }: { preview?: boolea
       window.removeEventListener('keydown', once)
     }
   }, [])
-  // في «نظرة على الحبكة» يُقبض على النسيان وحده
+  // في «نظرة على الحبكة» تمضي المشاهد وحدها، ونقرة تسبقها
   useEffect(() => {
-    if (!preview || step !== 'catch') return
-    const t = setTimeout(catchIt, reduced() ? 300 : 1600)
+    if (!preview) return
+    const next: Partial<Record<Step, () => void>> = { catch: catchIt, caught: () => go('file'), exit1: () => go('exit2'), exit2: () => go('epilogue') }
+    const f = next[step]
+    if (!f) return
+    const t = setTimeout(f, reduced() ? 400 : step === 'catch' ? 1500 : step === 'caught' ? 1800 : 2300)
     return () => clearTimeout(t)
   })
 
@@ -82,7 +85,7 @@ export default function Ending({ preview = false, onFinish }: { preview?: boolea
     return (
       <div className="ending ending-done">
         <div className="sc-top"><StoryMenu /></div>
-        <main className="done">
+        <main className="end-page">
           <span className="done-thread" aria-hidden="true" />
           <h1 className="done-h">{ENDING.caught}</h1>
           <nav className="done-links" aria-label="بعد الختام">
@@ -138,7 +141,7 @@ export default function Ending({ preview = false, onFinish }: { preview?: boolea
         )}
 
         {/* بعد باب مِزلاج: منشور رغد، و«إغلاق» يكمل إلى صفحة الختام */}
-        {step === 'epilogue' && <Epilogue onDone={() => go('done')} />}
+        {step === 'epilogue' && <Epilogue auto={preview} onDone={() => go('done')} />}
       </section>
     </div>
   )
@@ -186,7 +189,7 @@ function CaseFile({ auto, onDone }: { auto: boolean; onDone: () => void }) {
 
 function AutoNext({ onDone }: { onDone: () => void }) {
   useEffect(() => {
-    const t = setTimeout(onDone, reduced() ? 600 : 2600)
+    const t = setTimeout(onDone, reduced() ? 600 : 2200)
     return () => clearTimeout(t)
   })
   return null

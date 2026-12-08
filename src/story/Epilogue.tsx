@@ -20,7 +20,8 @@ function Avatar({ className = '' }: { className?: string }) {
     : <img className={`ep-avatar ${className}`} src="/avatar.jpg" alt="" onError={() => setBroken(true)} />
 }
 
-export function Epilogue({ onDone }: { onDone: () => void }) {
+/** auto: «نظرة على الحبكة» — الإشعار يُفتح وحده، والمنشور ينتهي وحده */
+export function Epilogue({ onDone, auto = false }: { onDone: () => void; auto?: boolean }) {
   const still = useMemo(reduced, [])
   const [up, setUp] = useState(false)
   const [post, setPost] = useState(false)
@@ -77,6 +78,11 @@ export function Epilogue({ onDone }: { onDone: () => void }) {
     if (lastOn) lastRef.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
   }, [lastOn, still])
   const all = () => { setShown(n); setLastOn(true) }
+  useEffect(() => {
+    if (!auto) return
+    const t = !post ? setTimeout(open, 2200) : lastOn ? setTimeout(onDone, 2600) : null
+    return () => { if (t) clearTimeout(t) }
+  })
 
   return toBody(
     <div className={`ph-layer ${up ? 'up' : ''}`} role="dialog" aria-modal="true" aria-label="الجوال">

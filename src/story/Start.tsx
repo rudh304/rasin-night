@@ -3,7 +3,7 @@ import { INTRO } from './script'
 import { arm } from './sound'
 import './story.css'
 
-export function StartScreen({ onEnter, onStudy }: { onEnter: () => void; onStudy: () => void }) {
+export function StartScreen({ onEnter, onStudy, onPlot }: { onEnter: () => void; onStudy: () => void; onPlot: () => void }) {
   return (
     <div className="start" role="dialog" aria-modal="true" aria-label="رَصين">
       <div className="start-art start-shot" aria-hidden="true"><img src="/intro.jpg" alt="" /></div>
@@ -11,6 +11,7 @@ export function StartScreen({ onEnter, onStudy }: { onEnter: () => void; onStudy
       <div className="start-actions">
         <button type="button" className="btn btn-torch btn-wide" onClick={() => { arm(); onEnter() }}>{INTRO.enter}</button>
         <button type="button" className="btn btn-night btn-wide" onClick={onStudy}>{INTRO.study}</button>
+        <button type="button" className="start-plot" onClick={() => { arm(); onPlot() }}>{INTRO.plot}</button>
       </div>
     </div>
   )
