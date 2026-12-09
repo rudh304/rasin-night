@@ -1,15 +1,14 @@
 // جوالها (CHANGES-4 §6، §10، §11): يرتفع من الصينية إلى يدها ويملأ 88% من ارتفاع الشاشة.
-// شاشة قفل حية (بجعة على بحيرة ليلية)، القضية من رقم مجهول، ثم التذكير، ثم جوال يُستعمل بتطبيقاته الستة.
+// شاشة قفل حية (بجعة على بحيرة ليلية)، القضية من رقم مجهول، ثم جوال يُستعمل بتطبيقاته. ما لم يُقرأ عليه دائرة حمراء بعدده (CHANGES-6 §5).
 // كل النصوص حرفية في script.ts (PHONE وINTRO). الخيارات تُحفظ في الجهاز فقط، ولا يُرسل شيء.
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import chapters from 'virtual:content'
 import monsterUrl from '../../reference/monster.svg?url'
-import { isRecord, persisted } from '../persist'
 import { Mizlaj, OmWaraq, SCARF } from './Characters'
-import { QUOTE } from './quote'
 import { INTRO, MISSION, PHONE } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { reduced, Shadow } from './pieces'
+import { markRead, memory, NOTES, unreadOf } from './phoneMemory'
 import { patch, story } from './state'
 import { toBody } from './portal'
 import './phone.css'
@@ -18,37 +17,6 @@ import './phone.css'
 export function Bold({ text }: { text: string }) {
   return <>{text.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : <Fragment key={i}>{part}</Fragment>))}</>
 }
-
-/** نص التذكير حرفيًا، على شاشة الجوال مباشرة بلا ورقة، والاسم صغير في آخره */
-function ReminderText() {
-  return (
-    <div className="ph-rem">
-      <p className="ph-rem-verse">
-        <span>{INTRO.letter.verse[0]}</span>
-        <span>{INTRO.letter.verse[1]}</span>
-      </p>
-      <p className="ph-rem-poet">{INTRO.letter.poet}</p>
-      <p className="ph-rem-dua">{INTRO.letter.dua}</p>
-      <p className="ph-rem-sign">{INTRO.letter.sign}</p>
-    </div>
-  )
-}
-
-// ───────── ما يُحفظ من الجوال ─────────
-interface PhoneMemory {
-  /** ردود سوسي المختارة (رقمها) */
-  sosi: number[]
-  alarm: boolean
-  /** مربعات الملاحظات: «ملاحظة:بند» → مؤشَّر */
-  checks: Record<string, boolean>
-}
-const memory = persisted<PhoneMemory>(
-  'rasin-night:phone:v2',
-  { sosi: [], alarm: false, checks: {} },
-  (x): x is PhoneMemory => isRecord(x) && Array.isArray(x.sosi),
-  // حقول نسخة أقدم ناقصة: تُكمَّل بقيمها الافتراضية
-  x => Object.assign({ sosi: [], alarm: false, checks: {} }, x),
-)
 
 // ───────── أيقونات أصلية بعمق وتدرج ─────────
 function Icon({ kind }: { kind: 'unknown' | 'chat' | 'cal' | 'alarm' | 'notes' | 'mail' | 'case' | 'adhkar' | 'mission' }) {
@@ -153,12 +121,19 @@ export function Swan() {
   )
 }
 
-type View = 'lock' | 'chat' | 'reminder' | 'home' | 'mail' | 'sosi' | 'cal' | 'alarm' | 'notes' | 'mission'
-/** open غائب: إشعار يُقرأ ولا يفتح شيئًا (الأذكار)؛ keep: لا يخفت مع الإرشاد؛ drop: ينزل الآن */
-type Notice = { key: string; app: string; time: string; body: string; more?: string[]; hot?: boolean; keep?: boolean; drop?: boolean; open?: View }
+type View = 'lock' | 'chat' | 'home' | 'mail' | 'sosi' | 'cal' | 'alarm' | 'notes' | 'mission'
+/**
+ * open غائب: إشعار يُقرأ ولا يفتح شيئًا (الأذكار)؛ keep: لا يخفت مع الإرشاد؛ drop: ينزل الآن.
+ * at: الرسالة أو الملاحظة التي يفتح عليها؛ unread: لم تُقرأ بعد (نقطة حمراء تومض ببطء)
+ */
+type Notice = { key: string; app: string; time: string; body: string; more?: string[]; hot?: boolean; keep?: boolean; drop?: boolean; open?: View; at?: number; unread?: boolean }
+/** التطبيق على الشاشة الرئيسية ← شاشته */
+const APP_VIEW: Record<string, View> = { القضية: 'chat', المهمة: 'mission', البريد: 'mail', المحادثات: 'sosi', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes' }
+/** إشعار القفل ← مفتاح ما يقرؤه في phoneMemory */
+const readKey = (v: View, at?: number) => (v === 'mail' ? `mail:${at ?? 0}` : v === 'notes' ? `note:${at ?? 0}` : v)
 
 /**
- * first: أول مرة (من الصينية): القضية ثم التذكير. onClose: يعود الجوال إلى جيبها (القائمة).
+ * first: أول مرة (أمام البوابة): القضية ثم «المتابعة». onClose: يعود الجوال إلى جيبها (القائمة).
  * onStudy: «جولة سريعة» من المنبّه يفتح وضع المذاكرة فعلًا. app: يُفتح على تطبيق «المهمة» مباشرة («دليل المهمة» في ☰).
  */
 export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; onClose: () => void; onStudy: () => void; app?: 'mission' }) {
@@ -166,7 +141,7 @@ export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; on
   const [view, setView] = useState<View>(app && !first ? app : 'lock')
   // من «دليل المهمة»: الرجوع إلى الشاشة الرئيسية
   const [stack, setStack] = useState<View[]>(app && !first ? ['home'] : [])
-  // القضية: هل قُرئت، وهل نزل التذكير
+  // القضية: هل قُرئت
   const [caseDone, setCaseDone] = useState(!first)
   const [unknown, setUnknown] = useState(false)
   const [up, setUp] = useState(false)
@@ -192,18 +167,30 @@ export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; on
     const t = setTimeout(() => { setOpened(true); go('chat') }, 8000)
     return () => clearTimeout(t)
   })
-  // بعد الرسائل: ينبض التذكير، ثم يظهر «أكملي إلى الاستقبال»
-  const [remReady, setRemReady] = useState(false)
+  // بعد الرسائل: «المتابعة إلى الاستقبال» (صفحة «تذكير» محذوفة، CHANGES-6 §2)
+  const [goReady, setGoReady] = useState(false)
   useEffect(() => {
     if (!first || !caseDone) return
-    const t = setTimeout(() => setRemReady(true), still ? 0 : 1500)
+    const t = setTimeout(() => setGoReady(true), still ? 0 : 1500)
     return () => clearTimeout(t)
   }, [first, caseDone, still])
+  // دعاء الموتى إشعار منبثق في كل فتح للجوال بعد نصف ثانية، وأول مرة بعد قراءة رسالة التحقيق (CHANGES-6 §8)
+  const [banner, setBanner] = useState(false)
+  const bannerDue = useRef(true)
+  useEffect(() => {
+    if (!bannerDue.current || (first && !caseDone)) return
+    bannerDue.current = false
+    const t = setTimeout(() => setBanner(true), 500)
+    return () => { clearTimeout(t); bannerDue.current = true }
+  }, [first, caseDone])
+  // ما قُرئ، والرسالة أو الملاحظة التي يُفتح عليها التطبيق من إشعار القفل
+  const read = memory.use().read
+  const [at, setAt] = useState<number | undefined>(undefined)
   // إغلاقه أول مرة: يصغر ويطير إلى ☰
   const device = useRef<HTMLDivElement>(null)
   const [flyTo, setFlyTo] = useState<string | null>(null)
 
-  const go = (v: View) => { arm(); sfx.click(); if (v === 'chat') setOpened(true); setStack(s => [...s, view]); setView(v) }
+  const go = (v: View, on?: number) => { arm(); sfx.click(); if (v === 'chat') setOpened(true); setAt(on); setStack(s => [...s, view]); setView(v) }
   const back = () => {
     sfx.click()
     if (!stack.length) return close()
@@ -226,11 +213,9 @@ export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; on
   }
 
   const notices: Notice[] = [
-    ...(first && caseDone ? [{ key: 'rem', app: 'المنبّه', time: 'الآن', body: INTRO.reminder, hot: true, open: 'reminder' as View }] : []),
     ...(first && unknown && !caseDone ? [{ key: 'unk', app: PHONE.unknown, time: 'الآن', body: INTRO.messages[0], hot: true, open: 'chat' as View }] : []),
     // الأذكار: واضحة دائمًا، ولا تفتح شيئًا
     ...(salawat ? [{ key: 'salawat', app: PHONE.adhkarApp, time: PHONE.salawat[1], body: PHONE.salawat[0], keep: true, drop: first }] : []),
-    { key: 'maghfira', app: PHONE.adhkarApp, time: PHONE.maghfira[1], body: PHONE.maghfira[0], keep: true },
     // إشعارا سوسي في بطاقة واحدة مكدسة (أحدثهما أعلى)، فلا يُقص شيء على الشاشات الصغيرة
     ...PHONE.notes.reduce<Notice[]>((out, [app, time, body], i) => {
       const prev = out[out.length - 1]
@@ -238,10 +223,10 @@ export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; on
         prev.more = [...(prev.more ?? []), body]
         return out
       }
-      out.push({
-        key: `n${i}`, app, time, body,
-        open: (app.startsWith('سوسي') ? 'sosi' : app === 'المنبّه' ? 'alarm' : app === 'التقويم' ? 'cal' : app === 'البريد' ? 'mail' : 'notes') as View,
-      })
+      const open = (app.startsWith('سوسي') ? 'sosi' : app === 'المنبّه' ? 'alarm' : app === 'التقويم' ? 'cal' : app === 'البريد' ? 'mail' : 'notes') as View
+      // البريد والملاحظات يُفتحان على الرسالة نفسها
+      const on = open === 'mail' ? Math.max(0, PHONE.mail.findIndex(m => m.subject === body)) : open === 'notes' ? Math.max(0, NOTES.findIndex(n => n.text === body)) : undefined
+      out.push({ key: `n${i}`, app, time, body, open, at: on, unread: !read.includes(readKey(open, on)) })
       return out
     }, []),
   ]
@@ -253,32 +238,27 @@ export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; on
           {view === 'lock' && (
             <LockScreen
               notices={notices}
-              onOpen={n => n.open && go(n.open)}
+              onOpen={n => n.open && go(n.open, n.at)}
               onUnlock={() => go('home')}
               guided={first}
               locked={waiting}
               hint={n =>
                 !first ? null
                   : n.key === 'unk' ? <p className="ph-hint">{PHONE.openMessage}</p>
-                    : n.key === 'rem' && remReady ? <button type="button" className="ph-btn ph-go" onClick={close}>{PHONE.toReception}</button>
-                      : null}
+                    : null}
+              action={first && caseDone && goReady ? <button type="button" className="ph-btn ph-go ph-go-alone" onClick={close}>{PHONE.toReception}</button> : null}
             />
           )}
           {view === 'chat' && <CaseChat live={first && !caseDone} onFinish={() => { setCaseDone(true); setStack([]); setView('lock'); vibrate(30) }} />}
-          {view === 'reminder' && (
-            <AppFrame title={INTRO.reminder} onBack={back}>
-              <ReminderText />
-              <button type="button" className="ph-btn" onClick={close}>{first ? PHONE.toReception : PHONE.close}</button>
-            </AppFrame>
-          )}
-          {view === 'home' && <Home onOpen={app => go(({ القضية: 'chat', المهمة: 'mission', البريد: 'mail', المحادثات: 'sosi', التقويم: 'cal', 'المنبّه': 'alarm', الملاحظات: 'notes' } as Record<string, View>)[app])} />}
-          {view === 'mail' && <MailApp onBack={back} />}
+          {view === 'home' && <Home onOpen={app => go(APP_VIEW[app])} />}
+          {view === 'mail' && <MailApp onBack={back} initial={at} />}
           {view === 'sosi' && <SosiApp onBack={back} />}
           {view === 'cal' && <CalendarApp onBack={back} />}
           {view === 'alarm' && <AlarmApp onBack={back} onStudy={() => { close(); onStudy() }} />}
-          {view === 'notes' && <NotesApp onBack={back} />}
+          {view === 'notes' && <NotesApp onBack={back} initial={at} />}
           {view === 'mission' && <MissionApp onBack={back} />}
           <div className="ph-glare" aria-hidden="true" />
+          {banner && <Banner app={PHONE.adhkarApp} time={PHONE.maghfira[1]} body={PHONE.maghfira[0]} still={still} onDone={() => setBanner(false)} />}
           {/* شريط الرجوع: سحب للأعلى أو نقرة */}
           {/* على شاشة القفل: السحب للأعلى يفتح الجوال؛ وفي غيرها رجوع */}
           {!waiting && <HomeBar onBack={view === 'lock' ? () => go('home') : back} />}
@@ -286,6 +266,41 @@ export function PhoneReal({ first, onClose, onStudy, app }: { first: boolean; on
       </div>
       {/* لا «إغلاق» قبل أن تفتح الرسالة أول مرة؛ «تخطي» يبقى في القائمة ☰ */}
       {!waiting && !flyTo && <button type="button" className="ph-close" onClick={close} aria-label={PHONE.close}>{PHONE.close}</button>}
+    </div>
+  )
+}
+
+/**
+ * إشعار منبثق من أعلى الشاشة فوق ما يُعرض (CHANGES-6 §8): 4 ثوانٍ ثم يرتفع، أو بسحبه للأعلى أو نقرة.
+ * لا يفتح شيئًا، بلا صوت ولا اهتزاز، ولا يحجب إلا مساحته. مع تقليل الحركة: تلاشٍ.
+ */
+function Banner({ app, time, body, still, onDone }: { app: string; time: string; body: string; still: boolean; onDone: () => void }) {
+  const [out, setOut] = useState(false)
+  const y0 = useRef<number | null>(null)
+  useEffect(() => {
+    const t = setTimeout(() => setOut(true), 4000)
+    return () => clearTimeout(t)
+  }, [])
+  useEffect(() => {
+    if (!out) return
+    const t = setTimeout(onDone, still ? 250 : 380)
+    return () => clearTimeout(t)
+    // onDone ثابتة لهذا الإشعار
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [out, still])
+  return (
+    <div
+      className={`ph-banner ${out ? 'out' : ''}`}
+      role="status"
+      onPointerDown={e => { y0.current = e.clientY }}
+      onPointerUp={e => { if (y0.current !== null && y0.current - e.clientY > 16) setOut(true); y0.current = null }}
+      onClick={() => setOut(true)}
+    >
+      <Icon kind="adhkar" />
+      <span className="ph-n-text">
+        <span className="ph-n-head"><span>{app}</span><span>{time}</span></span>
+        <span className="ph-n-body">{body}</span>
+      </span>
     </div>
   )
 }
@@ -305,13 +320,15 @@ function HomeBar({ onBack }: { onBack: () => void }) {
 }
 
 /** guided: أول مرة ينبض الإشعار المطلوب وتخفت البقية، وتحته hint. locked: لا يُفتح الجوال قبل الرسالة */
-function LockScreen({ notices, onOpen, onUnlock, guided = false, locked = false, hint }: {
+function LockScreen({ notices, onOpen, onUnlock, guided = false, locked = false, hint, action }: {
   notices: Notice[]
   onOpen: (n: Notice) => void
   onUnlock: () => void
   guided?: boolean
   locked?: boolean
   hint?: (n: Notice) => ReactNode
+  /** زر تحت الإشعارات (أول مرة: «المتابعة إلى الاستقبال») */
+  action?: ReactNode
 }) {
   return (
     <div className={`ph-lock ${guided && notices.some(n => n.hot) ? 'guided' : ''}`}>
@@ -324,7 +341,7 @@ function LockScreen({ notices, onOpen, onUnlock, guided = false, locked = false,
             <>
               <Icon kind={n.key === 'unk' ? 'unknown' : n.app === PHONE.adhkarApp ? 'adhkar' : NOTE_ICON(n.app)} />
               <span className="ph-n-text">
-                <span className="ph-n-head"><span>{n.app}</span><span>{n.time}</span></span>
+                <span className="ph-n-head"><span>{n.app}{n.unread && <i className="ph-unread" aria-label="لم يُقرأ" />}</span><span>{n.time}</span></span>
                 <span className="ph-n-body">{n.body}</span>
                 {n.more?.map(m => <span key={m} className="ph-n-body">{m}</span>)}
               </span>
@@ -339,6 +356,7 @@ function LockScreen({ notices, onOpen, onUnlock, guided = false, locked = false,
           )
         })}
       </ul>
+      {action}
       <Swan />
       {!locked && <button type="button" className="ph-unlock" onClick={onUnlock} aria-label="فتح الجوال" />}
     </div>
@@ -393,6 +411,7 @@ function CaseChat({ live, onFinish }: { live: boolean; onFinish: () => void }) {
 
 function Home({ onOpen }: { onOpen: (app: string) => void }) {
   const sound = story.use().sound
+  const read = memory.use().read
   // كتم الصوت: أيقونة صغيرة على الشاشة الرئيسية (CHANGES-5 §9)
   const toggle = () => { patch(st => ({ sound: !st.sound })); setSound(!sound); if (!sound) sfx.click() }
   return (
@@ -403,16 +422,28 @@ function Home({ onOpen }: { onOpen: (app: string) => void }) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />{sound ? <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" /> : <path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}</svg>
       </button>
       <ul className="ph-apps">
-        {PHONE.apps.map(a => (
-          <li key={a}><button type="button" onClick={() => onOpen(a)}><Icon kind={APP_ICON[a]} /><span>{a}</span></button></li>
-        ))}
+        {PHONE.apps.map(a => {
+          // دائرة حمراء بعدد ما لم يُقرأ، كالجوالات الحقيقية
+          const n = unreadOf(a, read)
+          return (
+            <li key={a}>
+              <button type="button" onClick={() => onOpen(a)} aria-label={n ? `${a} (${n.toLocaleString('ar-SA')} لم يُقرأ)` : undefined}>
+                <span className="ph-icon-wrap"><Icon kind={APP_ICON[a]} />{n > 0 && <b className="ph-badge" aria-hidden="true">{n.toLocaleString('ar-SA')}</b>}</span>
+                <span>{a}</span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )
 }
 
-function MailApp({ onBack }: { onBack: () => void }) {
-  const [open, setOpen] = useState<number | null>(null)
+/** initial: الرسالة التي يفتح عليها إشعار القفل */
+function MailApp({ onBack, initial }: { onBack: () => void; initial?: number }) {
+  const [open, setOpen] = useState<number | null>(initial ?? null)
+  const read = memory.use().read
+  useEffect(() => { if (open !== null) markRead(`mail:${open}`) }, [open])
   const [replied, setReplied] = useState(false)
   if (open !== null) {
     const m = PHONE.mail[open]
@@ -428,7 +459,7 @@ function MailApp({ onBack }: { onBack: () => void }) {
     <AppFrame title="البريد" onBack={onBack}>
       <ul className="ph-list">
         {PHONE.mail.map((m, i) => (
-          <li key={i}><button type="button" onClick={() => setOpen(i)}><strong>{m.from}</strong><span>{m.subject}</span></button></li>
+          <li key={i} className={read.includes(`mail:${i}`) ? '' : 'unread'}><button type="button" onClick={() => setOpen(i)}><strong>{m.from}</strong><span>{m.subject}</span></button></li>
         ))}
       </ul>
     </AppFrame>
@@ -437,6 +468,7 @@ function MailApp({ onBack }: { onBack: () => void }) {
 
 function SosiApp({ onBack }: { onBack: () => void }) {
   const mem = memory.use()
+  useEffect(() => markRead('sosi'), [])
   const [forgot, setForgot] = useState(mem.sosi.length >= 3)
   const pick = (i: number) => {
     if (mem.sosi.includes(i)) return
@@ -473,6 +505,7 @@ function SosiApp({ onBack }: { onBack: () => void }) {
 }
 
 function CalendarApp({ onBack }: { onBack: () => void }) {
+  useEffect(() => markRead('cal'), [])
   // ديسمبر 2026: يبدأ الثلاثاء؛ الأسبوع من الأحد
   const first = new Date(2026, 11, 1).getDay()
   const cells = [...Array(first).fill(null), ...Array.from({ length: 31 }, (_, i) => i + 1)]
@@ -498,6 +531,7 @@ function CalendarApp({ onBack }: { onBack: () => void }) {
 
 function AlarmApp({ onBack, onStudy }: { onBack: () => void; onStudy: () => void }) {
   const mem = memory.use()
+  useEffect(() => markRead('alarm'), [])
   return (
     <AppFrame title="المنبّه" onBack={onBack}>
       <ul className="ph-alarms">
@@ -529,11 +563,13 @@ function AlarmApp({ onBack, onStudy }: { onBack: () => void; onStudy: () => void
   )
 }
 
-function NotesApp({ onBack }: { onBack: () => void }) {
+/** initial: الملاحظة التي يفتح عليها إشعار القفل */
+function NotesApp({ onBack, initial }: { onBack: () => void; initial?: number }) {
   const mem = memory.use()
-  const [open, setOpen] = useState<number | null>(null)
+  const [open, setOpen] = useState<number | null>(initial ?? null)
   const [shake, setShake] = useState(false)
-  const notes = [...PHONE.notesApp, ...(QUOTE.text ? [{ title: QUOTE.author, time: PHONE.quoteTime, text: QUOTE.text, bare: true, quote: true }] : [])] as (typeof PHONE.notesApp[number] & { quote?: boolean })[]
+  const notes = NOTES
+  useEffect(() => { if (open !== null) markRead(`note:${open}`) }, [open])
   if (open !== null) {
     const n = notes[open]
     const key = (j: number) => `${open}:${j}`
@@ -572,7 +608,7 @@ function NotesApp({ onBack }: { onBack: () => void }) {
     <AppFrame title="الملاحظات" onBack={onBack}>
       <ul className="ph-list">
         {notes.map((n, i) => (
-          <li key={i}><button type="button" onClick={() => setOpen(i)}><strong>{n.bare && !n.quote ? n.title : n.title}</strong><span>{n.text ?? n.items?.map(x => x[0]).join(' · ')}</span></button></li>
+          <li key={i} className={mem.read.includes(`note:${i}`) ? '' : 'unread'}><button type="button" onClick={() => setOpen(i)}><strong>{n.bare && !n.quote ? n.title : n.title}</strong><span>{n.text ?? n.items?.map(x => x[0]).join(' · ')}</span></button></li>
         ))}
       </ul>
     </AppFrame>
@@ -585,8 +621,9 @@ function NotesApp({ onBack }: { onBack: () => void }) {
 function missionStep(s: ReturnType<typeof story.get>) {
   const ch1 = chapters.find(c => c.n === 1)!.parts.flatMap(p => p.sections).map(x => x.id)
   const done = [
-    s.arrived || s.phone || (!!s.pos && s.pos[1] < 59),
-    s.phone,
+    // البوابة: وصلت رسالة التحقيق أمامها؛ التفتيش: استُلمت الأغراض أو وصلت الاستقبال (CHANGES-6 §6)
+    s.arrived || s.phone,
+    s.arrived || s.tray === 2,
     s.card,
     s.doors.includes(1) || ch1.every(id => s.evidence.includes(id)),
     s.doors.includes(1),

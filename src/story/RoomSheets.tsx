@@ -26,6 +26,7 @@ export function RoomSheets({ r }: { r: RoomState }) {
           <DoorQuiz
             questions={quizSheet.qs}
             sectionOf={sectionOf}
+            pass={quizSheet.pass}
             passText={r.passText}
             showFirstWrong={!focus && !rec.wrongShown}
             onFirstWrong={r.onFirstWrong}

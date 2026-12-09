@@ -377,3 +377,36 @@
 .card-view-rank { margin: 10px 0 0; font: 700 22px Alexandria, sans-serif; color: #F2C94C; }
 .card-view-doors { margin: 0; font-size: 15px; color: #c9d3d6; }
 .card-view-use { margin: 8px 0 0; font-size: 14px; color: #9FB8D6; }
+
+/* ───────── «باب الردهة» أول مدخل الفصل الثاني (CHANGES-6 §3) ───────── */
+.hall {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 72px 0 calc(32px + env(safe-area-inset-bottom));
+  background: radial-gradient(120% 70% at 50% 0%, #1D2C3D 0%, #0F1416 70%);
+  color: #E2E7E5;
+}
+.hall-door { margin-top: 0; }
+.hall-h { margin: 0 0 6px; font: 600 24px/1.4 Alexandria, sans-serif; color: #fff; }
+.hall-back { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: #9FB8D6; font-size: 14px; }
+
+/* ☰: نقطة حمراء على «الجوال» ما دام فيه ما لم يُقرأ (CHANGES-6 §5) */
+.w-mi-dot {
+  display: inline-block; vertical-align: middle; width: 9px; height: 9px; margin-inline-start: 8px; border-radius: 50%;
+  background: #E5484D; box-shadow: 0 0 0 2px rgba(229, 72, 77, 0.25);
+  animation: ph-blink 2.4s ease-in-out infinite;
+}
+@keyframes ph-blink { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .w-mi-dot { animation: none; } }
+
+/* ملصق النسيان: حقل قصير (CHANGES-6 §4) */
+.poster-form { display: flex; flex-direction: column; gap: 10px; }
+.poster-form label { font-size: 15px; color: #E2E7E5; }
+.poster-in {
+  width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #3A5577; border-radius: 12px;
+  background: #0F1416; color: #fff; font: 600 18px "Playpen Sans Arabic", Alexandria, sans-serif;
+}
+.poster-in:focus { outline: 2px solid #F2C94C; outline-offset: 1px; }
+.poster-note { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; color: #9AA6AA; }

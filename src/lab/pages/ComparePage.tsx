@@ -57,7 +57,7 @@ function Lineup() {
         <>
           <p className="deck-count">{score.all ? `${score.ok} من ${score.all} صحيحة` : `${deck.length} وصفًا`}</p>
           <div className="paper q-paper">
-            <p className="q-meta">{item.src.num} {item.src.title}</p>
+            <p className="q-meta">{item.src.title}</p>
             <div className="clue">
               {item.label && <p className="clue-label"><Inlines c={item.label} /></p>}
               <p className="clue-text"><Inlines c={item.clue} /></p>
@@ -78,7 +78,6 @@ function Lineup() {
             {choice !== null && (
               <div className={`feedback ${choice === item.answer ? 'ok' : 'bad'}`} role="status">
                 <p className="verdict">{choice === item.answer ? '✓ هو بعينه' : '✗ ليس هذا'}</p>
-                <SrcLink src={item.src} />
               </div>
             )}
           </div>

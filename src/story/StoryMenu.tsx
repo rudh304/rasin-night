@@ -12,6 +12,7 @@ import { useDone } from '../progress'
 import { rankOf } from './logic'
 import { Modal } from './Modal'
 import { IdCard } from './pieces'
+import { memory, unreadTotal } from './phoneMemory'
 import { toBody } from './portal'
 import { FLOOR_LABEL, ROOMS, zoneColor } from './rooms'
 import { GUIDE, LOST, LOST_RETURNED, LOST_TITLE, RANKS, ROOM_NAMES } from './script'
@@ -73,6 +74,9 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
     navigate(`/story/${here}#${next.id}`)
   }
   const inLab = pathname.startsWith('/lab')
+  // نقطة حمراء ما دام في الجوال ما لم يُقرأ (CHANGES-6 §5)، وخافت ما دام في صينية التفتيش (§6)
+  const unread = unreadTotal(memory.use().read) > 0
+  const inTray = s.tray === 1 && !s.arrived
 
   const dot = <button type="button" className={`w-dot ${className}`} aria-label="القائمة" aria-expanded={open} onClick={() => { arm(); sfx.click(); setOpen(true) }}>☰</button>
   const rank = RANKS[rankOf(s.doors)]
@@ -84,8 +88,19 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
         <div className="w-menu" role="dialog" aria-modal="true" aria-label="القائمة" onClick={e => e.target === e.currentTarget && close()}>
           <div className="w-menu-card">
             <button type="button" className="w-menu-x" onClick={close} aria-label="إغلاق القائمة">×</button>
-            <button type="button" className="w-mi" onClick={pick(() => showPhone())}>{GUIDE.menu.phone}</button>
-            <button type="button" className="w-mi" onClick={pick(() => showPhone('mission'))}>{GUIDE.menu.mission}</button>
+            {inTray ? (
+              <>
+                <button type="button" className="w-mi" disabled aria-disabled="true">{GUIDE.menu.phone}<small>{GUIDE.inTray}</small></button>
+                <button type="button" className="w-mi" disabled aria-disabled="true">{GUIDE.menu.mission}<small>{GUIDE.inTray}</small></button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="w-mi w-mi-phone" onClick={pick(() => showPhone())}>
+                  <span>{GUIDE.menu.phone}{unread && <i className="w-mi-dot" aria-label="فيه ما لم يُقرأ" />}</span>
+                </button>
+                <button type="button" className="w-mi" onClick={pick(() => showPhone('mission'))}>{GUIDE.menu.mission}</button>
+              </>
+            )}
             <button type="button" className="w-mi" onClick={pick(() => (onNotebook ? onNotebook() : setSheet('notebook')))}>
               {GUIDE.menu.notebook}<small>{ROOM_NAMES[here - 1]} · {ar(sectionsOf(here).filter(x => read(x.id)).length)} من {ar(sectionsOf(here).length)}</small>
             </button>

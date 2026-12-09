@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import Ending from './Ending'
 import { Gate, use3d } from './Gate'
+import { HallDoor } from './HallDoor'
 import StoryChapter from './StoryChapter'
 import { currentChapter } from './StoryMenu'
 import { ROOMS, zoneColor } from './rooms'
@@ -49,6 +50,8 @@ function RoomRoute() {
       </Suspense>
     )
   }
+  // الفصل الثاني: «باب الردهة» بأسئلة الفصل الأول أولًا، مرة واحدة (CHANGES-6 §3)
+  if (n === 2 && !s.hall && !doors.includes(2)) return <HallDoor />
   // بقية الفصول: المدخل أول مرة، ثم صفحة الفصل؛ والمفتاح يبدأ حالة كل فصل من جديد
   return (
     <Gate key={n} id={n} name={ROOM_NAMES[n - 1]} sub={`الفصل ${ar(n)}`} zone={zoneColor(ROOMS[n - 1])}>

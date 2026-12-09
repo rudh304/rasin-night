@@ -13,16 +13,16 @@ import { IdCard, reduced } from './pieces'
 import { RoomSheets } from './RoomSheets'
 import { StoryMenu } from './StoryMenu'
 import { Subtitle } from './Subtitle'
-import { GUIDE, MIZLAJ, OM, PAPERS, PHONE } from './script'
+import { GUIDE, MIZLAJ, OM, PAPERS, PHONE, POSTER, POSTER_MAX } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
-import { patch, story } from './state'
+import { patch, poster, story } from './state'
 import { ar, useRoom } from './useRoom'
 import './story.css'
 import './world3d.css'
 
 /** أسماء ما يُلمس، تظهر صغيرة تحته (أماكن في رَصين، لا محتوى) */
 const NAMES: Record<string, string> = {
-  phone: 'الجوال', om: 'أم ورق', mizlaj: 'العم مِزلاج', reader: 'قارئ الباب', door: 'الباب',
+  tray: 'صينية التفتيش', poster: 'ملصق فارغ', om: 'أم ورق', mizlaj: 'العم مِزلاج', reader: 'قارئ الباب', door: 'الباب',
   's-1.1': 'لوحة الإرشاد', 's-1.2': 'شاشات الاستقبال', 's-1.3': 'نافذة غرفة التحكم', 's-1.4': 'البوابات الدوارة',
   's-1.5': 'ملف على المكتب', 's-1.6': 'جهاز الأشعة', 's-1.7': 'كاميرا المراقبة', 's-1.8': 'بوابة كشف المعادن',
   's-1.9': 'نافذة التحكم', 's-1.10': 'لوحة المطلوبين',
@@ -30,6 +30,8 @@ const NAMES: Record<string, string> = {
 const OM_AT = HOTS.find(h => h.id === 'om')!.at
 const LOBBY_START: [number, number, number] = [43.6, 33.6, Math.PI / 2 * -1]
 const GATE_START: [number, number, number] = [43, 63, 0]
+/** خط التفتيش: بعده تُستلم الأغراض */
+const CHECK_Z = 37.9
 const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
 
 export default function World3D() {
@@ -54,23 +56,32 @@ export default function World3D() {
   const [phoneApp, setPhoneApp] = useState<'mission' | undefined>(undefined)
   const [notebook, setNotebook] = useState(false)
   const [knockBusy, setKnockBusy] = useState(false)
-
-  const ringing = !s.phone && (area === 'security' || area === 'lobby')
+  // صينية التفتيش (CHANGES-6 §6): خرجت من الجهاز، وهل عبرت خط التفتيش
+  const [trayReady, setTrayReady] = useState(false)
+  const [pastCheck, setPastCheck] = useState(() => !!s.pos && s.pos[1] < CHECK_Z)
+  // ملصق النسيان (§4)
+  const posterText = poster.use()
+  const [posterOpen, setPosterOpen] = useState(false)
+  const trayStage = s.arrived ? 2 : s.tray
   const order = useMemo(() => sections.map(x => x.id), [sections])
   const unseen = order.filter(id => !s.evidence.includes(id))
   const glow = s.card && !beat ? unseen[0] ?? null : null
+  // الصينية تُلمس قبل وضع الأغراض، ثم بعد العبور لاستلام الجوال فقط
+  const trayOff = trayStage === 2 || (trayStage === 1 && !pastCheck)
   const hidden = useMemo(() => new Set([
-    ...(s.phone ? ['phone'] : []),
-    ...(s.card ? [] : ['reader', 'door', ...order]),
-  ]), [s.phone, s.card, order])
+    ...(trayOff ? ['tray'] : []),
+    ...(s.card ? [] : ['reader', 'door', 'poster', ...order]),
+  ]), [trayOff, s.card, order])
 
   const state: RealState = {
     covering,
     mizlajAwake,
     mizlajBusy: mizlajAlert || knockBusy,
     omBusy: beat?.who === 'om' || beat?.who === 'card' || omShake,
-    ringing,
-    phoneTaken: s.phone,
+    gateShut: !s.phone && !s.arrived,
+    tray: trayStage,
+    checkpoint: !s.arrived && s.tray === 0,
+    poster: posterText,
     glow,
     hidden,
   }
@@ -81,10 +92,13 @@ export default function World3D() {
   const z = s.pos?.[1] ?? GATE_START[1]
   let guide = ''
   if (!s.arrived) {
-    if (area === 'outside' && z > 59.4) guide = !looked ? (touch ? GUIDE.look : 'السحب أو النقر للنظر حولك') : !walkedFar ? (touch ? GUIDE.walk : 'المشي بالأسهم أو WASD') : GUIDE.entrance
+    // قبل الرسالة: الجوال يرتفع وحده أمام البوابة، فلا تعليمة
+    if (!s.phone) guide = ''
+    else if (area === 'outside' && z > 59.4) guide = !looked ? (touch ? GUIDE.look : 'السحب أو النقر للنظر حولك') : !walkedFar ? (touch ? GUIDE.walk : 'المشي بالأسهم أو WASD') : GUIDE.entrance
     else if (area === 'outside') guide = GUIDE.entrance
-    else if (ringing && area === 'security') guide = GUIDE.ring
-    else if (s.phone) guide = GUIDE.reception
+    else if (s.tray === 0) guide = area === 'security' ? GUIDE.tray : GUIDE.entrance
+    else if (s.tray === 1 && pastCheck && trayReady) guide = GUIDE.collect
+    else guide = GUIDE.reception
   } else if (s.card && !beat) {
     if (!s.evidence.length) guide = GUIDE.clue
     else if (covering && focusId === 'mizlaj') guide = MIZLAJ.knockHint
@@ -97,16 +111,35 @@ export default function World3D() {
   const pick = useRef((_: string) => {})
   pick.current = (id: string) => {
     arm()
-    if (id === 'phone') { sfx.click(); setPhoneApp(undefined); setPhoneOpen(true); return }
+    if (id === 'tray') {
+      const st = story.get()
+      // الأغراض في الصينية: تسقط واحدًا بعد الآخر ثم تعبر الجهاز (المحرك)
+      if (st.tray === 0) { sfx.click(); vibrate(15); patch(() => ({ tray: 1 })); return }
+      if (st.tray === 1 && trayReady) return collect()
+      return
+    }
+    if (id === 'poster') { sfx.click(); setPosterOpen(true); return }
     if (id === 'om') return tapOm()
     if (id === 'mizlaj') return knock()
     if (id === 'reader') return s.card ? toReader() : undefined
     if (id === 'door') return doorOpen ? goNext() : s.card ? toReader() : undefined
     if (id.startsWith('s-')) return openEvidence(id)
   }
+  /** استلام الجوال من الصينية: يعود إلى ☰، وبقية الأغراض تبقى فيها */
+  const collect = () => {
+    sfx.click()
+    vibrate(15)
+    patch(() => ({ tray: 2 }))
+    setTip(GUIDE.phoneBack)
+  }
   const arrive = useRef(() => {})
-  // لا وصول إلى الاستقبال قبل أن يظهر الجوال
-  arrive.current = () => { const st = story.get(); if (!st.arrived && st.phone) patch(() => ({ arrived: true })) }
+  // تصل الاستقبال بعد رسالة البوابة؛ وإن تجاوزت الصينية دون استلام الجوال يعود إليها تلقائيًا
+  arrive.current = () => {
+    const st = story.get()
+    if (st.arrived || !st.phone) return
+    patch(() => ({ arrived: true, tray: 2 }))
+    if (st.tray === 1) setTip(GUIDE.phoneBack)
+  }
 
   useEffect(() => {
     const el = canvas.current
@@ -119,10 +152,13 @@ export default function World3D() {
       onDoor: () => { sfx.door(); vibrate(20) },
       onStep: () => sfx.step(),
       onLooked: () => setLooked(true),
+      onDrop: () => sfx.drop(),
+      onTrayReady: () => setTrayReady(true),
       onWalked: m => {
         if (m > 2.5) setWalkedFar(true)
         // تصل الاستقبال حين تقترب من أم ورق: يبدأ لقاؤها
         const [x, zz] = e.where()
+        setPastCheck(zz < CHECK_Z)
         if (Math.hypot(x - OM_AT[0], zz - OM_AT[2]) < 3.6) arrive.current()
       },
     }, stateRef.current, { label: label.current, stick: stick.current }, { reduced: still })
@@ -143,7 +179,7 @@ export default function World3D() {
   // الحالة تصل المحرك حين تتغير فقط
   const key = JSON.stringify({ ...state, hidden: [...state.hidden] })
   useEffect(() => { engine.current?.update(stateRef.current) }, [key, loaded])
-  useEffect(() => { engine.current?.setPaused(!!sheet || phoneOpen || menu || notebook) }, [sheet, phoneOpen, menu, notebook])
+  useEffect(() => { engine.current?.setPaused(!!sheet || phoneOpen || menu || notebook || posterOpen) }, [sheet, phoneOpen, menu, notebook, posterOpen])
   useEffect(() => setSound(s.sound), [s.sound])
 
   // «1:47 ص» تظهر ثم تختفي
@@ -153,24 +189,23 @@ export default function World3D() {
     return () => clearTimeout(t)
   }, [title, loaded])
 
-  // الجوال في صينية التفتيش: عند دخول المنطقة يهتز ويضيء ويرن مرة واحدة خفيفة، وبعد ثانيتين يرتفع إليها وحده.
-  // نقرته قبل ذلك تفتحه فورًا، ولا رنين متكرر.
+  // الجوال أمام البوابة قبل دخول المبنى (CHANGES-6 §6): بعد «1:47 ص» يهتز ويرن مرة واحدة خفيفة ويرتفع وحده
   const called = useRef(false)
   useEffect(() => {
-    if (!ringing || phoneOpen || !loaded || called.current) return
+    if (s.phone || s.arrived || phoneOpen || !loaded || title || called.current) return
     called.current = true
     sfx.ring()
     vibrate([120, 80, 120])
-    const t = setTimeout(() => setPhoneOpen(true), 2000)
+    const t = setTimeout(() => setPhoneOpen(true), still ? 0 : 1500)
     return () => { clearTimeout(t); called.current = false }
-  }, [ringing, phoneOpen, loaded])
-  // «جوالك هنا متى احتجتِه» بجانب ☰ بعد إغلاقه أول مرة
-  const [phoneTip, setPhoneTip] = useState(false)
+  }, [s.phone, s.arrived, phoneOpen, loaded, title, still])
+  // سطر قصير بجانب ☰: «الجوال هنا عند الحاجة» بعد إغلاقه أول مرة، و«الجوال معك» بعد استلامه من الصينية
+  const [tip, setTip] = useState<string | null>(null)
   useEffect(() => {
-    if (!phoneTip) return
-    const t = setTimeout(() => setPhoneTip(false), 3500)
+    if (!tip) return
+    const t = setTimeout(() => setTip(null), 3500)
     return () => clearTimeout(t)
-  }, [phoneTip])
+  }, [tip])
 
   // سطر مِزلاج بعد الطقة: يُمسح بعد 3 ثوانٍ
   const [lineFresh, setLineFresh] = useState(false)
@@ -195,7 +230,7 @@ export default function World3D() {
     const e = engine.current
     if (!e) return
     const [x, zz] = e.where()
-    const pool = s.card ? (unseen.length ? unseen : ['reader']) : s.phone ? ['om'] : ['phone']
+    const pool = s.card ? (unseen.length ? unseen : ['reader']) : !s.arrived && (s.tray === 0 || (s.tray === 1 && trayReady)) ? ['tray'] : ['om']
     const hot = HOTS.filter(h => pool.includes(h.id)).sort((a, b) => Math.hypot(a.at[0] - x, a.at[2] - zz) - Math.hypot(b.at[0] - x, b.at[2] - zz))
     if (hot[0]) e.lookAt(hot[0].id)
   }
@@ -218,7 +253,7 @@ export default function World3D() {
         {/* العصا: تظهر تحت الإبهام عند اللمس فقط */}
         <div ref={stick} className="w-stick" aria-hidden="true"><span /></div>
         {/* اسم ما تنظر إليه، صغيرًا تحته */}
-        <p ref={label} className="w-label" aria-live="polite">{focusId ? NAMES[focusId] ?? '' : ''}</p>
+        <p ref={label} className="w-label" aria-live="polite">{focusId === 'poster' && posterText ? 'ملصقك' : focusId ? NAMES[focusId] ?? '' : ''}</p>
 
         {/* ١) التعليمة */}
         <p className={`w-guide ${guideText && !line ? 'on' : ''}`} aria-live="polite">{guideText}</p>
@@ -233,7 +268,7 @@ export default function World3D() {
           className={phoneOpen ? 'over-phone' : ''}
         />
 
-        {phoneTip && <p className="w-dot-tip" role="status">{PHONE.here}</p>}
+        {tip && <p key={tip} className="w-dot-tip" role="status">{tip}</p>}
 
         {line && <Subtitle key={line.text} who={line.who} text={line.text} onDone={line.done} still={still} />}
         {beat?.who === 'card' && <CardGift rank={rank} onDone={advance} still={still} />}
@@ -244,12 +279,15 @@ export default function World3D() {
             app={phoneApp}
             onClose={() => {
               setPhoneOpen(false)
-              if (!story.get().phone) { patch(() => ({ phone: true })); setPhoneTip(true) }
+              // أول إغلاق: الجوال في ☰ ويُفتح باب البوابة
+              if (!story.get().phone) { patch(() => ({ phone: true })); setTip(PHONE.here); sfx.door(); vibrate(20) }
               sfx.click()
             }}
             onStudy={() => navigate('/')}
           />
         )}
+
+        {posterOpen && <PosterSheet value={posterText} onClose={() => setPosterOpen(false)} />}
 
         {notebook && (
           <Modal label={GUIDE.menu.notebook} onClose={() => setNotebook(false)} className="modal-drawer">
@@ -276,6 +314,38 @@ export default function World3D() {
       </div>
       <RoomSheets r={r} />
     </ChaptersContext.Provider>
+  )
+}
+
+/** ملصق «ما يسرقه منك النسيان» (CHANGES-6 §4): حقل قصير يُحفظ في الجهاز فقط، ويُعدَّل متى شاءت */
+function PosterSheet({ value, onClose }: { value: string; onClose: () => void }) {
+  const [text, setText] = useState(value)
+  const save = () => {
+    poster.set(() => text.trim().slice(0, POSTER_MAX))
+    sfx.click()
+    vibrate(15)
+    onClose()
+  }
+  return (
+    <Modal label={POSTER.title} onClose={onClose} className="modal-drawer">
+      <form className="poster-form" onSubmit={e => { e.preventDefault(); save() }}>
+        <h2 className="drawer-h">{POSTER.title}</h2>
+        <label htmlFor="poster-in">{POSTER.ask}</label>
+        <input
+          id="poster-in"
+          className="poster-in"
+          value={text}
+          maxLength={POSTER_MAX}
+          placeholder={`«${POSTER.examples[0]}» أو «${POSTER.examples[1]}»`}
+          onChange={e => setText(e.target.value)}
+          autoComplete="off"
+          enterKeyHint="done"
+        />
+        <p className="poster-note"><span>يبقى في هذا الجهاز فقط، ولا يُرسل.</span><span dir="ltr">{text.length}/{POSTER_MAX}</span></p>
+        <button type="submit" className="btn btn-torch btn-wide" disabled={!text.trim() && !value}>حفظ</button>
+        <button type="button" className="btn btn-night btn-wide" onClick={onClose}>إلغاء</button>
+      </form>
+    </Modal>
   )
 }
 

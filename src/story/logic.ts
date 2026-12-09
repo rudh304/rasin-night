@@ -1,6 +1,8 @@
 // منطق أبواب القصة: اختيار الأسئلة، الفتح بـ 4 من 5، تتبّع الرسوب للتلميح، الرتب.
+// باب الاستقبال لغز لكل الزوار: 3 من 6 ويُفتح باثنين (CHANGES-6 §3).
 import { shuffle, type Rng } from '../lab/logic'
 import type { Question } from '../lab/types'
+import { RIDDLE } from './script'
 
 export const DOOR_SIZE = 5
 export const DOOR_PASS = 4
@@ -26,6 +28,14 @@ export function pickDoor(
   return shuffle([...own, ...casePart, ...earlier], rng)
 }
 
+/** لغز الاستقبال: ثلاثة أسئلة عشوائية من الستة، أسئلةَ اختيار من متعدد بلا فصل (ch = 0) والصحيح أولًا */
+export function pickRiddle(rng: Rng = Math.random, avoid: ReadonlySet<string> = new Set()): Question[] {
+  const s = shuffle(RIDDLE.questions, rng)
+  return [...s.filter(q => !avoid.has(q.id)), ...s.filter(q => avoid.has(q.id))]
+    .slice(0, RIDDLE.size)
+    .map(q => ({ ...q, type: 'mcq' as const, ch: 0, page: 0, answer: 0 }))
+}
+
 export interface DoorRecord {
   /** رسوب متتالٍ */
   fails: number
@@ -45,8 +55,8 @@ export interface Result {
   correct: boolean
 }
 
-export function recordDoor(rec: DoorRecord, results: readonly Result[]): { rec: DoorRecord; passed: boolean } {
-  const passed = results.filter(r => r.correct).length >= DOOR_PASS
+export function recordDoor(rec: DoorRecord, results: readonly Result[], pass = DOOR_PASS): { rec: DoorRecord; passed: boolean } {
+  const passed = results.filter(r => r.correct).length >= pass
   const misses = { ...rec.misses }
   for (const r of results) if (!r.correct && r.sectionId) misses[r.sectionId] = (misses[r.sectionId] ?? 0) + 1
   return { rec: { ...rec, misses, fails: passed ? 0 : rec.fails + 1 }, passed }

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { C, F, glow, lookFor, painted, radial, screen, v } from './look'
 import { WANTED } from './wanted'
+import { buildGate, buildPoster, buildTray, type Gate, type Tray } from './props'
 
 /** نقطة Blender → إحداثيات الموقع في three */
 export const site = (x: number, y: number, z: number) => v(x, y, z).add(new THREE.Vector3(40, 0, 30))
@@ -23,6 +24,11 @@ export interface Rasin {
   om: THREE.Group
   /** أجزاء كل شيء يُلمس (للمعة حوافه) */
   objects: Record<string, THREE.Object3D[]>
+  /** CHANGES-6 §6: باب البوابة، وصينية التفتيش بأغراضها (إحداثيات الموقع) */
+  gate: Gate
+  tray: Tray
+  /** CHANGES-6 §4: ملصق «ما يسرقه منك النسيان» بجانب لوحة المطلوبين */
+  poster: ReturnType<typeof buildPoster>
 }
 
 function sky(scene: THREE.Scene, renderer: THREE.WebGLRenderer, moonAt: THREE.Vector3) {
@@ -264,6 +270,11 @@ export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRender
   root.traverse(o => {
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
+    // صينية السير في النموذج تُحذف: صينية التفتيش الجديدة تتحرك مكانها (CHANGES-6 §6)؛ صواني الطاولة تبقى
+    // three يحذف النقاط من أسماء العقد: int.tray ← inttray
+    if (o.name === 'inttray') dropTriangles(mesh.geometry, p => p.x > 4.5)
+    // وحافتها وما عليها من خامات أخرى: كل مثلث فوق سطح السير عند مدخله
+    else if (o.name.startsWith('int')) dropTriangles(mesh.geometry, p => p.x > 5.35 && p.x < 6.2 && p.y > 0.93 && p.y < 1.15 && p.z > 9.0 && p.z < 9.9, true)
     const src = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.Material
     mesh.material = lookFor(src?.name ?? '', o.name)
     if (o.name.startsWith('اسم_رصين') || o.name.startsWith('فتحة_رصين')) mesh.material = glow(C.yellow, 1.6)
@@ -363,5 +374,37 @@ export async function buildRasin(scene: THREE.Scene, renderer: THREE.WebGLRender
     's-1.5': byPrefix('ev_file'), 's-1.6': byPrefix('ev_xray'), 's-1.7': byPrefix('ev_cam'), 's-1.8': byPrefix('ev_md'),
     's-1.9': byPrefix('ev_ctrl_s'), 's-1.10': [wanted],
   }
-  return { world, doors, phone: { parts: phoneParts, light: phoneLight, screen: phoneScreen }, mizlaj: { group: miz, eyes }, om, objects }
+  // باب البوابة (1) في فتحة السور، مغلق حتى تُقرأ رسالة التحقيق
+  const gate = buildGate(41.35, 44.65, 60.0)
+  scene.add(gate.group)
+  // صينية التفتيش على مدخل سير جهاز الأشعة
+  const tray = buildTray()
+  scene.add(tray.group)
+  // الملصق الفارغ على الجدار الخشبي يمين لوحة المطلوبين
+  const poster = buildPoster()
+  poster.mesh.position.set(35.95, 2.02, 29.29)
+  scene.add(poster.mesh)
+  objects.tray = [tray.group]
+  objects.poster = [poster.mesh]
+
+  return { world, doors, phone: { parts: phoneParts, light: phoneLight, screen: phoneScreen }, mizlaj: { group: miz, eyes }, om, objects, gate, tray, poster }
+}
+
+/**
+ * يحذف من الشكل المدموج المثلثات التي تقع إحدى رؤوسها في المنطقة (all: كل رؤوسها)، بإحداثيات النموذج.
+ * الصينية القديمة على مدخل السير مدموجة مع صواني الطاولة، فتُقص وحدها.
+ */
+function dropTriangles(geo: THREE.BufferGeometry, inside: (p: THREE.Vector3) => boolean, all = false) {
+  const pos = geo.getAttribute('position')
+  const idx = geo.getIndex()
+  if (!idx) return
+  const v = new THREE.Vector3()
+  const hit = (i: number) => inside(v.fromBufferAttribute(pos, i))
+  const keep: number[] = []
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2)
+    const drop = all ? hit(a) && hit(b) && hit(c) : hit(a) || hit(b) || hit(c)
+    if (!drop) keep.push(a, b, c)
+  }
+  if (keep.length !== idx.count) geo.setIndex(keep)
 }

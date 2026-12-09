@@ -1,4 +1,5 @@
 // قارئ الباب: 5 أسئلة، يُفتح بـ 4. الإجابات تمر على «أخطائي» كأي أداة.
+// لغز الاستقبال (ch = 0): 3 أسئلة تُفتح باثنتين، ولا تدخل «أخطائي» لأنها ليست من المقرر.
 import { useState } from 'react'
 import { grade, prepare } from '../lab/logic'
 import { QuestionView } from '../lab/QuestionView'
@@ -11,6 +12,7 @@ import { sfx } from './sound'
 export function DoorQuiz({
   questions,
   sectionOf,
+  pass = DOOR_PASS,
   passText,
   showFirstWrong,
   onFirstWrong,
@@ -19,6 +21,8 @@ export function DoorQuiz({
 }: {
   questions: Question[]
   sectionOf: (q: Question) => string | null
+  /** الإجابات الصحيحة التي تفتحه */
+  pass?: number
   /** سطر النجاح: الترقية والغرفة التالية */
   passText: string
   /** «أول إجابة غلط» لم تظهر بعد لهذا الباب، والشخصيات ظاهرة */
@@ -36,7 +40,7 @@ export function DoorQuiz({
 
   const results: Result[] = questions.map((q, k) => ({ sectionId: sectionOf(q), correct: !!answers[k] && grade(q, answers[k]!) }))
   const score = results.filter(r => r.correct).length
-  const passed = score >= DOOR_PASS
+  const passed = score >= pass
 
   const answer = (a: Answer) => {
     if (answers[i]) return
@@ -44,7 +48,7 @@ export function DoorQuiz({
     next[i] = a
     setAnswers(next)
     const ok = grade(questions[i], a)
-    recordAnswer(questions[i].id, ok)
+    if (questions[i].ch) recordAnswer(questions[i].id, ok)
     if (ok) sfx.good()
     else {
       sfx.bad()
@@ -70,7 +74,7 @@ export function DoorQuiz({
         </div>
         {leds}
         <h2 className="term-h">{passed ? 'الباب انفتح' : 'الباب باقي مقفل'}</h2>
-        <p className="term-p">{passed ? passText : `يلزم ${DOOR_PASS} إجابات. مراجعة الأدلة، ثم المحاولة مرة ثانية.`}</p>
+        <p className="term-p">{passed ? passText : `يلزم ${pass === 2 ? 'إجابتان' : `${pass} إجابات`}. ${questions.some(q => q.ch) ? 'مراجعة الأدلة، ثم المحاولة مرة ثانية.' : 'المحاولة مرة ثانية بأسئلة أخرى.'}`}</p>
         <button type="button" className="btn btn-torch btn-wide" autoFocus onClick={() => onDone(results)}>
           {passed ? 'فتح الباب' : 'الرجوع للغرفة'}
         </button>

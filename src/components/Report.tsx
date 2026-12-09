@@ -13,9 +13,10 @@ const T = {
   close: 'إغلاق',
 }
 
-/** النص الجاهز: للسؤال، وللقسم، ومن القائمة */
+/** النص الجاهز: للسؤال (ومعه قسمه وصفحته، وهما لا يظهران تحت السؤال)، وللقسم، ومن القائمة. الفصل 0: لغز الاستقبال */
 export const reportText = {
-  question: (ch: number, id: string, q: string) => `${SITE} · الفصل ${ch} · سؤال ${id}: ${q}`,
+  question: (ch: number, id: string, q: string, src?: { num: string; pages: string | null } | null) =>
+    `${SITE} · ${ch ? `الفصل ${ch}` : 'لغز الاستقبال'}${src ? ` · القسم ${src.num}${src.pages ? ` · ص ${src.pages}` : ''}` : ''} · سؤال ${id}: ${q}`,
   section: (ch: number, title: string) => `${SITE} · الفصل ${ch} · ${title}`,
   site: () => SITE,
 }

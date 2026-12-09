@@ -9,6 +9,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js'
 import { C, F } from './look'
+import { POSTER } from '../story/script'
+import { drawPoster } from './props'
 import { buildRasin, type Rasin } from './rasin'
 
 export type Area = 'outside' | 'vestibule' | 'security' | 'lobby'
@@ -37,7 +39,10 @@ export interface Hot {
 const E = Math.PI / 2 // الالتفات نحو الشرق (yaw في three)
 /** ما يُلمس في الطابق الأرضي (الأدلة العشرة جزء من المكان) */
 export const HOTS: Hot[] = [
-  { id: 'phone', at: [45.79, 0.95, 39.42], stand: [44.3, 39.2, -E], near: 3.5 },
+  // صينية التفتيش: على مدخل السير، ثم على مخرجه بعد أن تعبر الجهاز (CHANGES-6 §6)
+  { id: 'tray', at: [45.79, 0.97, 39.42], stand: [44.3, 39.2, -E], near: 3.5 },
+  // ملصق «ما يسرقه منك النسيان» يمين لوحة المطلوبين (CHANGES-6 §4)
+  { id: 'poster', at: [35.95, 2.02, 29.3], stand: [35.95, 32.6, 0], near: 5.0 },
   { id: 'om', at: [46.17, 1.4, 32.75], stand: [44.3, 32.75, -E], near: 3.6 },
   { id: 'mizlaj', at: [32.45, 1.3, 31.9], stand: [34.6, 32.4, E], near: 3.4 },
   { id: 'reader', at: [32.12, 1.43, 32.7], stand: [33.9, 32.7, E], near: 2.8 },
@@ -85,6 +90,12 @@ const POSTS: [number, number, number][] = [
 ]
 
 const MIZ = HOTS.find(h => h.id === 'mizlaj')!
+const TRAY = HOTS.find(h => h.id === 'tray')!
+/** الصينية على السير: مدخله قبل الجهاز ومخرجه بعده (z)، وارتفاع سطحه */
+const BELT = { x: 45.79, in: 39.42, out: 36.55, y: 0.92 }
+/** خط البوابة، وخط التفتيش الذي لا يُعبر قبل وضع الأغراض */
+const GATE_Z = 60.0
+const CHECK_Z = 37.9
 const RAD = 0.26
 const EYE = 1.65
 const SPEED = 2.4
@@ -98,10 +109,14 @@ export interface RealState {
   mizlajBusy: boolean
   /** أم ورق تطبع أو تتكلم */
   omBusy: boolean
-  /** الجوال يرن في الصينية */
-  ringing: boolean
-  /** التُقط الجوال: يختفي من الصينية */
-  phoneTaken: boolean
+  /** البوابة مغلقة حتى تُقرأ رسالة التحقيق */
+  gateShut: boolean
+  /** صينية التفتيش: 0 فارغة على المدخل، 1 فيها الأغراض (تعبر الجهاز)، 2 استُلم الجوال */
+  tray: 0 | 1 | 2
+  /** لا عبور من التفتيش قبل وضع الأغراض */
+  checkpoint: boolean
+  /** ما كُتب على ملصق النسيان */
+  poster: string
   /** الدليل الذي يلمع الآن */
   glow: string | null
   /** ما لا يُعرض اسمه ولا يُلمس الآن */
@@ -120,6 +135,10 @@ export interface RealEvents {
   onLooked: () => void
   /** مشت مسافة (للتعليمة التالية) */
   onWalked: (m: number) => void
+  /** سقط غرض في الصينية */
+  onDrop: () => void
+  /** خرجت الصينية من الجهاز وتُستلم */
+  onTrayReady: () => void
 }
 
 export class RealEngine {
@@ -158,6 +177,11 @@ export class RealEngine {
   private outline: OutlinePass
   private selKey = ''
   private miz = { off: 0 }
+  private gateT = 0
+  /** حركة الصينية: الزمن منذ وضع الأغراض؛ null ساكنة */
+  private trayT: number | null = null
+  private trayShown: 0 | 1 | 2 | null = null
+  private posterText: string | null = null
   private reduced: boolean
   private disposers: (() => void)[] = []
 
@@ -232,9 +256,43 @@ export class RealEngine {
 
   private apply() {
     const s = this.st
-    for (const p of this.r.phone.parts) p.visible = !s.phoneTaken
+    // جوال النموذج القديم في الصينية لا يظهر: الجوال في جيبها منذ البوابة
+    for (const p of this.r.phone.parts) p.visible = false
+    this.r.phone.light.intensity = 0
     this.r.mizlaj.eyes.visible = s.mizlajAwake
+    // البوابة مفتوحة من قبل: بلا حركة
+    if (!s.gateShut && this.trayShown === null) this.setGate(1)
+    // الصينية: أول مرة تُوضع ساكنة في مكانها؛ ووضع الأغراض الآن يبدأ السقوط ثم السير
+    if (this.trayShown === null) {
+      this.placeTray(s.tray === 0 ? BELT.in : BELT.out, s.tray >= 1 ? this.r.tray.items.length : 0, s.tray === 2)
+      if (s.tray >= 1) this.ev.onTrayReady()
+    } else if (this.trayShown === 0 && s.tray >= 1) this.trayT = 0
+    if (s.tray === 2 && this.trayT === null) this.r.tray.items[0].visible = false
+    this.trayShown = s.tray
+    if (s.poster !== this.posterText) {
+      this.posterText = s.poster
+      const { canvas, texture } = this.r.poster
+      drawPoster(canvas, POSTER.title, POSTER.stamp, s.poster).then(() => { texture.needsUpdate = true })
+    }
   }
+
+  /** الصينية على السير عند z، وفيها أول n من الأغراض في أماكنها */
+  private placeTray(z: number, n: number, phoneOut = false) {
+    const t = this.r.tray
+    t.group.position.set(BELT.x, BELT.y, z)
+    t.items.forEach((it, i) => { it.visible = i < n && !(i === 0 && phoneOut); it.position.copy(t.rest[i]) })
+    TRAY.at[2] = z
+    TRAY.stand[1] = z === BELT.in ? 39.2 : 36.85
+  }
+
+  private setGate(e: number) {
+    this.gateT = e
+    const k = e * e * (3 - 2 * e)
+    this.r.gate.group.position.x = this.r.gate.x0 + 3.2 * k
+  }
+
+  /** الصينية تتحرك: لا تُلمس */
+  trayBusy() { return this.trayT !== null }
 
   setPaused(p: boolean) {
     this.paused = p
@@ -495,13 +553,20 @@ export class RealEngine {
     return true
   }
 
+  /** خطان لا يُعبران شمالًا قبل وقتهما: البوابة المغلقة، والتفتيش قبل وضع الأغراض (CHANGES-6 §6) */
+  private crossing(z0: number, z1: number) {
+    if (this.st.gateShut && z0 >= GATE_Z && z1 < GATE_Z) return true
+    return this.st.checkpoint && z0 >= CHECK_Z && z1 < CHECK_Z && z1 > 35
+  }
+
   /** حركة مع انزلاق على الجدران */
   private slide(dx: number, dz: number, dt: number) {
     const x = this.pos.x, z = this.pos.z
     let moved = 0
-    if (this.free(x + dx, z + dz)) { this.pos.x += dx; this.pos.z += dz; moved = Math.hypot(dx, dz) }
-    else if (this.free(x + dx, z)) { this.pos.x += dx; moved = Math.abs(dx); this.vel.y *= 0.5 }
-    else if (this.free(x, z + dz)) { this.pos.z += dz; moved = Math.abs(dz); this.vel.x *= 0.5 }
+    const ok = (nx: number, nz: number) => this.free(nx, nz) && !this.crossing(z, nz)
+    if (ok(x + dx, z + dz)) { this.pos.x += dx; this.pos.z += dz; moved = Math.hypot(dx, dz) }
+    else if (ok(x + dx, z)) { this.pos.x += dx; moved = Math.abs(dx); this.vel.y *= 0.5 }
+    else if (ok(x, z + dz)) { this.pos.z += dz; moved = Math.abs(dz); this.vel.x *= 0.5 }
     else this.vel.set(0, 0)
     if (moved > 0) {
       this.walked += moved
@@ -546,12 +611,9 @@ export class RealEngine {
 
   private animateProps(dt: number, t: number) {
     const s = this.st
-    // الجوال يرن: شاشته تومض وضوؤها يلون ما حوله، ويهتز في الصينية
-    const ring = s.ringing && !s.phoneTaken
-    const pulse = ring ? 0.5 + 0.5 * Math.sin(t / 110) : 0
-    this.r.phone.light.intensity = ring ? 0.6 + 1.6 * pulse : 0
-    if (this.r.phone.screen) this.r.phone.screen.color.setScalar(ring ? 0.8 + 0.6 * pulse : 0.25)
-    for (const p of this.r.phone.parts) p.position.x += ring && !this.reduced ? Math.sin(t / 23) * 0.0006 : 0
+    // باب البوابة ينزلق شرقًا بعد قراءة الرسالة
+    if (!s.gateShut && this.gateT < 1) this.setGate(Math.min(1, this.gateT + dt / (this.reduced ? 0.01 : 1.8)))
+    this.animateTray(dt)
     // مِزلاج: يغطي القارئ ثم يزحف جانبًا
     const goal = s.covering ? 0.8 : 0
     this.miz.off += (goal - this.miz.off) * Math.min(1, dt * 1.6)
@@ -562,6 +624,38 @@ export class RealEngine {
 
   }
 
+  /**
+   * الأغراض تسقط في الصينية واحدًا بعد الآخر (لكل غرض صوت خفيف)، ثم تتحرك الصينية على السير
+   * داخل الجهاز وتخرج من الجهة الأخرى. مع تقليل الحركة: الصينية على المخرج فورًا.
+   */
+  private animateTray(dt: number) {
+    if (this.trayT === null) return
+    const tr = this.r.tray
+    const DROP = 0.42, FALL = 0.28, n = tr.items.length
+    const dropEnd = n * DROP + 0.5, ride = 5.5
+    const t0 = this.trayT
+    this.trayT = this.reduced ? dropEnd + ride : t0 + dt
+    const t = this.trayT
+    tr.items.forEach((it, i) => {
+      const start = i * DROP
+      if (t < start) { it.visible = false; return }
+      it.visible = !(i === 0 && this.st.tray === 2)
+      const k = Math.min(1, (t - start) / FALL)
+      it.position.copy(tr.rest[i])
+      it.position.y += 0.4 * (1 - k * k)
+      if (t0 < start + FALL && t >= start + FALL) this.ev.onDrop()
+    })
+    const m = THREE.MathUtils.clamp((t - dropEnd) / ride, 0, 1)
+    const z = THREE.MathUtils.lerp(BELT.in, BELT.out, m * m * (3 - 2 * m))
+    tr.group.position.z = z
+    TRAY.at[2] = z
+    if (m >= 1) {
+      this.trayT = null
+      TRAY.stand[1] = 36.85
+      this.ev.onTrayReady()
+    }
+  }
+
   /** ما تنظر إليه وهي قريبة منه: لمعة خفيفة واسمه تحته */
   private updateFocus(t: number) {
     const fwd = new THREE.Vector3()
@@ -570,7 +664,7 @@ export class RealEngine {
     let bestA = 0.32
     const to = new THREE.Vector3()
     for (const h of HOTS) {
-      if (this.st.hidden.has(h.id)) continue
+      if (this.st.hidden.has(h.id) || (h.id === 'tray' && this.trayBusy())) continue
       to.set(...h.at).sub(this.pos)
       const d = to.length()
       if (d > h.near) continue
@@ -615,7 +709,7 @@ export class RealEngine {
     let best: string | null = null
     let bestD = 70
     for (const h of HOTS) {
-      if (this.st.hidden.has(h.id)) continue
+      if (this.st.hidden.has(h.id) || (h.id === 'tray' && this.trayBusy())) continue
       if (new THREE.Vector3(...h.at).distanceTo(this.pos) > h.near + 1.5) continue
       const s = this.screenOf(h.id)
       if (!s) continue

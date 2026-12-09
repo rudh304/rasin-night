@@ -3,7 +3,6 @@ import { TYPE_LABEL } from './types'
 import { grade } from './logic'
 import { questionSource } from './data'
 import { MatchBoard, OrderBoard } from './boards'
-import { SrcLink } from './ui'
 import { ReportButton, reportText } from '../components/Report'
 
 /** سؤال من البنك بأنواعه الأربعة. reveal=false في المحاكاة: لا يظهر الصحيح قبل النهاية */
@@ -22,7 +21,7 @@ export function QuestionView({
   return (
     <div className="q">
       <p className="q-meta">
-        {q.caseTitle ? `قضية: ${q.caseTitle}` : TYPE_LABEL[q.type]} · الفصل {q.ch}
+        {q.caseTitle ? `قضية: ${q.caseTitle}` : TYPE_LABEL[q.type]}{q.ch ? ` · الفصل ${q.ch}` : ''}
       </p>
       {q.story && <p className="q-story">{q.story}</p>}
       <h2 className="q-text">{q.q}</h2>
@@ -111,7 +110,7 @@ export function correctText(q: Question): string | null {
   }
 }
 
-/** بعد الإجابة: الصحيح، والسبب، ورابط القسم */
+/** بعد الإجابة: الصحيح والسبب. رقم القسم والصفحة لا يظهران هنا، بل في نص «تبليغ عن خطأ» فقط (CHANGES-6 §1) */
 export function Feedback({ q, answer }: { q: Question; answer: Answer }) {
   const ok = grade(q, answer)
   const right = correctText(q)
@@ -121,8 +120,7 @@ export function Feedback({ q, answer }: { q: Question; answer: Answer }) {
       {!ok && right && <p>الصحيح: <strong>{right}</strong></p>}
       {q.why && <p className="why">{q.why}</p>}
       <WhyNot q={q} />
-      <SrcLink src={questionSource(q)} />
-      <ReportButton text={reportText.question(q.ch, q.id, q.q)} />
+      <ReportButton text={reportText.question(q.ch, q.id, q.q, questionSource(q))} />
     </div>
   )
 }

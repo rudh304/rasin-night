@@ -5,7 +5,7 @@ import type { Source } from '../derive'
 import { grade, prepare, shuffle, shuffleAway } from '../logic'
 import { recordAnswer } from '../store'
 import type { Question } from '../types'
-import { CHAPTER_NUMS, Chips, LabShell, SrcLink } from '../ui'
+import { CHAPTER_NUMS, Chips, LabShell } from '../ui'
 
 interface Strip {
   id: string
@@ -63,13 +63,12 @@ export function OrderPage() {
         <>
           <p className="deck-count">{score.all ? `${score.ok} من ${score.all} صحيحة` : `الشريط ${idx + 1} من ${deck.length}`}</p>
           <div className="paper q-paper">
-            {strip.src && <p className="q-meta">{strip.src.num} {strip.src.title}</p>}
+            {strip.src && <p className="q-meta">{strip.src.title}</p>}
             <h2 className="q-text">{strip.prompt}</h2>
             <OrderBoard key={strip.id + round} items={strip.items} pool={pool} submitted={seq} reveal onSubmit={submit} />
             {seq && (
               <div className={`feedback ${ok ? 'ok' : 'bad'}`} role="status">
                 <p className="verdict">{ok ? '✓ الشريط مكتمل' : '✗ في الشريط قطع في غير مكانها'}</p>
-                <SrcLink src={strip.src} />
               </div>
             )}
           </div>
@@ -116,7 +115,6 @@ export function MatchPage() {
         {picks && (
           <div className={`feedback ${ok ? 'ok' : 'bad'}`} role="status">
             <p className="verdict">{ok ? '✓ كل الخيوط في مكانها' : '✗ بعض الخيوط في غير مكانها'}</p>
-            <SrcLink src={questionSource(q)} />
           </div>
         )}
       </div>

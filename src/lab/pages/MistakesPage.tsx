@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { everyQuestion, questionSource } from '../data'
+import { everyQuestion } from '../data'
 import { MISTAKE_EXIT } from '../logic'
 import { QuizRunner } from '../QuizRunner'
 import { mistakes } from '../store'
 import { TYPE_LABEL, type Question } from '../types'
-import { LabShell, SrcLink } from '../ui'
+import { LabShell } from '../ui'
 
 export function MistakesPage() {
   const m = mistakes.use()
@@ -43,7 +43,6 @@ export function MistakesPage() {
                     ))}
                     <span aria-hidden="true">{m[q.id]}/{MISTAKE_EXIT}</span>
                   </span>
-                  <SrcLink src={questionSource(q)} />
                 </div>
               </li>
             ))}

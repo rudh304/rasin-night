@@ -1,4 +1,4 @@
-// نصوص القصة حرفية: كل نص في src/story/script.ts موجود كما هو في CHARACTERS.md أو DESIGN.md أو CHANGES-4.md أو CHANGES-5.md.
+// نصوص القصة حرفية: كل نص في src/story/script.ts موجود كما هو في CHARACTERS.md أو DESIGN.md أو CHANGES-4/5/6.md.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -6,13 +6,13 @@ import { resolve } from 'node:path'
 import bank from '../../content/questions.json'
 import { seeded } from '../../src/lab/logic'
 import { splitBank, type BankEntry } from '../../src/lab/types'
-import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, rankOf, recordDoor } from '../../src/story/logic'
-import { ENDING, EPILOGUE, GUIDE, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MISSION, MIZLAJ, NESYAN, OM, PHONE, RANKS, ROOM_NAMES, SCENES } from '../../src/story/script'
+import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, pickRiddle, rankOf, recordDoor } from '../../src/story/logic'
+import { ENDING, EPILOGUE, GUIDE, HALL, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MISSION, MIZLAJ, NESYAN, OM, PHONE, POSTER, RANKS, RIDDLE, ROOM_NAMES, SCENES } from '../../src/story/script'
 
 const { questions, caseParts } = splitBank(bank as BankEntry[])
 
 const root = resolve(import.meta.dirname, '../..')
-const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
+const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md', 'CHANGES-6.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
 
 function strings(x: unknown): string[] {
   if (typeof x === 'string') return [x]
@@ -22,8 +22,10 @@ function strings(x: unknown): string[] {
   return []
 }
 
-test('كل نصوص الشخصيات والتعليمات والجوال حرفية من CHARACTERS.md وDESIGN.md وCHANGES-4.md وCHANGES-5.md', () => {
-  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, EPILOGUE, ROOM_NAMES, GUIDE, PHONE, MISSION])
+test('كل نصوص الشخصيات والتعليمات والجوال واللغز حرفية من CHARACTERS.md وDESIGN.md وCHANGES-4/5/6.md', () => {
+  // id: معرّف سؤال اللغز، ليس نصًا ظاهرًا
+  const riddle = RIDDLE.questions.map(({ id: _id, ...q }) => q)
+  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, EPILOGUE, ROOM_NAMES, GUIDE, PHONE, MISSION, riddle, HALL, POSTER])
   assert.ok(all.length > 40)
   for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)
 })
@@ -139,4 +141,37 @@ test('لوحة المطلوبين: أسماء الهجمات الثلاثة عش
   const ch1 = readFileSync(resolve(root, 'content/ch1.md'), 'utf8')
   assert.equal(WANTED.length, 13)
   for (const w of WANTED) assert.ok(ch1.includes(w), `غير موجود حرفيًا: «${w}»`)
+})
+
+// ───────── CHANGES-6 ─────────
+
+test('لغز الاستقبال: ثلاثة من ستة بلا تكرار، والصحيح أول خيار، ولكل سؤال شرح، ويُفتح باثنتين', () => {
+  assert.equal(RIDDLE.questions.length, 6)
+  assert.equal(RIDDLE.pass, 2)
+  const seen = new Set<string>()
+  for (let seed = 1; seed <= 20; seed++) {
+    const qs = pickRiddle(seeded(seed))
+    assert.equal(qs.length, 3)
+    assert.equal(new Set(qs.map(q => q.id)).size, 3)
+    for (const q of qs) {
+      assert.equal(q.type, 'mcq')
+      assert.equal(q.ch, 0, 'ليس من المقرر')
+      assert.ok(q.type === 'mcq' && q.answer === 0 && q.options.length === 3)
+      assert.ok(q.why)
+      seen.add(q.id)
+    }
+  }
+  assert.equal(seen.size, 6)
+  // المحاولة التالية بأسئلة أخرى
+  const first = pickRiddle(seeded(5))
+  const second = pickRiddle(seeded(6), new Set(first.map(q => q.id)))
+  assert.equal(second.filter(q => first.some(f => f.id === q.id)).length, 0)
+  const r = (c: boolean[]) => c.map(correct => ({ sectionId: null, correct }))
+  assert.equal(recordDoor(emptyDoor(), r([true, false, true]), RIDDLE.pass).passed, true)
+  assert.equal(recordDoor(emptyDoor(), r([true, false, false]), RIDDLE.pass).passed, false)
+})
+
+test('ورقة الغرفة 1 تبقى في العدّاد، وتُطبع في اللقاء الأول', () => {
+  assert.ok(OM.rooms[0])
+  assert.equal(OM.rooms.filter(Boolean).length, 6)
 })

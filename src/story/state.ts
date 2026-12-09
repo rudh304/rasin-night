@@ -11,8 +11,12 @@ export interface Story {
   lastCh: number
   /** وصلت الردهة (انتهى مسار البوابة والفحص، أو تخطّته) */
   arrived: boolean
-  /** التقطت الجوال: زره في الجيب متاح */
+  /** قرأت رسالة التحقيق أمام البوابة: الجوال في ☰ والبوابة مفتوحة */
   phone: boolean
+  /** صينية التفتيش (CHANGES-6 §6): 0 لم توضع الأغراض، 1 الجوال في الصينية، 2 استُلم */
+  tray: 0 | 1 | 2
+  /** «باب الردهة»: أسئلة الفصل الأول أول مدخل الفصل الثاني (CHANGES-6 §3) */
+  hall: boolean
   /** آخر موضع في ثلاثي الأبعاد [x, z, الالتفات] */
   pos: [number, number, number] | null
   focus: boolean
@@ -44,6 +48,8 @@ export const DEFAULT_STORY: Story = {
   lastCh: 0,
   arrived: false,
   phone: false,
+  tray: 0,
+  hall: false,
   pos: null,
   focus: false,
   sound: true,
@@ -72,8 +78,17 @@ const visit = persisted<Story>(
   STORY_KEY,
   DEFAULT_STORY,
   (x): x is Story => isRecord(x) && Array.isArray(x.doors) && Array.isArray(x.papers),
-  x => ({ ...DEFAULT_STORY, ...x, introSeen: false }),
+  x => ({
+    ...DEFAULT_STORY,
+    ...x,
+    introSeen: false,
+    // حفظ قبل CHANGES-6: من فتحت باب الفصل الأول فقد أجابت أسئلته، فلا يُعاد «باب الردهة»
+    hall: typeof x.hall === 'boolean' ? x.hall : opened.get().includes(1),
+  }),
 )
+
+/** ما يُكتب على ملصق «ما يسرقه منك النسيان» (CHANGES-6 §4): في الجهاز فقط، ولا يُرسل */
+export const poster = persisted<string>('rasin-night:poster:v1', '', (x): x is string => typeof x === 'string')
 
 /**
  * الحفظ القديم لا يضيع: v1 (كله في الجهاز) تُنقل أبوابه المفتوحة؛ وحفظ الزيارة (sessionStorage، v2)

@@ -7,10 +7,10 @@ import bank from '../../content/questions.json'
 import { sectionForPage } from '../lab/derive'
 import { splitBank, type BankEntry, type Question } from '../lab/types'
 import type { OmMood } from './Characters'
-import { emptyDoor, hintSection, MIZLAJ_AFTER, pickDoor, rankOf, recordDoor, type Result } from './logic'
+import { DOOR_PASS, emptyDoor, hintSection, MIZLAJ_AFTER, pickDoor, pickRiddle, rankOf, recordDoor, type Result } from './logic'
 import { reduced } from './pieces'
 import { ROOMS } from './rooms'
-import { MIZLAJ, NESYAN, OM, RANKS, ROOM_NAMES, SCENES } from './script'
+import { MIZLAJ, NESYAN, OM, RANKS, RIDDLE, ROOM_NAMES, SCENES } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { addUnique, patch, story } from './state'
 
@@ -31,7 +31,8 @@ export type Beat =
   /** ظل النسيان يمر، يطفئ النور لحظة؛ ينتهي وحده */
   | { who: 'shadow'; at: 'wall' | 'om'; done?: () => void }
 
-export type Sheet = { kind: 'evidence'; id: string } | { kind: 'quiz'; qs: Question[] } | { kind: 'papers' }
+/** quiz.pass: الإجابات الصحيحة التي تفتح الباب (لغز الاستقبال باثنتين) */
+export type Sheet = { kind: 'evidence'; id: string } | { kind: 'quiz'; qs: Question[]; pass: number } | { kind: 'papers' }
 
 /** مشهد قصير لكل فصل (خط القصة في CHARACTERS.md)؛ الفصل 1 مشهده لقاء أم ورق ومِزلاج، والفصل 7 مشهده الختام */
 function sceneOf(ch: number): Beat[] {
@@ -72,6 +73,8 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   const sceneStarted = useRef(false)
 
   const rec = s.door[ch] ?? emptyDoor()
+  /** الإجابات الصحيحة التي تفتح باب الغرفة */
+  const pass = ch === 1 ? RIDDLE.pass : DOOR_PASS
   const doorOpen = s.doors.includes(ch)
   const beat = beats[0]
   const mizlajAwake = s.mizlajMet || knocks >= 2
@@ -102,7 +105,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     }
   }, [])
 
-  // لقاء أم ورق الأول: تلقائي، لا يفوت
+  // لقاء أم ورق الأول: تلقائي، لا يفوت. ورقة الغرفة 1 بعد البطاقة مباشرة، وتُحسب في العدّاد (CHANGES-6 §7)
   useEffect(() => {
     if (!ready || focus || s.omMet || started.current) return
     started.current = true
@@ -111,6 +114,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
       { who: 'om', text: OM.first[0] },
       { who: 'om', text: OM.first[1] },
       { who: 'card', done: () => patch(() => ({ card: true })) },
+      { who: 'om', text: OM.rooms[0]!, paper: true, done: () => patch(st => ({ papers: addUnique(st.papers, 1) })) },
       { who: 'om', text: OM.afterCard },
       { who: 'om', text: OM.startTomorrow, done: () => patch(() => ({ omMet: true })) },
     ])
@@ -231,13 +235,15 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
       return
     }
     sfx.click()
-    const qs = pickDoor(questions, ch, Math.random, { caseParts, avoid: new Set(rec.last ?? []) })
+    // الاستقبال: لغز لكل الزوار؛ أسئلة الفصل الأول في «باب الردهة» أول الفصل الثاني (CHANGES-6 §3)
+    const avoid = new Set(rec.last ?? [])
+    const qs = ch === 1 ? pickRiddle(Math.random, avoid) : pickDoor(questions, ch, Math.random, { caseParts, avoid })
     patch(st => ({ door: { ...st.door, [ch]: { ...(st.door[ch] ?? emptyDoor()), last: qs.map(q => q.id) } } }))
-    setSheet({ kind: 'quiz', qs })
+    setSheet({ kind: 'quiz', qs, pass })
   }
 
   const doorDone = (results: Result[]) => {
-    const { rec: nextRec, passed } = recordDoor(rec, results)
+    const { rec: nextRec, passed } = recordDoor(rec, results, pass)
     const firstFail = !passed && !nextRec.failShown && !focus
     patch(st => ({
       door: { ...st.door, [ch]: { ...nextRec, failShown: nextRec.failShown || firstFail } },
@@ -270,7 +276,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
 
   return {
     ch, def, sections, tents, s, focus, beats, beat, sheet, setSheet, knocks, knockAnim, mizlajLine, omBubble, omShake, mizlajAlert,
-    rec, doorOpen, mizlajAwake, covering, readerFree, tip, found, next, needsHint, rank,
+    rec, pass, doorOpen, mizlajAwake, covering, readerFree, tip, found, next, needsHint, rank,
     evidenceLabel, passText, advance, skipAll, say, pullPaper, tapOm, knock, openEvidence, toReader, doorDone, goNext,
     onFirstWrong: () => patch(st => ({ door: { ...st.door, [ch]: { ...(st.door[ch] ?? emptyDoor()), wrongShown: true } } })),
   }

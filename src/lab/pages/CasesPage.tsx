@@ -3,11 +3,11 @@
 // الأجزاء الخاطئة تدخل «أخطائي» مع قصتها.
 import { useMemo, useState } from 'react'
 import { BookOpen, CheckCircle, Circle, FolderSimple, XCircle } from '@phosphor-icons/react'
-import { caseParts, cases, questionSource } from '../data'
+import { caseParts, cases } from '../data'
 import { grade, prepare } from '../logic'
 import { caseStatus, recordAnswer } from '../store'
 import type { CaseFile, Prepared } from '../types'
-import { arCount, CHAPTER_NUMS, LabShell, SrcLink } from '../ui'
+import { arCount, CHAPTER_NUMS, LabShell } from '../ui'
 import { WhyNot } from '../QuestionView'
 
 const chaptersOf = (c: CaseFile) => [...new Set(c.parts.map(p => p.ch))].sort((a, b) => a - b)
@@ -129,7 +129,6 @@ function CaseRun({ file, onBack }: { file: CaseFile; onBack: () => void }) {
               <p className={chosen === p.answer ? 'fb-ok' : 'fb-bad'}>{chosen === p.answer ? 'صح' : `الصحيح: ${p.options[p.answer]}`}</p>
               {p.why && <p className="fb-why">{p.why}</p>}
               <WhyNot q={p} />
-              <SrcLink src={questionSource(p)} />
               <button type="button" className="btn btn-torch btn-wide" onClick={forward}>{i + 1 < parts.length ? 'السؤال التالي' : 'إغلاق الملف'}</button>
             </div>
           )}
