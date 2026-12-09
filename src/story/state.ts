@@ -1,5 +1,5 @@
 // تقدّم القصة محفوظ كاملًا في الجهاز بشكل دائم (localStorage): الأبواب، والمكان في القصة، والبطاقة، والجوال…
-// شاشة البداية وحدها تظهر من جديد في كل زيارة، و«دخول رَصين» يكمل من حيث توقفت.
+// شاشة البداية تظهر في كل زيارة، و«دخول رَصين» يبدأ من أمام البوابة: الموضع داخل المبنى لا يبقى بين الزيارات (CHANGES-7 §1).
 import { useSyncExternalStore } from 'react'
 import { isRecord, persisted } from '../persist'
 import type { DoorRecord } from './logic'
@@ -82,6 +82,8 @@ const visit = persisted<Story>(
     ...DEFAULT_STORY,
     ...x,
     introSeen: false,
+    // كل زيارة تبدأ من أمام البوابة خارج المبنى
+    pos: null,
     // حفظ قبل CHANGES-6: من فتحت باب الفصل الأول فقد أجابت أسئلته، فلا يُعاد «باب الردهة»
     hall: typeof x.hall === 'boolean' ? x.hall : opened.get().includes(1),
   }),

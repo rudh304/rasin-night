@@ -107,7 +107,7 @@ export function Printout({ text, onDone, className = '', label = 'ورقة من 
 }
 
 export function IdCard({ rank }: { rank: string }) {
-  const color = rank === RANKS[0] ? '#3b8660' : rank === RANKS[1] ? '#3a6ca3' : '#8a6d1a'
+  const color = rank === RANKS[0] ? '#3a6ca3' : '#8a6d1a'
   return (
     <svg viewBox="0 0 110 140" aria-hidden="true">
       <path d="M55 0v24" stroke="#1e5b74" strokeWidth="12" />

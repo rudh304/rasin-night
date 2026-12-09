@@ -12,7 +12,7 @@ import { ENDING, EPILOGUE, GUIDE, HALL, INTRO, LOST, LOST_RETURNED, LOST_TITLE, 
 const { questions, caseParts } = splitBank(bank as BankEntry[])
 
 const root = resolve(import.meta.dirname, '../..')
-const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md', 'CHANGES-6.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
+const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md', 'CHANGES-6.md', 'CHANGES-7.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
 
 function strings(x: unknown): string[] {
   if (typeof x === 'string') return [x]
@@ -79,10 +79,11 @@ test('الباب يُفتح بـ 4 من 5، والرسوب يُعد متتالي
   assert.equal(rec.fails, 0, 'النجاح يصفّر الرسوب المتتالي')
 })
 
-test('رتب البطاقة: زائرة ← محققة ← رئيسة التحقيق', () => {
-  assert.equal(rankOf([]), 0)
-  assert.equal(rankOf([1]), 1)
-  assert.equal(rankOf([1, 2, 3, 4, 5, 6, 7]), 2)
+test('رتب البطاقة: محققة منذ استلامها ← رئيسة التحقيق بعد الباب السابع، بلا «زائرة»', () => {
+  assert.equal(RANKS[rankOf([])], 'محققة')
+  assert.equal(RANKS[rankOf([1])], 'محققة')
+  assert.equal(RANKS[rankOf([1, 2, 3, 4, 5, 6, 7])], 'رئيسة التحقيق')
+  assert.ok(!RANKS.includes('زائرة'))
 })
 
 test('الطباعة الحية: كلمة كاملة في كل خطوة، والحكمة هي الجملة الأخيرة', async () => {

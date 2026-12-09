@@ -8,7 +8,7 @@ import StoryChapter from './StoryChapter'
 import { currentChapter } from './StoryMenu'
 import { ROOMS, zoneColor } from './rooms'
 import { patch, story } from './state'
-import { ROOM_NAMES } from './script'
+import { INTRO, ROOM_NAMES } from './script'
 import { ar, unlocked } from './useRoom'
 import { useTitle } from '../useTitle'
 
@@ -22,11 +22,9 @@ const ROOMS_3D = [1]
 
 const current = currentChapter
 
-/** «دخول رَصين» يكمل من حيث توقفت: آخر فصل كانت فيه إن بقي مفتوحًا، وإلا أول فصل لم يُفتح بابه؛ وقبل الوصول: البوابة */
+/** «دخول رَصين» يبدأ دائمًا من أمام البوابة (CHANGES-7 §1)؛ الفصول المفتوحة من المصعد في ☰ دون إعادة أسئلتها */
 function Current() {
-  const s = story.use()
-  const ch = !s.arrived ? 1 : s.lastCh >= 1 && s.lastCh <= 7 && unlocked(s.doors, s.lastCh) ? s.lastCh : current(s.doors)
-  return <Navigate to={`/story/${ch}`} replace />
+  return <Navigate to="/story/1" replace />
 }
 
 function RoomRoute() {
@@ -45,7 +43,7 @@ function RoomRoute() {
   }
   if (ROOMS_3D.includes(n)) {
     return (
-      <Suspense fallback={<p className="loading">تُضاء رَصين…</p>}>
+      <Suspense fallback={<p className="loading">{INTRO.welcome}</p>}>
         <World3D />
       </Suspense>
     )

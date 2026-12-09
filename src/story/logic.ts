@@ -72,6 +72,6 @@ export function hintSection(rec: DoorRecord): string | null {
   return best
 }
 
-/** زائرة ← محققة بعد أول باب ← رئيسة التحقيق بعد الباب السابع */
-export const rankOf = (doors: readonly number[]) => (doors.includes(7) ? 2 : doors.length ? 1 : 0)
+/** محققة منذ استلام البطاقة ← رئيسة التحقيق بعد الباب السابع (CHANGES-7 §3) */
+export const rankOf = (doors: readonly number[]) => (doors.includes(7) ? 1 : 0)
 

@@ -5,6 +5,7 @@ import chapters from 'virtual:content'
 import { ChapterView } from './pages/ChapterView'
 import { IndexView } from './pages/IndexView'
 import { Gate, LAB_GATE } from './story/Gate'
+import { INTRO } from './story/script'
 import { patch, story } from './story/state'
 import { hasWebGL } from './story/webgl'
 import './styles.css'
@@ -36,7 +37,7 @@ function Home() {
         <Suspense fallback={<div className="intro" />}>
           <StartScreen
             // بلا WebGL: «جولة سريعة» مباشرة
-            onEnter={() => { patch(() => ({ introSeen: true })); if (hasWebGL()) navigate('/story') }}
+            onEnter={() => { patch(() => ({ introSeen: true, pos: null })); if (hasWebGL()) navigate('/story') }}
             onStudy={() => patch(() => ({ introSeen: true }))}
             onPlot={() => navigate('/plot')}
           />
@@ -71,7 +72,7 @@ createRoot(document.getElementById('root')!).render(
         <Route
           path="/story/*"
           element={
-            <Suspense fallback={<p className="loading">يُفتح رَصين…</p>}>
+            <Suspense fallback={<p className="loading">{INTRO.welcome}</p>}>
               <StoryRoutes />
             </Suspense>
           }

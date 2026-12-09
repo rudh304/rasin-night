@@ -13,7 +13,7 @@ import { IdCard, reduced } from './pieces'
 import { RoomSheets } from './RoomSheets'
 import { StoryMenu } from './StoryMenu'
 import { Subtitle } from './Subtitle'
-import { GUIDE, MIZLAJ, OM, PAPERS, PHONE, POSTER, POSTER_MAX } from './script'
+import { GUIDE, INTRO, MIZLAJ, OM, PAPERS, PHONE, POSTER, POSTER_MAX } from './script'
 import { arm, setSound, sfx, vibrate } from './sound'
 import { patch, poster, story } from './state'
 import { ar, useRoom } from './useRoom'
@@ -28,7 +28,6 @@ const NAMES: Record<string, string> = {
   's-1.9': 'نافذة التحكم', 's-1.10': 'لوحة المطلوبين',
 }
 const OM_AT = HOTS.find(h => h.id === 'om')!.at
-const LOBBY_START: [number, number, number] = [43.6, 33.6, Math.PI / 2 * -1]
 const GATE_START: [number, number, number] = [43, 63, 0]
 /** خط التفتيش: بعده تُستلم الأغراض */
 const CHECK_Z = 37.9
@@ -36,7 +35,9 @@ const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)
 
 export default function World3D() {
   const s = story.use()
-  const r = useRoom(1, { ready: s.arrived })
+  const [area, setArea] = useState<Area>(() => (s.pos ? areaAt(s.pos[0], s.pos[1]) : 'outside'))
+  // كل زيارة تبدأ من أمام البوابة: أم ورق ومِزلاج حين تصل الردهة فعلًا في هذه الزيارة
+  const r = useRoom(1, { ready: s.arrived && area === 'lobby' })
   const { beat, sheet, covering, mizlajAwake, mizlajAlert, mizlajLine, omBubble, omShake, doorOpen, sections, advance, tapOm, knock, openEvidence, toReader, goNext, knockAnim, rank } = r
   const navigate = useNavigate()
 
@@ -46,11 +47,11 @@ export default function World3D() {
   const engine = useRef<RealEngine | null>(null)
   const still = useMemo(reduced, [])
   const [loaded, setLoaded] = useState(false)
-  const [area, setArea] = useState<Area>(() => (s.pos ? areaAt(s.pos[0], s.pos[1]) : 'outside'))
   const [focusId, setFocusId] = useState<string | null>(null)
   const [looked, setLooked] = useState(false)
   const [walkedFar, setWalkedFar] = useState(false)
-  const [title, setTitle] = useState(!s.arrived)
+  // «1:47 ص» عند البدء من أمام البوابة
+  const [title, setTitle] = useState(!s.pos)
   const [menu, setMenu] = useState(false)
   const [phoneOpen, setPhoneOpen] = useState(false)
   const [phoneApp, setPhoneApp] = useState<'mission' | undefined>(undefined)
@@ -99,6 +100,9 @@ export default function World3D() {
     else if (s.tray === 0) guide = area === 'security' ? GUIDE.tray : GUIDE.entrance
     else if (s.tray === 1 && pastCheck && trayReady) guide = GUIDE.collect
     else guide = GUIDE.reception
+  } else if (area !== 'lobby') {
+    // وصلت من قبل وبدأت هذه الزيارة من البوابة: إلى الاستقبال
+    guide = area === 'outside' && z > 59.4 && !walkedFar ? (touch ? GUIDE.walk : 'المشي بالأسهم أو WASD') : area === 'outside' ? GUIDE.entrance : GUIDE.reception
   } else if (s.card && !beat) {
     if (!s.evidence.length) guide = GUIDE.clue
     else if (covering && focusId === 'mizlaj') guide = MIZLAJ.knockHint
@@ -164,9 +168,8 @@ export default function World3D() {
     }, stateRef.current, { label: label.current, stick: stick.current }, { reduced: still })
     engine.current = e
     const st = story.get()
-    const start: [number, number, number] = st.arrived
-      ? st.pos && ['lobby', 'security'].includes(areaAt(st.pos[0], st.pos[1])) ? st.pos : LOBBY_START
-      : st.pos ?? GATE_START
+    // من أمام البوابة في كل زيارة؛ وفي الزيارة نفسها (بعد غرفة التحقيق مثلًا) من حيث كانت
+    const start: [number, number, number] = st.pos ?? GATE_START
     // المحرك الحالي فقط يعلن الجاهزية (التركيب المزدوج في وضع التطوير ينشئ محركًا يُغلق فورًا)
     e.load(start).then(() => { if (engine.current === e) setLoaded(true) }).catch(() => { if (engine.current === e) { patch(() => ({ introSeen: true })); navigate('/') } })
     const ro = new ResizeObserver(() => e.resize())
@@ -248,7 +251,7 @@ export default function World3D() {
     <ChaptersContext.Provider value={chapters}>
       <div className={`world3d ${loaded ? 'ready' : ''}`}>
         <canvas ref={canvas} className="world-canvas" aria-label="رَصين: السحب يمين الشاشة للنظر، ويسارها للمشي" />
-        {!loaded && <p className="world-loading">تُضاء رَصين…</p>}
+        {!loaded && <p className="world-loading">{INTRO.welcome}</p>}
 
         {/* العصا: تظهر تحت الإبهام عند اللمس فقط */}
         <div ref={stick} className="w-stick" aria-hidden="true"><span /></div>
