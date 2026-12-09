@@ -75,7 +75,8 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   const rec = s.door[ch] ?? emptyDoor()
   /** الإجابات الصحيحة التي تفتح باب الغرفة */
   const pass = ch === 1 ? RIDDLE.pass : DOOR_PASS
-  const doorOpen = s.doors.includes(ch)
+  // باب الاستقبال: لغزه يُسأل في كل زيارة مع مسار البداية، ولو كان محفوظًا مفتوحًا من قبل
+  const doorOpen = s.doors.includes(ch) && (ch !== 1 || s.riddle)
   const beat = beats[0]
   const mizlajAwake = s.mizlajMet || knocks >= 2
   /** لقاء مِزلاج الأول على قارئ الباب الأول: يغطيه حتى تُطق عليه طقتان (إلا إذا فُتح بـ«تركيز») */
@@ -250,6 +251,7 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     patch(st => ({
       door: { ...st.door, [ch]: { ...nextRec, failShown: nextRec.failShown || firstFail } },
       doors: passed ? addUnique(st.doors, ch) : st.doors,
+      riddle: st.riddle || (passed && ch === 1),
     }))
     setSheet(null)
     if (passed) {
