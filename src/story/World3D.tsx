@@ -29,6 +29,7 @@ const NAMES: Record<string, string> = {
 }
 const OM_AT = HOTS.find(h => h.id === 'om')!.at
 const GATE_START: [number, number, number] = [43, 63, 0]
+const LOBBY_START: [number, number, number] = [43.6, 33.6, -Math.PI / 2]
 /** خط التفتيش: بعده تُستلم الأغراض */
 const CHECK_Z = 37.9
 const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
@@ -128,6 +129,12 @@ export default function World3D() {
     if (id === 'reader') return s.card ? toReader() : undefined
     if (id === 'door') return doorOpen ? goNext() : s.card ? toReader() : undefined
     if (id.startsWith('s-')) return openEvidence(id)
+  }
+  /** «تخطي البداية» من ☰: الرسالة والتفتيش كأنهما تمّا، وإلى الاستقبال أمام أم ورق */
+  const skip = () => {
+    setPhoneOpen(false)
+    patch(() => ({ phone: true, tray: 2, arrived: true }))
+    engine.current?.place(...LOBBY_START)
   }
   /** استلام الجوال من الصينية: يعود إلى ☰، وبقية الأغراض تبقى فيها */
   const collect = () => {
@@ -268,6 +275,7 @@ export default function World3D() {
           onPhone={app => { setPhoneApp(app); setPhoneOpen(true) }}
           onNotebook={() => setNotebook(true)}
           onNearest={nearest}
+          onSkip={s.arrived ? undefined : skip}
           className={phoneOpen ? 'over-phone' : ''}
         />
 

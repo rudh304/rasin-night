@@ -12,7 +12,7 @@ import { ENDING, EPILOGUE, GUIDE, HALL, INTRO, LOST, LOST_RETURNED, LOST_TITLE, 
 const { questions, caseParts } = splitBank(bank as BankEntry[])
 
 const root = resolve(import.meta.dirname, '../..')
-const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md', 'CHANGES-6.md', 'CHANGES-7.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
+const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md', 'CHANGES-6.md', 'CHANGES-7.md', 'CHANGES-8.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
 
 function strings(x: unknown): string[] {
   if (typeof x === 'string') return [x]

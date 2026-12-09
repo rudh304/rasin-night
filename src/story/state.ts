@@ -1,7 +1,7 @@
-// تقدّم القصة محفوظ كاملًا في الجهاز بشكل دائم (localStorage): الأبواب، والمكان في القصة، والبطاقة، والجوال…
+// القصة: الأبواب المفتوحة و«باب الردهة» وحدها محفوظة في الجهاز؛ كل ما سواها في الذاكرة ويبدأ من الصفر مع كل فتح (CHANGES-8).
 // شاشة البداية تظهر في كل زيارة، و«دخول رَصين» يبدأ من أمام البوابة: الموضع داخل المبنى لا يبقى بين الزيارات (CHANGES-7 §1).
 import { useSyncExternalStore } from 'react'
-import { isRecord, persisted } from '../persist'
+import { ephemeral, isRecord, persisted, purgeExtras } from '../persist'
 import type { DoorRecord } from './logic'
 
 export interface Story {
@@ -69,72 +69,71 @@ export const DEFAULT_STORY: Story = {
 
 const isDoors = (x: unknown): x is number[] => Array.isArray(x) && x.every(n => Number.isInteger(n) && n >= 1 && n <= 7)
 
-/** الأبواب المفتوحة: مفتاحها القديم نفسه، فلا يضيع ما فُتح من قبل */
+/** الأبواب المفتوحة: محفوظة في الجهاز بمفتاحها القديم نفسه */
 const opened = persisted<number[]>('rasin-night:doors:v1', [], isDoors)
-
-/** بقية القصة دائمة أيضًا: الموقع والبطاقة والجوال واللقاءات والمشاهد والمداخل والأوراق. شاشة البداية تعود مع كل تحميل */
-const STORY_KEY = 'rasin-night:story:v3'
-const visit = persisted<Story>(
-  STORY_KEY,
-  DEFAULT_STORY,
-  (x): x is Story => isRecord(x) && Array.isArray(x.doors) && Array.isArray(x.papers),
-  x => ({
-    ...DEFAULT_STORY,
-    ...x,
-    introSeen: false,
-    // كل زيارة تبدأ من أمام البوابة خارج المبنى
-    pos: null,
-    // حفظ قبل CHANGES-6: من فتحت باب الفصل الأول فقد أجابت أسئلته، فلا يُعاد «باب الردهة»
-    hall: typeof x.hall === 'boolean' ? x.hall : opened.get().includes(1),
-  }),
-)
-
-/** ما يُكتب على ملصق «ما يسرقه منك النسيان» (CHANGES-6 §4): في الجهاز فقط، ولا يُرسل */
-export const poster = persisted<string>('rasin-night:poster:v1', '', (x): x is string => typeof x === 'string')
+/** «باب الردهة» فُتح: محفوظ مع الأبواب، فلا تُعاد أسئلته (CHANGES-8 §1) */
+const hallOpened = persisted<boolean>('rasin-night:hall:v1', false, (x): x is boolean => typeof x === 'boolean')
 
 /**
- * الحفظ القديم لا يضيع: v1 (كله في الجهاز) تُنقل أبوابه المفتوحة؛ وحفظ الزيارة (sessionStorage، v2)
- * والجوال يُنقلان إلى الحفظ الدائم مرة واحدة إن لم يكن فيه شيء بعد.
+ * بقية القصة في الذاكرة فقط (CHANGES-8 §2): رسالة البوابة، والصينية، والبطاقة، واللقاءات، والأدلة، والأوراق،
+ * والمداخل، والموضع. تبدأ من الصفر مع كل فتح أو تحديث، ولا تُكتب في أي تخزين.
  */
-export function migrateOldSave(
-  ls: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined = globalThis.localStorage,
-  ss: Pick<Storage, 'getItem'> | undefined = globalThis.sessionStorage,
-) {
-  try {
-    for (const [from, to] of [['rasin-night:story:v2', STORY_KEY], ['rasin-night:phone:v1', 'rasin-night:phone:v2']]) {
-      const raw = ss?.getItem(from)
-      if (raw && !ls?.getItem(to)) ls?.setItem(to, raw)
+const visit = ephemeral<Story>(DEFAULT_STORY)
+
+/** ما يُكتب على ملصق «ما يسرقه منك النسيان» (CHANGES-6 §4): في الذاكرة فقط، ولا يُرسل */
+export const poster = ephemeral<string>('')
+
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'length' | 'key'>
+/**
+ * عند الفتح: ما يبقى من الحفظ القديم يُنقل إلى مفاتيحه الدائمة (الأبواب، و«باب الردهة» لمن أجابت أسئلة الفصل الأول)،
+ * ثم يُحذف من الجهاز كل ما خزّنه الموقع خارج KEEP (CHANGES-8 §3).
+ */
+export function migrateOldSave(ls: Store | undefined = globalThis.localStorage, ss: Store | undefined = globalThis.sessionStorage) {
+  const read = (st: Store | undefined, key: string) => {
+    try {
+      const x: unknown = JSON.parse(st?.getItem(key) ?? 'null')
+      return isRecord(x) ? x : null
+    } catch {
+      return null
     }
-    const raw = ls?.getItem('rasin-night:story:v1')
-    if (raw) {
-      const old: unknown = JSON.parse(raw)
-      const doors = isRecord(old) && isDoors(old.doors) ? old.doors : []
-      if (doors.length) opened.set(d => [...new Set([...d, ...doors])].sort((a, b) => a - b))
-    }
-    ls?.removeItem('rasin-night:story:v1')
-    ls?.removeItem('rasin-night:phone:v1')
-  } catch {
-    // التخزين غير متاح أو الحفظ القديم تالف: لا شيء يُنقل
   }
+  try {
+    const v1 = read(ls, 'rasin-night:story:v1')
+    if (v1 && isDoors(v1.doors) && v1.doors.length) {
+      const doors = v1.doors
+      opened.set(d => [...new Set([...d, ...doors])].sort((x, y) => x - y))
+    }
+    // «باب الردهة» من حفظ قصة قديم إن وُجد: حفظ ما قبل CHANGES-6 بلا hall يعني أن أسئلة الفصل الأول أُجيبت.
+    // يُكتب إن كان مفتوحًا فقط، قبل أول قراءة لـ hallOpened؛ والحفظ القديم يُحذف بعدها فلا يُعاد الحساب
+    const save = read(ls, 'rasin-night:story:v3') ?? read(ss, 'rasin-night:story:v2') ?? v1
+    if (save && ls?.getItem('rasin-night:hall:v1') === null) {
+      const hall = typeof save.hall === 'boolean' ? save.hall : opened.get().includes(1)
+      if (hall) ls?.setItem('rasin-night:hall:v1', 'true')
+    }
+  } catch {
+    // التخزين غير متاح أو الحفظ القديم تالف
+  }
+  purgeExtras([ls, ss])
 }
 migrateOldSave()
 
-// القصة كما تراها الواجهة: الزيارة، وأبوابها من المحفوظ الدائم (مرجع ثابت ما لم يتغير أحدهما)
-let cache: { v: Story; o: number[]; s: Story } | null = null
+// القصة كما تراها الواجهة: الزيارة، وأبوابها و«باب الردهة» من المحفوظ الدائم (مرجع ثابت ما لم يتغير شيء)
+let cache: { v: Story; o: number[]; h: boolean; s: Story } | null = null
 const get = (): Story => {
-  const v = visit.get(), o = opened.get()
-  if (!cache || cache.v !== v || cache.o !== o) cache = { v, o, s: { ...v, doors: o } }
+  const v = visit.get(), o = opened.get(), h = hallOpened.get()
+  if (!cache || cache.v !== v || cache.o !== o || cache.h !== h) cache = { v, o, h, s: { ...v, doors: o, hall: h } }
   return cache.s
 }
 const subscribe = (l: () => void) => {
-  const a = visit.subscribe(l), b = opened.subscribe(l)
-  return () => { a(); b() }
+  const a = visit.subscribe(l), b = opened.subscribe(l), c = hallOpened.subscribe(l)
+  return () => { a(); b(); c() }
 }
 export const story = {
   get,
   set: (update: (s: Story) => Story) => {
     const next = update(get())
     if (next.doors !== get().doors) opened.set(() => [...next.doors])
+    if (next.hall !== get().hall) hallOpened.set(() => next.hall)
     visit.set(() => next)
   },
   use: () => useSyncExternalStore(subscribe, get, () => DEFAULT_STORY),

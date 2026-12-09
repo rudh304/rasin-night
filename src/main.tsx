@@ -52,6 +52,10 @@ function ChapterRoute() {
   return chapter ? <ChapterView chapter={chapter} chapters={chapters} /> : <IndexView chapters={chapters} />
 }
 
+// فتح صفحة من القصة أو تحديثها يبدأ بشاشة البداية، ثم «دخول رَصين» من أمام البوابة (CHANGES-8 §4).
+// قبل أي عرض، ومرة واحدة لكل تحميل؛ الانتقال إلى القصة من داخل الموقع (المصعد من غرفة التحقيق مثلًا) لا يتأثر
+if (location.pathname.startsWith('/story')) history.replaceState(null, '', '/')
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

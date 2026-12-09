@@ -1,6 +1,6 @@
-// ما يُحفظ من الجوال في الجهاز: ردود سوسي، والمنبّه، ومربعات الملاحظات، وما قُرئ (CHANGES-6 §5).
-// منفصل عن PhoneReal كي تعرف ☰ ما لم يُقرأ دون تحميل الجوال. لا يُرسل شيء.
-import { isRecord, persisted } from '../persist'
+// ذاكرة الجوال: ردود سوسي، والمنبّه، ومربعات الملاحظات، وما قُرئ (CHANGES-6 §5).
+// في الذاكرة فقط، وتبدأ من الصفر مع كل فتح (CHANGES-8 §2). منفصلة عن PhoneReal كي تعرف ☰ ما لم يُقرأ دون تحميل الجوال.
+import { ephemeral } from '../persist'
 import { QUOTE } from './quote'
 import { PHONE } from './script'
 
@@ -14,13 +14,7 @@ export interface PhoneMemory {
   read: string[]
 }
 const EMPTY: PhoneMemory = { sosi: [], alarm: false, checks: {}, read: [] }
-export const memory = persisted<PhoneMemory>(
-  'rasin-night:phone:v2',
-  EMPTY,
-  (x): x is PhoneMemory => isRecord(x) && Array.isArray(x.sosi),
-  // حقول نسخة أقدم ناقصة: تُكمَّل بقيمها الافتراضية
-  x => ({ ...EMPTY, ...x, read: Array.isArray(x.read) ? x.read : [] }),
-)
+export const memory = ephemeral<PhoneMemory>(EMPTY)
 
 export type Note = typeof PHONE.notesApp[number] & { quote?: boolean }
 /** الملاحظات بترتيبها: الثابتة، ثم الاقتباس إن كُتب */

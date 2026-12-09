@@ -84,7 +84,8 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
   const scene = useMemo(() => sceneOf(ch), [ch])
   const sceneDone = !scene.length || s.scenes.includes(ch)
   /** طرف ورقة الغرفة يبقى حتى يُسحب */
-  const tip = ready && !focus && s.omMet && (ch !== 1 || s.mizlajMet || s.focusSkip) && sceneDone && !!OM.rooms[ch - 1] && !s.papers.includes(ch) && !beat
+  // الفصول من المصعد بعد تحديث الصفحة: لقاء الاستقبال لا يُحفظ، فلا تنتظره (CHANGES-8)
+  const tip = ready && !focus && (ch !== 1 || (s.omMet && (s.mizlajMet || s.focusSkip))) && sceneDone && !!OM.rooms[ch - 1] && !s.papers.includes(ch) && !beat
   const found = sections.filter(x => s.evidence.includes(x.id)).length
   const next = ch < 7 ? ROOM_NAMES[ch] : null
 
@@ -122,11 +123,11 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
 
   // مشهد الغرفة: مرة واحدة عند أول دخول
   useEffect(() => {
-    if (!ready || focus || !s.omMet || sceneDone || beat || sceneStarted.current) return
+    if (!ready || focus || sceneDone || beat || sceneStarted.current) return
     sceneStarted.current = true
     const bs = scene.map((b, i) => (i === scene.length - 1 ? { ...b, done: () => patch(st => ({ scenes: addUnique(st.scenes, ch) })) } : b))
     setBeats(bs)
-  }, [ready, focus, s.omMet, sceneDone, beat, scene, ch])
+  }, [ready, focus, sceneDone, beat, scene, ch])
 
   // ظل النسيان ينتهي وحده
   useEffect(() => {
@@ -227,7 +228,8 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
 
   /** أسئلة الباب، من الباب نفسه فقط؛ وإن كان مفتوحًا من قبل فلا تُعاد: إلى التالي */
   const toReader = () => {
-    if (!s.card) return
+    // البطاقة شرط الاستقبال وحده؛ أبواب الفصول من المصعد تعمل بعد التحديث وإن لم تُستلم البطاقة في هذه الزيارة
+    if (ch === 1 && !s.card) return
     if (doorOpen) return goNext()
     if (!readerFree) {
       setMizlajLine(knocks ? MIZLAJ.knock1 : MIZLAJ.asleep)

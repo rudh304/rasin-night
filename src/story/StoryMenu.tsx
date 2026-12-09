@@ -33,7 +33,7 @@ const sectionsOf = (ch: number) => chapters.find(c => c.n === ch)!.parts.flatMap
 
 type Sheet = 'notebook' | 'progress' | 'drawer' | 'lift' | 'report' | 'card'
 
-export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, onNotebook, onNearest, className = '' }: {
+export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, onNotebook, onNearest, onSkip, className = '' }: {
   /** الفصل الحالي؛ خارج الفصول (غرفة التحقيق والختام): أول فصل لم يُفتح بابه */
   ch?: number
   open?: boolean
@@ -42,6 +42,8 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
   onPhone?: (app?: 'mission') => void
   onNotebook?: () => void
   onNearest?: () => void
+  /** الاستقبال قبل الوصول: تخطي مسار البداية (البوابة والرسالة والتفتيش) إلى الاستقبال */
+  onSkip?: () => void
   className?: string
 }) {
   const navigate = useNavigate()
@@ -88,6 +90,7 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
         <div className="w-menu" role="dialog" aria-modal="true" aria-label="القائمة" onClick={e => e.target === e.currentTarget && close()}>
           <div className="w-menu-card">
             <button type="button" className="w-menu-x" onClick={close} aria-label="إغلاق القائمة">×</button>
+            {onSkip && <button type="button" className="w-mi" onClick={pick(onSkip)}>{GUIDE.menu.skip}<small>{GUIDE.menu.skipTo}</small></button>}
             {inTray ? (
               <>
                 <button type="button" className="w-mi" disabled aria-disabled="true">{GUIDE.menu.phone}<small>{GUIDE.inTray}</small></button>
