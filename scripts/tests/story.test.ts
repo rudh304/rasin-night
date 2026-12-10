@@ -7,12 +7,12 @@ import bank from '../../content/questions.json'
 import { seeded } from '../../src/lab/logic'
 import { splitBank, type BankEntry } from '../../src/lab/types'
 import { DOOR_PASS, DOOR_SIZE, emptyDoor, hintSection, pickDoor, pickRiddle, rankOf, recordDoor } from '../../src/story/logic'
-import { ENDING, EPILOGUE, GUIDE, HALL, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MISSION, MIZLAJ, NESYAN, OM, PHONE, POSTER, RANKS, RIDDLE, ROOM_NAMES, SCENES } from '../../src/story/script'
+import { ENDING, EPILOGUE, GUIDE, DOOR_NEXT, HALL, INTRO, LOST, LOST_RETURNED, LOST_TITLE, MISSION, MIZLAJ, NESYAN, OM, PHONE, POSTER, RANKS, RIDDLE, ROOM_NAMES, SCENES } from '../../src/story/script'
 
 const { questions, caseParts } = splitBank(bank as BankEntry[])
 
 const root = resolve(import.meta.dirname, '../..')
-const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md', 'CHANGES-6.md', 'CHANGES-7.md', 'CHANGES-8.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
+const sources = ['CHARACTERS.md', 'DESIGN.md', 'CHANGES-4.md', 'CHANGES-5.md', 'CHANGES-6.md', 'CHANGES-7.md', 'CHANGES-8.md', 'CHANGES-9.md'].map(f => readFileSync(resolve(root, f), 'utf8')).join('\n')
 
 function strings(x: unknown): string[] {
   if (typeof x === 'string') return [x]
@@ -25,7 +25,7 @@ function strings(x: unknown): string[] {
 test('كل نصوص الشخصيات والتعليمات والجوال واللغز حرفية من CHARACTERS.md وDESIGN.md وCHANGES-4/5/6.md', () => {
   // id: معرّف سؤال اللغز، ليس نصًا ظاهرًا
   const riddle = RIDDLE.questions.map(({ id: _id, ...q }) => q)
-  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, EPILOGUE, ROOM_NAMES, GUIDE, PHONE, MISSION, riddle, HALL, POSTER])
+  const all = strings([INTRO, OM, MIZLAJ, LOST, LOST_TITLE, LOST_RETURNED, RANKS, NESYAN, SCENES, ENDING, EPILOGUE, ROOM_NAMES, GUIDE, PHONE, MISSION, riddle, HALL, POSTER, DOOR_NEXT])
   assert.ok(all.length > 40)
   for (const s of all) assert.ok(sources.includes(s), `غير موجود حرفيًا: «${s}»`)
 })

@@ -256,10 +256,12 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
     setSheet(null)
     if (passed) {
       sfx.door()
-      // انتقال تلقائي إلى مدخل الفصل التالي (أو الختام) بعد سطر الفتح؛ ما بقي من الحوار يُحفظ (الأوراق والمشاهد) ولا ينتظر
+      // ما بقي من الحوار يُحفظ (الأوراق والمشاهد) ولا ينتظر. الاستقبال ينتقل وحده بعد سطر الفتح؛
+      // أبواب الفصول تتوقف عند خياري ما بعد الباب: القضايا أو المتابعة (CHANGES-9 §2)
       beats.forEach(b => b.done?.())
-      if (!focus) setBeats([{ who: 'om', text: OM.doorOpen, mood: 'proud', done: goNext }])
-      else { setBeats([]); goNext() }
+      const after = ch === 1 ? goNext : undefined
+      if (!focus) setBeats([{ who: 'om', text: OM.doorOpen, mood: 'proud', done: after }])
+      else { setBeats([]); after?.() }
     } else if (firstFail) say({ who: 'om', text: OM.firstFail, mood: 'doubt' })
     return { passed, hint: passed ? null : hintSection(nextRec) }
   }

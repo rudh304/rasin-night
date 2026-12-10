@@ -8,6 +8,7 @@ import { ChaptersContext } from '../components/Blocks'
 import { SectionView } from '../components/SectionView'
 import { hasThread } from '../components/thread/ThreadSection'
 import { splitBank, type BankEntry, type Question } from '../lab/types'
+import { DoorNext } from './DoorNext'
 import { DoorQuiz } from './DoorQuiz'
 import { emptyDoor, hintSection, MIZLAJ_AFTER, pickDoor, recordDoor, type Result } from './logic'
 import { Modal } from './Modal'
@@ -50,11 +51,11 @@ export function HallDoor() {
     const firstFail = !passed && !next.failShown && !s.focus
     patch(st => ({ door: { ...st.door, [KEY]: { ...next, failShown: next.failShown || firstFail } } }))
     setQs(null)
-    const open = () => patch(() => ({ hall: true }))
     if (passed) {
+      // محفوظ فورًا، ويبقى هذا الباب معروضًا بخياري ما بعده (CHANGES-9 §2)
       sfx.door()
-      if (s.focus) open()
-      else setLine({ who: 'om', text: OM.doorOpen, done: open })
+      patch(() => ({ hall: true, hallNext: true }))
+      if (!s.focus) setLine({ who: 'om', text: OM.doorOpen })
       return
     }
     const id = hintSection(next)
@@ -68,9 +69,16 @@ export function HallDoor() {
     <ChaptersContext.Provider value={chapters}>
       <main className="hall" style={{ ['--zone' as string]: zoneColor(ROOMS[0]) }}>
         <div className="sc-top"><StoryMenu ch={2} /></div>
-        <section className="sc-door hall-door" aria-label={HALL}>
+        <section className={`sc-door hall-door ${s.hall ? 'open' : ''}`} aria-label={HALL}>
           <p className="eyebrow">أسئلة الفصل الأول</p>
           <h1 className="hall-h">{HALL}</h1>
+          {s.hall ? (
+            <>
+              <p className="sc-door-p">الباب مفتوح.</p>
+              <DoorNext ch={1} onNext={() => { sfx.click(); patch(() => ({ hallNext: false })) }} onLeave={() => patch(() => ({ hallNext: false }))} />
+            </>
+          ) : (
+            <>
           <p className="sc-door-p">خمسة أسئلة، ويُفتح بأربع. وبعده {ROOM_NAMES[1]}.</p>
           {hintSec && (
             <button type="button" className="sc-hint" onClick={() => setReview(hintSec.id)}>
@@ -79,6 +87,8 @@ export function HallDoor() {
           )}
           <button type="button" className="btn btn-torch btn-wide" onClick={start}>فتح الباب</button>
           <Link className="hall-back" to="/story/1">الرجوع إلى الاستقبال</Link>
+            </>
+          )}
         </section>
       </main>
 

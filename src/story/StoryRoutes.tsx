@@ -49,7 +49,8 @@ function RoomRoute() {
     )
   }
   // الفصل الثاني: «باب الردهة» بأسئلة الفصل الأول أولًا، مرة واحدة (CHANGES-6 §3)
-  if (n === 2 && !s.hall && !doors.includes(2)) return <HallDoor />
+  // وبعد فتحه يبقى معروضًا بخياري ما بعد الباب حتى يُختار أحدهما (CHANGES-9 §2)
+  if (n === 2 && ((!s.hall && !doors.includes(2)) || s.hallNext)) return <HallDoor />
   // بقية الفصول: المدخل أول مرة، ثم صفحة الفصل؛ والمفتاح يبدأ حالة كل فصل من جديد
   return (
     <Gate key={n} id={n} name={ROOM_NAMES[n - 1]} sub={`الفصل ${ar(n)}`} zone={zoneColor(ROOMS[n - 1])}>

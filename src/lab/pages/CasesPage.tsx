@@ -2,6 +2,8 @@
 // تُقرأ القصة، ثم أسئلتها واحدًا واحدًا والقصة قابلة للرجوع. ختم «حُلّت» إذا صحت كل الأجزاء، وإلا «مفتوحة».
 // الأجزاء الخاطئة تدخل «أخطائي» مع قصتها.
 import { useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { DOOR_NEXT } from '../../story/script'
 import { BookOpen, CheckCircle, Circle, FolderSimple, XCircle } from '@phosphor-icons/react'
 import { caseParts, cases } from '../data'
 import { grade, prepare } from '../logic'
@@ -14,34 +16,44 @@ const chaptersOf = (c: CaseFile) => [...new Set(c.parts.map(p => p.ch))].sort((a
 
 export function CasesPage() {
   const status = caseStatus.use()
-  const [ch, setCh] = useState(0)
+  const navigate = useNavigate()
+  // من باب الفصل في الرحلة (CHANGES-9 §2): قضايا ذلك الفصل فقط، والعودة إلى مدخل الفصل التالي
+  const [params] = useSearchParams()
+  const journeyCh = Number(params.get('ch')) || 0
+  const back = params.get('back')
+  const journey = !!(journeyCh && back?.startsWith('/story/'))
+  const [ch, setCh] = useState(journey ? journeyCh : 0)
   const [open, setOpen] = useState<CaseFile | null>(null)
   const shelf = cases.filter(c => ch === 0 || chaptersOf(c).includes(ch))
-  const solved = cases.filter(c => status[c.id] === 'solved').length
+  const pool = journey ? shelf : cases
+  const solved = pool.filter(c => status[c.id] === 'solved').length
+  const toJourney = journey && <button type="button" className="journey-back" onClick={() => navigate(back!)}>{DOOR_NEXT.back}</button>
 
   if (open) {
     return (
       <LabShell title="القضايا" sub={open.title}>
+        {toJourney}
         <CaseRun key={open.id} file={open} onBack={() => setOpen(null)} />
       </LabShell>
     )
   }
 
   return (
-    <LabShell title="القضايا" sub={`حُلّت ${solved} من ${cases.length}`}>
+    <LabShell title="القضايا" sub={`حُلّت ${solved} من ${pool.length}`}>
       <div className="cases-page">
+        {toJourney}
         <header className="cases-head">
           <FolderSimple size={56} weight="duotone" className="cases-ico" aria-hidden="true" />
-          <h1>القضايا</h1>
-          <p className="cases-count">حُلّت <span className="ink-num">{solved}</span> من <span className="ink-num">{cases.length}</span></p>
+          <h1>{journey ? `قضايا الفصل ${journeyCh}` : 'القضايا'}</h1>
+          <p className="cases-count">حُلّت <span className="ink-num">{solved}</span> من <span className="ink-num">{pool.length}</span></p>
         </header>
-        <p className="cases-filter" role="group" aria-label="الفصل">
+        {!journey && <p className="cases-filter" role="group" aria-label="الفصل">
           {[0, ...CHAPTER_NUMS].map(n => (
             <button key={n} type="button" className="t-toggle" aria-pressed={ch === n} onClick={() => setCh(n)}>
               {n === 0 ? 'كل الفصول' : `ف${n}`}
             </button>
           ))}
-        </p>
+        </p>}
         <ol className="shelf">
           {shelf.map(c => {
             const st = status[c.id]

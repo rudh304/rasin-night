@@ -6,6 +6,7 @@ import chapters from 'virtual:content'
 import { ChapterView } from '../pages/ChapterView'
 import { reduced } from './pieces'
 import { zoneColor } from './rooms'
+import { DoorNext } from './DoorNext'
 import { RoomSheets } from './RoomSheets'
 import { StoryMenu } from './StoryMenu'
 import { Subtitle, type Speaker } from './Subtitle'
@@ -19,7 +20,7 @@ import './world3d.css'
 
 export default function StoryChapter({ ch }: { ch: number }) {
   const r = useRoom(ch)
-  const { s, beat, advance, tip, pullPaper, doorOpen, next, toReader, goNext, say } = r
+  const { s, beat, advance, tip, pullPaper, doorOpen, toReader, goNext, say } = r
   const chapter = chapters.find(c => c.n === ch)!
   const still = useMemo(reduced, [])
   const [menu, setMenu] = useState(false)
@@ -43,6 +44,8 @@ export default function StoryChapter({ ch }: { ch: number }) {
   /** النجاح ينقل وحده (useRoom)؛ الإخفاق يعيدها إلى الصفحة عند القسم الذي تراجعه */
   const doorDone = (results: Result[]) => {
     const res = r.doorDone(results)
+    // الباب انفتح: إلى خياري ما بعده في آخر الصفحة
+    if (res.passed) setTimeout(() => document.querySelector('.sc-door')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }), 150)
     // نجحت قبل أن تصلها ورقة الغرفة: تُحفظ في «أوراق أم ورق» ولا تضيع
     if (res.passed && !s.focus && OM.rooms[ch - 1]) patch(st => ({ papers: addUnique(st.papers, ch) }))
     const id = res.hint
@@ -61,12 +64,12 @@ export default function StoryChapter({ ch }: { ch: number }) {
         : null
 
   const end = (
-    <section className="sc-door" style={{ ['--zone' as string]: zoneColor(r.def) }} aria-label="باب الفصل">
+    <section className={`sc-door ${doorOpen ? 'open' : ''}`} style={{ ['--zone' as string]: zoneColor(r.def) }} aria-label="باب الفصل">
       <p className="eyebrow">باب {ROOM_NAMES[ch - 1]}</p>
       {doorOpen ? (
         <>
           <p className="sc-door-p">الباب مفتوح.</p>
-          <button type="button" className="btn btn-torch btn-wide" onClick={goNext}>{next ? `دخول ${next}` : 'إلى الختام'}</button>
+          <DoorNext ch={ch} onNext={goNext} />
         </>
       ) : (
         <>

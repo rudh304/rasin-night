@@ -440,3 +440,10 @@ button:disabled { cursor: default; }
   .lab .lab-head h1, .lab .night-ch-title, .lab .night-h, .lab .t-h3, .lab .t-name { color: #111 !important; }
   .lab .station-n, .lab .ink-bold { color: #111 !important; }
 }
+
+/* القضايا من باب الفصل: العودة إلى الرحلة في أعلاها (CHANGES-9 §2) */
+.journey-back {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 8px; padding: 0 2px;
+  border: 0; background: none; color: #F2C94C; font: 600 16px Alexandria, sans-serif; cursor: pointer;
+}
+.journey-back::before { content: '→'; }

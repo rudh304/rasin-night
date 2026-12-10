@@ -66,7 +66,7 @@ createRoot(document.getElementById('root')!).render(
           path="/lab/*"
           element={
             // مدخلها لمن في القصة فقط؛ من وضع المذاكرة تُفتح مباشرة
-            <Gate id={LAB_GATE} when={story.get().arrived} name="غرفة التحقيق" sub="مفتوحة دائمًا" zone="#F2C94C">
+            <Gate id={LAB_GATE} when={story.get().arrived && !location.search.includes('back=')} name="غرفة التحقيق" sub="مفتوحة دائمًا" zone="#F2C94C">
               <Suspense fallback={<p className="loading">تُفتح غرفة التحقيق…</p>}>
                 <LabRoutes />
               </Suspense>
