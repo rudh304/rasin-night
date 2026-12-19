@@ -212,6 +212,44 @@
   .faces::before { left: calc(50% + 75px); }
 }
 
+/* ───────── الآيباد (لمس، 768–1366): خط أكبر، وعمود قراءة 60–70 حرفًا في المنتصف ───────── */
+@media (min-width: 768px) and (max-width: 1366px) and (pointer: coarse) {
+  .thread-chapter { --read-size: 18px; --read-lh: 1.9; --read-measure: 36em; }
+  .thread-chapter .thread-sec { font-size: var(--read-size); line-height: var(--read-lh); padding-inline-end: 64px; }
+  .thread-chapter .thread-sec > :is(.t-head, .t-body, .t-foot) { max-width: var(--read-measure); margin-inline: auto; }
+  .thread-chapter .t-body > .t-p { margin-bottom: 18px; }
+  .thread-chapter .t-h3 { font-size: 27px; margin-top: 34px; }
+
+  .thread-chapter .t-list { margin-bottom: 20px; }
+  .thread-chapter .t-list > li { margin-bottom: 16px; }
+  /* النقطة في منتصف السطر الأول */
+  .thread-chapter .t-list:not(.t-ol) > li::before { top: calc(var(--read-lh) * 0.5em - 4.5px); }
+  .thread-chapter .t-ol > li::before { line-height: calc(var(--read-lh) * var(--read-size)); }
+  .thread-chapter .hand-label { font-size: 16px; }
+
+  /* الجدول العريض يتمرر أفقيًا داخل حاويته فقط، وظل خفيف على الحافة التي بعدها أعمدة */
+  .thread-chapter .t-table {
+    grid-template-columns: repeat(var(--cols), minmax(7em, 1fr)); gap: 0 24px; overflow-x: auto; overscroll-behavior-x: contain;
+    /* متسع لقلم «الكلمة المميزة» في آخر السطر حتى لا يُحسب تمريرًا */
+    padding-inline: 10px; margin-inline: -10px;
+    background:
+      linear-gradient(to right, var(--page) 40%, transparent) left / 32px 100% no-repeat local,
+      linear-gradient(to left, var(--page) 40%, transparent) right / 32px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgb(230 233 228 / 0.22), transparent) left / 16px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgb(230 233 228 / 0.22), transparent) right / 16px 100% no-repeat scroll;
+  }
+  /* عمود الرقم ضيق، والأعمدة النصية أعرض (جدول الهجمات يتمرر) */
+  .thread-chapter .t-table.num-first { grid-template-columns: 2.5em repeat(var(--rest), minmax(9em, 1fr)); }
+  .thread-chapter .t-th { font-size: 15px; padding-bottom: 8px; }
+  .thread-chapter .t-td { padding: 10px 0 18px; }
+  .thread-chapter .t-name { font-size: 22px; }
+  .thread-chapter .t-cols-grid { gap: 6px 28px; }
+  .thread-chapter .t-col-h { font-size: 21px; }
+  .thread-chapter .face-h { font-size: 20px; }
+  .thread-chapter .face-cell { font-size: 17px; }
+  .thread-chapter .face-label { font-size: 15px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .thread-line { clip-path: none; transition: none; }
   .stamp-done, .ico.wig, .blot.on { animation: none; }

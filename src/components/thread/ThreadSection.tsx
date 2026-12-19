@@ -247,7 +247,7 @@ function OpenTable({ table, tones = false }: { table: Table; tones?: boolean }) 
   const numericFirst = table.rows.every(r => /^[\d\s]+$/.test(plain(r[0])))
   const nameCol = numericFirst && table.head.length > 1 ? 1 : 0
   return (
-    <div className="t-table" role="table" style={{ ['--cols' as string]: table.head.length }}>
+    <div className={numericFirst ? 't-table num-first' : 't-table'} role="table" style={{ ['--cols' as string]: table.head.length, ['--rest' as string]: table.head.length - 1 }}>
       <div className="t-thead" role="rowgroup">
         <div className="t-tr t-headrow" role="row">
           {table.head.map((h, j) => <span key={j} className="t-th" role="columnheader"><ThreadInlines c={h} /></span>)}
