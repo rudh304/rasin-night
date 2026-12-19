@@ -7,7 +7,7 @@ import { hasThread, ThreadSection } from './thread/ThreadSection'
 import { chapterOf, ReportButton, reportText } from './Report'
 
 
-/** كل قسم ورقة: العنوان ورقم الصفحة، المحتوى كاملًا، الحجب، «أنهيت القسم» */
+/** كل قسم ورقة: العنوان، المحتوى كاملًا، الحجب، «أنهيت القسم» */
 export function SectionView({ s }: { s: Section }) {
   if (hasThread(s.id)) return <ThreadSection s={s} />
   return <PaperSection s={s} />
@@ -23,11 +23,7 @@ function PaperSection({ s }: { s: Section }) {
           <span className="num">{s.num}</span> {s.title}
         </h2>
         <div className="paper-meta">
-          {s.pages ? (
-            <span className="page" data-check="page">ص {s.pages}</span>
-          ) : (
-            <span className="badge badge-study" data-check-tag="مذاكرة">للتذكر</span>
-          )}
+          {s.study && <span className="badge badge-study" data-check-tag="مذاكرة">للتذكر</span>}
           <button type="button" className="btn btn-ghost" aria-pressed={redact} onClick={() => setRedact(r => !r)}>
             {redact ? 'كشف الكلمات' : 'حجب الكلمات'}
           </button>

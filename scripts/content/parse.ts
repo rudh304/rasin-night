@@ -19,7 +19,13 @@ export const TAG_RE = /\[(تسلسل دائري|تسلسل|مقارنة|مذاك
 const TAG_TEST = new RegExp(TAG_RE.source)
 type Tag = 'تسلسل دائري' | 'تسلسل' | 'مقارنة' | 'مذاكرة' | 'نقاش' | 'رابط'
 
-const PAGE_RE = /\s*\(ص\s*([^)]+)\)/g
+// أرقام صفحات ملف PDF: تُقرأ من عنوان القسم لربط الأسئلة بأقسامها، ولا تظهر في الموقع
+const PAGE_RE = /\s*\(ص\s*([0-9][0-9\s–\-،]*)\)/g
+/** سطر «صفحات الملف: …» تحت عنوان الفصل */
+const FILE_PAGES_RE = /^صفحات الملف:/
+
+/** يحذف كل رقم صفحة من النص: «(ص 71)»، و«(الفصل 3، ص 115)»، و«(شكر ص 142: …)»، و«(في الرسم ص 147 …)» */
+export const stripPages = (s: string) => s.replace(PAGE_RE, '').replace(/،?\s*(?<!\p{L})ص\s*[0-9][0-9–\-]*/gu, '')
 
 class ContentError extends Error {
   constructor(ch: number, msg: string) {
@@ -48,7 +54,7 @@ function inlines(ch: number, nodes: M.PhrasingContent[]): Inline[] {
   for (const n of nodes) {
     switch (n.type) {
       case 'text': {
-        n.value.split('\n').forEach((part, i) => {
+        stripPages(n.value).split('\n').forEach((part, i) => {
           if (i > 0) out.push({ t: 'br' })
           if (part) out.push({ t: 'text', v: part })
         })
@@ -203,13 +209,8 @@ function blocks(ch: number, nodes: M.RootContent[]): Block[] {
         const tags = [...text.matchAll(TAG_RE)].map(m => m[1])
         if (tags.some(t => t !== 'تسلسل')) throw new ContentError(ch, `وسم غير مدعوم في عنوان فرعي: ${text}`)
         const seq = tags.length > 0
-        const strip = (c: Inline[], re: RegExp) =>
-          trimInlines(c.map(i => (i.t === 'text' ? { t: 'text' as const, v: i.v.replace(re, '') } : i)))
-        let title = strip(inlines(ch, node.children), TAG_RE)
-        const marks = [...plain(title).matchAll(PAGE_RE)]
-        const pages = marks.length ? marks.map(x => x[1].trim()).join('، ') : null
-        if (marks.length === 1) title = strip(title, PAGE_RE)
-        out.push({ t: 'sub', title, pages })
+        const title = inlines(ch, node.children).map(i => (i.t === 'text' ? { t: 'text' as const, v: i.v.replace(TAG_RE, '') } : i))
+        out.push({ t: 'sub', title: trimInlines(title) })
         if (seq) {
           if (next?.type !== 'list') throw new ContentError(ch, `[تسلسل] في عنوان بلا قائمة بعده: ${text}`)
           out.push({ t: 'seq', intro: [], circular: false, steps: stepsFromList(ch, next) })
@@ -299,9 +300,7 @@ function splitPages(text: string): { title: string; pages: string | null } {
   const m = [...text.matchAll(PAGE_RE)]
   if (!m.length) return { title: text, pages: null }
   const pages = m.map(x => x[1].trim()).join('، ')
-  // علامة واحدة تُنقل إلى الشارة؛ أكثر من علامة يبقى العنوان كما هو ليبقى كل رقم بجانب ما يخصه
-  const title = m.length === 1 ? text.replace(PAGE_RE, '').trim() : text
-  return { title, pages }
+  return { title: stripPages(text).trim(), pages }
 }
 
 // ───────── الفصل ─────────
@@ -323,6 +322,7 @@ export function parseChapter(n: number, md: string): Chapter {
     } else if (node.type === 'heading' && node.depth === 2) {
       part.sections.push({ head: node, nodes: [] })
     } else if (sec) sec.nodes.push(node)
+    else if (node.type === 'paragraph' && FILE_PAGES_RE.test(toString(node))) continue
     else if (parts.length === 1) intro.push(node)
     else throw new ContentError(n, `محتوى بين عنوان جزء وأول قسم فيه: ${toString(node)}`)
   }

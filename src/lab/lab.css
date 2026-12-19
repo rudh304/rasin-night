@@ -416,7 +416,7 @@ button:disabled { cursor: default; }
 .lab .night-sec { margin: 0 0 26px; font: 16px/1.9 var(--read); }
 .lab .night-h { margin: 18px 0 8px; font-size: 21px; line-height: 1.5; color: var(--ch, var(--text)); display: block; }
 .lab .night-h .num { color: var(--label); font-size: 0.8em; margin-inline-end: 4px; }
-.lab .night-h .t-page { display: inline-block; margin-inline-start: 10px; font: 400 14px var(--hand); color: var(--label); }
+.lab .night-h .night-study { display: inline-block; margin-inline-start: 10px; font: 400 14px var(--hand); color: var(--label); }
 .lab .numbers { background: none; padding-inline: 0; }
 .lab .numbers-h { color: var(--num) !important; font-family: var(--hand); }
 

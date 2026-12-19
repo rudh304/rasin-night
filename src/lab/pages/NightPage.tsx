@@ -20,7 +20,7 @@ export function NightPage() {
               <article key={s.src.sectionId} className="night-sec">
                 <h3 className="night-h">
                   <span className="num">{s.src.num}</span> {s.src.title}
-                  <span className="t-page">{s.src.pages ? `ص ${s.src.pages}` : 'للتذكر'}</span>
+                  {s.src.study && <span className="night-study">للتذكر</span>}
                 </h3>
                 <ThreadBody section={sectionById.get(s.src.sectionId)!} blocks={s.blocks} />
                 {s.numbers.length > 0 && (

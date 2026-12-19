@@ -37,7 +37,7 @@ export type Block =
   | { t: 'study'; c: Block[] }
   | { t: 'discuss'; c: Block[] }
   | { t: 'xref'; ch: number; c: Inline[] }
-  | { t: 'sub'; title: Inline[]; pages: string | null }
+  | { t: 'sub'; title: Inline[] }
 
 export interface Section {
   id: string

@@ -48,7 +48,7 @@ export function SectionSheet({
                   <a href={`#${s.id}`} aria-current={s.id === current ? 'location' : undefined} onClick={onClose}>
                     <span className="num">{s.num}</span>
                     <span className="ix-title">{s.title}</span>
-                    <span className="ix-page">{s.pages ? `ص ${s.pages}` : 'للتذكر'}</span>
+                    {s.study && <span className="ix-study">للتذكر</span>}
                     {done.has(s.id) && <span className="tick" aria-label="منتهٍ">✓</span>}
                   </a>
                 </li>

@@ -51,7 +51,6 @@ function BlockView({ b }: { b: Block }) {
       return (
         <h3 data-check="sub">
           <Inlines c={b.title} />
-          {b.pages && <span className="page" data-check="subpage">ص {b.pages}</span>}
         </h3>
       )
   }

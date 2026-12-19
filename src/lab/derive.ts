@@ -11,10 +11,10 @@ export interface Source {
   sectionId: string
   num: string
   title: string
-  pages: string | null
+  study: boolean
 }
 
-const sourceOf = (ch: Chapter, s: Section): Source => ({ ch: ch.n, sectionId: s.id, num: s.num, title: s.title, pages: s.pages })
+const sourceOf = (ch: Chapter, s: Section): Source => ({ ch: ch.n, sectionId: s.id, num: s.num, title: s.title, study: s.study })
 
 function* sectionsOf(chapters: Chapter[]): Generator<[Chapter, Section]> {
   for (const ch of chapters) for (const p of ch.parts) for (const s of p.sections) yield [ch, s]

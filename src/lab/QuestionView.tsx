@@ -110,7 +110,7 @@ export function correctText(q: Question): string | null {
   }
 }
 
-/** بعد الإجابة: الصحيح والسبب. رقم القسم والصفحة لا يظهران هنا، بل في نص «تبليغ عن خطأ» فقط (CHANGES-6 §1) */
+/** بعد الإجابة: الصحيح والسبب. رقم القسم لا يظهر هنا، بل في نص «تبليغ عن خطأ» فقط (CHANGES-6 §1) */
 export function Feedback({ q, answer }: { q: Question; answer: Answer }) {
   const ok = grade(q, answer)
   const right = correctText(q)

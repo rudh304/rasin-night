@@ -143,7 +143,7 @@ export function StoryMenu({ ch, open: openProp, setOpen: setOpenProp, onPhone, o
                   className={read(x.id) ? 'seen' : ''}
                   onClick={() => { setSheet(null); navigate(here === 1 ? '/story/1' : `/story/${here}#${x.id}`) }}
                 >
-                  <span>{x.num} {x.title}</span><small>{read(x.id) ? 'قُرئ' : 'لم يُقرأ بعد'}{x.pages ? ` · ص ${x.pages}` : ''}</small>
+                  <span>{x.num} {x.title}</span><small>{read(x.id) ? 'قُرئ' : 'لم يُقرأ بعد'}</small>
                 </button>
               </li>
             ))}

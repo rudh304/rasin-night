@@ -210,7 +210,6 @@ function ThreadBlock({ b }: { b: Block }) {
           <h3 className="t-h3" data-check="sub">
             {stamp && <span className={`t-stamp ${stamp[1]}`} aria-hidden="true">{stamp[0]}</span>}
             <ThreadInlines c={b.title} />
-            {b.pages && <span className="t-page" data-check="subpage">ص {b.pages}</span>}
           </h3>
           {d && <Drawing d={d} />}
         </>
@@ -515,7 +514,7 @@ export function ThreadSection({ s }: { s: Section }) {
           <span className="num">{s.num}</span> {s.title}
         </h2>
         <p className="t-meta">
-          {s.pages ? <span className="t-page" data-check="page">ص {s.pages}</span> : <span className="hand-label" data-check-tag="مذاكرة">للتذكر</span>}
+          {s.study && <span className="hand-label" data-check-tag="مذاكرة">للتذكر</span>}
           <button type="button" className="t-btn" aria-pressed={redact} onClick={() => setRedact(r => !r)}>
             {redact ? <Eye size={20} /> : <EyeSlash size={20} />} {redact ? 'كشف الكلمات' : 'حجب الكلمات'}
           </button>

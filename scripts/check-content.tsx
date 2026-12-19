@@ -1,6 +1,6 @@
 // npm run check:content
 // يقارن الماركداون الخام بما يرسمه الموقع فعلًا (المكونات نفسها، مرسومة إلى HTML).
-// يفشل عند أي نقص: عنوان، بند، صف، نص غامق، وسم، رقم صفحة، أو كلمة.
+// يفشل عند أي نقص: عنوان، بند، صف، نص غامق، وسم، أو كلمة؛ وعند ظهور رقم صفحة من ملف PDF.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
 import { CHAPTERS, TAG_RE, parseAll, readChapter } from './content/parse'
@@ -44,10 +44,16 @@ function rawCounts(md: string): Counts {
 }
 
 /** كلمات النص الخام بعد حذف رموز الماركداون والوسوم وأرقام القوائم */
+/** أرقام صفحات PDF في الخام: «(ص 71)»، و«ص 142» كلمةً مستقلة. لا تظهر في الموقع */
+const RAW_PAGE_RE = /\(ص\s*[0-9][^)]*\)|(?<!\p{L})ص\s*[0-9][0-9–-]*/gu
+/** رقم صفحة ظاهر في نص الموقع */
+const SHOWN_PAGE_RE = /صفحات الملف|(?<!\p{L})ص\s*[0-9٠-٩]/gu
+
 function rawWords(md: string): string[] {
   const text = md
     .split(/\r?\n/)
-    .map(l => l.replace(/^\s*([-*+]|\d+[.)])\s+/, ' '))
+    .filter(l => !/^صفحات الملف:/.test(l))
+    .map(l => l.replace(RAW_PAGE_RE, ' ').replace(/^\s*([-*+]|\d+[.)])\s+/, ' '))
     .join('\n')
     .replace(TAG_RE, ' ')
   return words(text)
@@ -110,17 +116,16 @@ for (const n of CHAPTERS) {
     if (raw.tags[t] !== site.tags[t]) fail(`[${t}]: في الملف ${raw.tags[t]}، في الموقع ${site.tags[t]}`)
   }
 
-  // رقم الصفحة مع كل قسم، إلا أقسام [مذاكرة]
+  // رقم الصفحة يبقى في البيانات لكل قسم (لربط الأسئلة بأقسامها)، إلا أقسام [مذاكرة]
   const sections = chapter.parts.flatMap(p => p.sections)
-  const withPage = sections.filter(s => !s.study).length
-  const pagesShown = count(html, 'data-check', 'page')
-  if (pagesShown !== withPage) fail(`أرقام الصفحات الظاهرة ${pagesShown} من ${withPage}`)
   for (const s of sections) if (!s.pages && !s.study) fail(`القسم ${s.num} بلا رقم صفحة`)
 
-  // نص الوسوم لا يظهر للمستخدمة
+  // نص الوسوم وأرقام الصفحات لا يظهران للمستخدمة
   const text = htmlText(html)
   const leaked = text.match(TAG_RE)
   if (leaked) fail(`نص وسم ظاهر: ${leaked.join('، ')}`)
+  const pagesShown = text.match(SHOWN_PAGE_RE) ?? []
+  if (pagesShown.length) fail(`أرقام صفحات ظاهرة: ${pagesShown.length}`)
 
   // كل كلمة في الملف تظهر في الموقع بالعدد نفسه على الأقل
   const have = multiset(words(text))
@@ -132,7 +137,7 @@ for (const n of CHAPTERS) {
   if (missing.length) fail(`كلمات ناقصة: ${missing.slice(0, 30).join('، ')}${missing.length > 30 ? '…' : ''}`)
 
   rows.push(
-    `| ${n} | ${raw.section} | ${site.section} | ${raw.sub}/${site.sub} | ${raw.li}/${site.li} | ${raw.row}/${site.row} | ${raw.b}/${site.b} | ${pagesShown}/${withPage} |`,
+    `| ${n} | ${raw.section} | ${site.section} | ${raw.sub}/${site.sub} | ${raw.li}/${site.li} | ${raw.row}/${site.row} | ${raw.b}/${site.b} | ${pagesShown.length} |`,
   )
 }
 
@@ -146,7 +151,7 @@ const totalSections = chapters.reduce((a, c) => a + c.parts.reduce((b, p) => b +
 const indexed = count(indexHtml, 'data-check', 'index-section')
 if (indexed !== totalSections) failures.push(`الفهرس: ${indexed} قسمًا من ${totalSections}`)
 
-console.log('| الفصل | أقسام الملف | أقسام الموقع | فرعية | بنود | صفوف | غامق | أرقام الصفحات |')
+console.log('| الفصل | أقسام الملف | أقسام الموقع | فرعية | بنود | صفوف | غامق | أرقام صفحات ظاهرة |')
 console.log('|---|---|---|---|---|---|---|---|')
 rows.forEach(r => console.log(r))
 console.log(`\nالفهرس: ${indexed} / ${totalSections} قسمًا`)

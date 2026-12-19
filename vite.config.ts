@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { parseAll, chapterFile, CHAPTERS } from './scripts/content/parse'
+import { parseAll, chapterFile, CHAPTERS, stripPages } from './scripts/content/parse'
 
 // يحوّل content/ch*.md إلى وحدة بيانات وقت البناء؛ المكونات لا تحمل نصًا من المحتوى
 function content(): Plugin {
@@ -23,8 +23,25 @@ function content(): Plugin {
   }
 }
 
+// يحذف أرقام صفحات PDF من نصوص بنك الأسئلة (why وwrong) وقت البناء؛ الحقل page يبقى لربط السؤال بقسمه
+function questionsWithoutPages(): Plugin {
+  const strip = (v: unknown): unknown =>
+    typeof v === 'string' ? stripPages(v)
+    : Array.isArray(v) ? v.map(strip)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, strip(x)]))
+    : v
+  return {
+    name: 'rasin-questions',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/content[\/\\]questions\.json$/.test(id)) return null
+      return { code: JSON.stringify(strip(JSON.parse(code))), map: null }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), content()],
+  plugins: [react(), content(), questionsWithoutPages()],
   // preview3d.html: معاينة رَصين ثلاثي الأبعاد بأسلوب §12 (منفصلة عن الموقع)
   build: { rollupOptions: { input: { main: 'index.html', preview3d: 'preview3d.html' } } },
 })

@@ -52,7 +52,7 @@ export function ChapterView({ chapter, chapters, story }: { chapter: Chapter; ch
         <header className="chapter-head">
           <p className="eyebrow">الفصل {chapter.n} من {chapters.length}</p>
           <h1 data-check="chapter">{chapter.title}</h1>
-          <div className="chapter-intro"><Blocks blocks={chapter.intro} /></div>
+          {chapter.intro.length > 0 && <div className="chapter-intro"><Blocks blocks={chapter.intro} /></div>}
           {thread && <InkLegend />}
         </header>
 
@@ -91,7 +91,7 @@ export function ChapterView({ chapter, chapters, story }: { chapter: Chapter; ch
             <span className="num">{current.num}</span> {current.title}
           </span>
           <span className="dock-sub">
-            {current.pages ? `ص ${current.pages}` : 'للتذكر'} · الأقسام ▴
+            {current.study && 'للتذكر · '}الأقسام ▴
           </span>
         </button>
         <span className="dock-progress" aria-label={`${finished} من ${sections.length} أقسام منتهية`}>

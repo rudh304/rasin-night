@@ -53,7 +53,7 @@ export function IndexView({ chapters }: { chapters: Chapter[] }) {
                           <Link to={`/ch/${c.n}#${s.id}`} data-check="index-section">
                             <span className="num">{s.num}</span>
                             <span className="ix-title">{s.title}</span>
-                            <span className="ix-page">{s.pages ? `ص ${s.pages}` : 'للتذكر'}</span>
+                            {s.study && <span className="ix-study">للتذكر</span>}
                             {done.has(s.id) && <span className="tick" aria-label="منتهٍ">✓</span>}
                           </Link>
                         </li>

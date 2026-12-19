@@ -36,7 +36,6 @@
 .thread-sec h2 { margin: 0; font-size: 40px; line-height: 1.25; font-weight: 700; color: var(--ch); }
 .thread-sec h2 .num { font-size: 0.6em; opacity: 0.85; margin-inline-end: 4px; }
 .t-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0 0; }
-.t-page { color: var(--label); font-size: 14px; }
 .t-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none;
   color: var(--text); font: inherit; font-size: 15px; text-decoration: underline dotted 1.5px; text-underline-offset: 6px; cursor: pointer;
@@ -53,7 +52,6 @@
 .t-body > :first-child { margin-top: 0; }
 .t-p { margin: 0 0 14px; max-width: 62ch; }
 .t-h3 { margin: 30px 0 8px; font-size: 24px; line-height: 1.4; color: var(--ch); }
-.t-h3 .t-page { margin-inline-start: 10px; font-weight: 400; }
 
 /* ───────── لغة الحبر ───────── */
 .ink-term { color: var(--term); font-weight: 700; }
