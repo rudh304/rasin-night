@@ -7,6 +7,7 @@ import { SectionView } from '../components/SectionView'
 import { useDone } from '../progress'
 import { CHAPTER_COLOR } from '../content/annotations'
 import { hasThread, InkLegend } from '../components/thread/ThreadSection'
+import { ChapterMap } from '../components/thread/Aids'
 import { useTitle } from '../useTitle'
 import { SiteFooter } from '../components/SiteFooter'
 
@@ -54,6 +55,7 @@ export function ChapterView({ chapter, chapters, story }: { chapter: Chapter; ch
           <h1 data-check="chapter">{chapter.title}</h1>
           {chapter.intro.length > 0 && <div className="chapter-intro"><Blocks blocks={chapter.intro} /></div>}
           {thread && <InkLegend />}
+          {thread && <ChapterMap chapter={chapter} />}
         </header>
 
         {chapter.parts.map((p, k) => (

@@ -56,13 +56,17 @@
 /* ───────── لغة الحبر ───────── */
 .ink-term { color: var(--term); font-weight: 700; }
 .ink-term .en, .ink-term[dir='ltr'] { unicode-bidi: isolate; }
+.ink-term.soft { font-weight: 600; }
+/* داخل العناوين والتظليل والرسوم: لون السطر نفسه، فلا أزرق على أصفر */
+:is(.t-h3, .ink-key, .ink-circle, .t-col-h) .ink-term { color: inherit; }
 .ink-bold { font-weight: 700; color: #fff; }
 .ink-key {
-  color: var(--key-ink); font-weight: 600; padding: 0 0.25em; margin: 0 -0.05em;
-  background: linear-gradient(100deg, transparent 0.25em, var(--key) 0.4em, var(--key) calc(100% - 0.4em), transparent calc(100% - 0.2em)) 0 60% / 100% 78% no-repeat;
+  color: var(--key-ink); font-weight: 600; padding: 0.1em 0.25em 0.16em; margin: 0 -0.05em;
+  background: linear-gradient(100deg, transparent 0.25em, var(--key) 0.4em, var(--key) calc(100% - 0.4em), transparent calc(100% - 0.2em)) 0 50% / 100% 100% no-repeat;
   border-radius: 0.6em 0.25em 0.5em 0.3em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.ink-num { color: var(--num); font-weight: 800; font-size: 1.18em; letter-spacing: 0.01em; }
+.ink-num { color: var(--num); font-weight: 800; font-size: 1.18em; line-height: 1; letter-spacing: 0.01em; }
+.ink-circle .ink-key { padding: 0; margin: 0; color: inherit; background: none; }
 .ink-example { color: var(--example); font-family: var(--hand); }
 .hand-arrow { display: inline-block; width: 30px; height: 15px; vertical-align: middle; margin-inline-end: 4px; color: var(--example); transform: scaleX(-1); }
 .hand-label { display: block; margin-bottom: 2px; font: 700 15px/1.6 var(--hand); }
@@ -102,8 +106,8 @@
 .t-name { font-size: 20px; font-weight: 700; line-height: 1.5; margin-bottom: 2px; }
 .row-ico { margin-inline-end: 8px; vertical-align: -6px; }
 .t-label { display: block; font: 600 13px/1.6 var(--hand); color: var(--label); margin-top: 4px; }
-.tone-a .t-name { color: var(--ch); }
-.tone-b .t-name { color: var(--term); }
+/* اسم الصف مصطلح: أزرق في كل الجداول */
+.t-name { color: var(--term); }
 .t-ex { color: var(--example); }
 
 /* جدول أصناف: كل عمود مجموعة (عمودي على الجوال، أعمدة على العريض) */
@@ -124,17 +128,18 @@
 .t-tools { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 0 10px; }
 .t-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--label); font: inherit; font-size: 14px; cursor: pointer; }
 .t-toggle[aria-pressed='true'] { color: var(--key); }
-.faces { position: relative; }
-.faces::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 50%; width: 2px; margin-left: -1px; background: repeating-linear-gradient(var(--thread) 0 10px, transparent 10px 14px); }
-.face-heads, .face-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 26px; }
+.face-heads, .face-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; }
 .face-label-h { display: none; }
-.face-h { display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 18px; font-weight: 700; padding-bottom: 8px; }
-.face-label { grid-column: 1 / -1; justify-self: center; margin: 10px 0 2px; padding: 0 10px; background: var(--page); position: relative; font: 700 14px/1.6 var(--hand); color: var(--label); text-align: center; }
-.face-cell { font-size: 15.5px; line-height: 1.8; }
-.tone-a.face-h, .tone-a.face-cell .ink-bold { color: var(--ch); }
-.tone-b.face-h, .tone-b.face-cell .ink-bold { color: var(--term); }
-.face-cell.tone-a { text-align: right; }
-.face-cell.tone-b { text-align: right; }
+.face-h { font-size: 18px; font-weight: 700; line-height: 1.5; padding-bottom: 8px; color: var(--term); }
+.face-h .ico { display: flex; margin-bottom: 2px; }
+.face-label { grid-column: 1 / -1; padding: 12px 0 0; font: 700 15px/1.6 var(--hand); color: var(--label); }
+.face-cell { padding: 4px 0 10px; font-size: 15.5px; line-height: 1.8; overflow-wrap: anywhere; }
+/* الخيط بين الوجهين مربوط بالعمود الثاني نفسه، فيبقى في منتصف الفراغ مهما كان عدد الأعمدة وعرضها */
+.face-heads > :last-child, .face-row > :last-child { position: relative; }
+.face-heads > :last-child::before, .face-row > :last-child::before {
+  content: ''; position: absolute; inset-inline-start: -15px; top: 0; bottom: 0; width: 2px;
+  background: repeating-linear-gradient(var(--thread) 0 10px, transparent 10px 14px);
+}
 .t-cmpnote { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; font-family: var(--hand); color: var(--text); }
 .t-cmpnote .ico { color: var(--thread); flex: none; margin-top: 4px; }
 
@@ -169,7 +174,7 @@
 .drawing { position: relative; display: grid; justify-items: start; margin: 6px 0 8px; min-height: 96px; }
 .draw-main { color: var(--ch); }
 .draw-with { position: absolute; top: 44px; inset-inline-start: 58px; color: var(--term); transform: rotate(-12deg); }
-.draw-key { margin-top: 4px; font: 700 15px/1.5 var(--hand); color: var(--key-ink); padding: 0 0.3em; background: linear-gradient(100deg, transparent 0.2em, var(--key) 0.35em, var(--key) calc(100% - 0.35em), transparent) 0 60% / 100% 80% no-repeat; }
+.draw-key { margin-top: 4px; font: 700 15px/1.5 var(--hand); color: var(--key-ink); padding: 0.1em 0.5em 0.2em; background: linear-gradient(100deg, transparent 0.2em, var(--key) 0.35em, var(--key) calc(100% - 0.35em), transparent) 0 50% / 100% 100% no-repeat; }
 .t-tr .drawing { margin-bottom: 2px; }
 
 .t-xref { font-family: var(--hand); }
@@ -180,6 +185,7 @@
   position: relative; display: inline; padding: 0 0.3em; border: 0; font: inherit; font-weight: 700; color: transparent; cursor: pointer;
   background: #05080a; border-radius: 42% 58% 46% 54% / 60% 44% 56% 40%; -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
+.blot:not(.on) * { color: transparent; background: none; }
 .blot::after { content: ''; position: absolute; inset: -8px -2px; }
 .blot.on { color: var(--text); background: transparent; animation: wipe 0.45s ease-out; }
 @keyframes wipe { from { background: #05080a; clip-path: inset(0 0 0 0) } to { background: transparent } }
@@ -197,26 +203,32 @@
   .thread-line { inset-inline-start: 18px; }
   .t-pin { inset-inline-start: 24px; }
   .thread-sec h2 { font-size: 46px; }
+}
+
+/* الجداول والمقارنات تقيس عرض حاويتها لا عرض الشاشة: نافذة الدليل في القصة أضيق من الصفحة */
+.t-body { container: tbody / inline-size; }
+@container tbody (min-width: 560px) {
   .t-table { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 22px; }
   .t-table > [role='rowgroup'], .t-tr { display: contents; }
   .t-tr.t-headrow { position: static; width: auto; height: auto; clip: auto; display: contents; }
   .t-th { font: 700 14px/1.6 var(--hand); color: var(--label); padding-bottom: 6px; }
-  .t-td { padding: 6px 0 14px; }
+  .t-td { padding: 6px 0 14px; overflow-wrap: break-word; }
+  /* الخانة الفارغة تحجز مكانها، وإلا انزاحت الخانات بعدها إلى صفوف غيرها (6.4) */
+  .t-td.empty { display: block; }
   .t-label { display: none; }
   .t-tr .drawing { grid-column: 1 / -1; }
   .t-cols-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .t-col, .t-cell { order: 0; grid-column: var(--c); grid-row: var(--r); }
-  .face-heads, .face-row { grid-template-columns: 150px 1fr 1fr; }
+  .faces.labeled :is(.face-heads, .face-row) { grid-template-columns: 7em minmax(0, 1fr) minmax(0, 1fr); }
   .face-label-h { display: block; }
-  .face-label { grid-column: auto; justify-self: stretch; text-align: start; margin: 0; background: none; padding: 6px 0; }
-  .faces::before { left: calc(50% + 75px); }
+  .face-label { grid-column: auto; padding: 6px 0 10px; }
 }
 
 /* ───────── الآيباد (لمس، 768–1366): خط أكبر، وعمود قراءة 60–70 حرفًا في المنتصف ───────── */
 @media (min-width: 768px) and (max-width: 1366px) and (pointer: coarse) {
   .thread-chapter { --read-size: 18px; --read-lh: 1.9; --read-measure: 36em; }
   .thread-chapter .thread-sec { font-size: var(--read-size); line-height: var(--read-lh); padding-inline-end: 64px; }
-  .thread-chapter .thread-sec > :is(.t-head, .t-body, .t-foot) { max-width: var(--read-measure); margin-inline: auto; }
+  .thread-chapter .thread-sec > :is(.t-head, .t-simple, .art, .t-body, .cmap, .t-foot) { max-width: var(--read-measure); margin-inline: auto; }
   .thread-chapter .t-body > .t-p { margin-bottom: 18px; }
   .thread-chapter .t-h3 { font-size: 27px; margin-top: 34px; }
 
@@ -238,8 +250,9 @@
       radial-gradient(farthest-side at 0 50%, rgb(230 233 228 / 0.22), transparent) left / 16px 100% no-repeat scroll,
       radial-gradient(farthest-side at 100% 50%, rgb(230 233 228 / 0.22), transparent) right / 16px 100% no-repeat scroll;
   }
-  /* عمود الرقم ضيق، والأعمدة النصية أعرض (جدول الهجمات يتمرر) */
-  .thread-chapter .t-table.num-first { grid-template-columns: 2.5em repeat(var(--rest), minmax(9em, 1fr)); }
+  /* عمود الرقم ضيق، وجدول الهجمات بأعمدته الخمسة ظاهر كله دون تمرير */
+  .thread-chapter .t-table.num-first { grid-template-columns: 1.8em repeat(var(--rest), minmax(0, 1fr)); gap: 0 14px; font-size: 16px; }
+  .thread-chapter .t-table.num-first .t-name { font-size: 18px; }
   .thread-chapter .t-th { font-size: 15px; padding-bottom: 8px; }
   .thread-chapter .t-td { padding: 10px 0 18px; }
   .thread-chapter .t-name { font-size: 22px; }
@@ -290,7 +303,7 @@
 .gate.here { border-color: var(--key); }
 .walker { position: absolute; bottom: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--key); inset-inline-start: calc(var(--at) * 50% + 2%); transition: inset-inline-start 0.5s ease; }
 
-/* الكاميرات: مخطط بأرقام السلايدات */
+/* الكاميرات: مخطط بأرقام المحتوى */
 .art-cams .floor, .art-cams .park { fill: none; stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .art-cams .door { fill: none; stroke: var(--term); stroke-width: 3; }
 .art-cams .cam circle { fill: var(--ch); }
@@ -335,6 +348,51 @@
 @media (prefers-reduced-motion: reduce) {
   .walker, .c-lock, .t-switch i { transition: none; }
 }
-/* المصفوفة كصورة السلايد: الاحتمالية 1←5 من اليسار لليمين، والتأثير 5 في الأعلى */
+/* المصفوفة: الاحتمالية 1←5 من اليسار لليمين، والتأثير 5 في الأعلى */
 .mx { direction: ltr; }
 .mx-axis { direction: rtl; }
+
+/* ───────── «ببساطة»: تبسيط بكلمات يومية، ليس من نص المقرر ───────── */
+.t-simple { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 0 0 24px; }
+.t-simple > .ico { grid-row: 1 / span 2; color: var(--key); }
+.t-simple .hand-label { margin: 0; font-size: 17px; color: var(--key); }
+.t-simple p { margin: 0; max-width: 62ch; }
+
+/* ───────── خريطة المفاهيم: جذر وفروع يصلها الخيط، بلا بوكسات ───────── */
+.cmap { margin: 30px 0 18px; container: cmap / inline-size; }
+.cm-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; margin: 0 0 8px; }
+.cm-top .hand-label { margin: 0; font-size: 19px; color: var(--ch); }
+.cm-root {
+  width: fit-content; margin: 0 0 6px; padding: 6px 18px; border: 2.5px solid var(--ch); border-radius: 50% 46% 52% 48% / 60% 55% 62% 50%;
+  font-size: 18px; font-weight: 700; line-height: 1.5; text-align: center; color: var(--ch);
+}
+.cm-branches, .cm-leaves { list-style: none; margin: 0; padding: 0; }
+.cm-branches { margin-inline-start: 22px; }
+.cm-branches > li { position: relative; padding: 9px 0 9px; padding-inline-start: 30px; }
+.cm-branches > li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 2px; background: var(--thread); }
+.cm-branches > li:last-child::before { bottom: auto; height: 23px; }
+.cm-branches > li::after { content: ''; position: absolute; inset-inline-start: 0; top: 22px; width: 20px; height: 2px; background: var(--thread); }
+.cm-b { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; line-height: 28px; color: var(--term); }
+.cm-b .ico { flex: none; }
+.cm-leaves > li { position: relative; padding-inline-start: 16px; font-size: 0.95em; line-height: 1.75; }
+.cm-leaves > li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.72em; width: 6px; height: 6px; border-radius: 50%; background: var(--ch); }
+.cm-leaf-btn { width: 100%; min-height: 30px; margin: 2px 0; border: 0; border-radius: 40% 60% 45% 55% / 55% 45% 60% 40%; background: #05080a; color: transparent; font: inherit; text-align: start; cursor: pointer; }
+.cm-link { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.cm-link:hover, .cm-link:focus-visible { text-decoration: underline; text-underline-offset: 5px; }
+.cm-link .num { flex: none; min-width: 1.9em; color: var(--ch1, var(--ch)); font-weight: 700; }
+@container cmap (min-width: 560px) {
+  .cm-tree { display: grid; grid-template-columns: fit-content(8.5em) minmax(0, 1fr); align-items: center; gap: 0 26px; }
+  .cm-root { position: relative; margin: 0; justify-self: end; }
+  .cm-root::after { content: ''; position: absolute; inset-inline-start: 100%; top: 50%; width: 28px; height: 2px; background: var(--thread); }
+  .cm-branches { margin: 0; }
+  .cm-branches > li:first-child:not(:last-child)::before { top: 22px; }
+  .cm-branches > li:only-child::before { display: none; }
+  .cm-branches > li { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 0 14px; align-items: start; }
+}
+/* خريطة الفصل: تُطوى */
+.ch-map { --ch: var(--ch1); margin: 18px 0 0; font: 16px/1.8 var(--read); }
+.ch-map > summary { display: flex; align-items: center; min-height: 44px; font: 700 18px/1.6 var(--hand); color: var(--ch1); cursor: pointer; }
+.ch-map .cmap { margin: 8px 0 0; }
+.ch-map .cm-leaves > li { line-height: 1.5; }
+.ch-map .cm-leaves > li::before { display: none; }
+.ch-map .cm-leaves > li { padding-inline-start: 0; }

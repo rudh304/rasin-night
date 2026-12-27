@@ -9,6 +9,8 @@ import { annOf, chapterOfSection, CHAPTER_COLOR, type SectionAnn } from '../../c
 import { setDone, useDone } from '../../progress'
 import { ChaptersContext } from '../Blocks'
 import { settingState, Switch, ThreadArt } from './ThreadArt'
+import { autoTerm, isLabel, leadsEnglish } from '../../content/terms'
+import { ConceptMap, Simply } from './Aids'
 import { RedactContext } from '../Inlines'
 import { chapterOf, ReportButton, reportText } from '../Report'
 
@@ -17,10 +19,12 @@ const plain = (c: Inline[]): string =>
 
 interface Ctx {
   ann: SectionAnn
+  /** رقم الفصل: بعض المصطلحات تُلوَّن في فصلها فقط */
+  ch: number
   trap?: boolean
   example?: boolean
 }
-const AnnCtx = createContext<Ctx>({ ann: { icon: Question } })
+const AnnCtx = createContext<Ctx>({ ann: { icon: Question }, ch: 0 })
 
 // ───────── السطور: مصطلح، كلمة مميزة، مثال، رقم ─────────
 
@@ -38,7 +42,7 @@ function wordAt(text: string, p: string) {
 
 /** الإنجليزي داخل المصطلح بجانبه، LTR */
 function withEnglish(text: string): ReactNode {
-  const parts = text.split(/([A-Za-z][A-Za-z0-9 ()&/'.-]*[A-Za-z0-9)])/)
+  const parts = text.split(/((?<!\p{L})[A-Za-z][A-Za-z0-9 ()&/'.-]*[A-Za-z0-9)])/u)
   return parts.map((p, i) => (i % 2 ? <span key={i} className="en" dir="ltr">{p}</span> : <Fragment key={i}>{p}</Fragment>))
 }
 
@@ -54,8 +58,11 @@ function segments(text: string, ctx: Ctx): ReactNode[] {
     let best: { at: number; len: number; kind: string } | null = null
     for (const [p, kind] of phrases) {
       const at = wordAt(rest, p)
-      if (at >= 0 && (!best || at < best.at)) best = { at, len: p.length, kind }
+      if (at >= 0 && (!best || at < best.at || (at === best.at && p.length > best.len))) best = { at, len: p.length, kind }
     }
+    // مصطلحات المقرر كلها، غامقة كانت أو لا (terms.ts)
+    const auto = autoTerm(rest, ctx.ch)
+    if (auto && (!best || auto.at < best.at || (auto.at === best.at && auto.len > best.len && best.kind === 'term'))) best = { ...auto, kind: 'auto' }
     const ex = rest.indexOf('مثال:')
     if (ex >= 0 && !ctx.example && (!best || ex < best.at)) best = { at: ex, len: rest.length - ex, kind: 'example' }
     const m = NUM.exec(rest)
@@ -64,6 +71,7 @@ function segments(text: string, ctx: Ctx): ReactNode[] {
     if (best.at > 0) out.push(rest.slice(0, best.at))
     const piece = rest.slice(best.at, best.at + best.len)
     if (best.kind === 'term') out.push(<span key={k++} className="ink-term">{withEnglish(piece)}</span>)
+    else if (best.kind === 'auto') out.push(<span key={k++} className="ink-term soft">{piece}</span>)
     else if (best.kind === 'key') out.push(<span key={k++} className="ink-key">{piece}</span>)
     else if (best.kind === 'num') out.push(<span key={k++} className="ink-num">{piece}</span>)
     else out.push(<span key={k++} className="ink-example"><HandArrow />{segments(piece, { ...ctx, example: true })}</span>)
@@ -82,16 +90,19 @@ function Blot({ children, label }: { children: ReactNode; label: string }) {
   )
 }
 
-function boldKind(text: string, ctx: Ctx) {
+/** lead: الغامق أول البند أو الصف، فهو اسم المصطلح نفسه */
+function boldKind(text: string, ctx: Ctx, lead: boolean) {
   const t = text.replace(/[:：]\s*$/, '').trim()
   if (ctx.trap) return 'ink-circle'
   if ((ctx.ann.terms ?? []).some(x => t.includes(x) || x.includes(t))) return 'ink-term'
   if ((ctx.ann.keys ?? []).some(x => t.includes(x) || x.includes(t))) return 'ink-key'
   if (/^[\d\s.,:/–%-]+$/.test(t)) return 'ink-num'
+  if (isLabel(t, ctx.ch)) return 'ink-bold'
+  if (lead || leadsEnglish(t)) return 'ink-term'
   return 'ink-bold'
 }
 
-export function ThreadInlines({ c }: { c: Inline[] }) {
+export function ThreadInlines({ c, lead = false }: { c: Inline[]; lead?: boolean }) {
   const ctx = useContext(AnnCtx)
   const redact = useContext(RedactContext)
   return (
@@ -103,7 +114,12 @@ export function ThreadInlines({ c }: { c: Inline[] }) {
           case 'code': return <code key={k}>{i.v}</code>
           case 'i': return <em key={k}><ThreadInlines c={i.c} /></em>
           case 'b': {
-            const kind = boldKind(plain(i.c), ctx)
+            const next = c[k + 1]
+            // «أ. **تحديد المخاطر:**»: الترقيم قبل الاسم لا يغيّر أنه الاسم
+            const p0 = c[0]
+            const named = lead && (k === 0 || (k === 1 && p0.t === 'text' && /^\S{1,2}[.)]\s*$/.test(p0.v)))
+            const beforeEnglish = next?.t === 'text' && /^\s*[A-Z]/.test(next.v)
+            const kind = boldKind(plain(i.c), ctx, named || beforeEnglish)
             const inner = kind === 'ink-term' ? withEnglish(plain(i.c)) : <ThreadInlines c={i.c} />
             return redact ? (
               <Blot key={k} label={plain(i.c)}>{inner}</Blot>
@@ -145,26 +161,36 @@ function Ico({ icon: I, size = 26, className = '' }: { icon: Icon; size?: number
 
 // ───────── الكتل ─────────
 
-function ThreadBlocks({ blocks }: { blocks: Block[] }) {
-  return <>{blocks.map((b, k) => <ThreadBlock key={k} b={b} />)}</>
+/** item: داخل بند قائمة، فأول غامق فيه اسم البند */
+function ThreadBlocks({ blocks, item = false }: { blocks: Block[]; item?: boolean }) {
+  return <>{blocks.map((b, k) => <ThreadBlock key={k} b={b} item={item && k === 0} />)}</>
 }
 
 /** ترقيم التسلسلات داخل القسم (لأيقونات محطاتها) */
 const SeqIndex = createContext<WeakMap<Block, number>>(new WeakMap())
 
-function ThreadBlock({ b }: { b: Block }) {
+function ThreadBlock({ b, item = false }: { b: Block; item?: boolean }) {
   const ctx = useContext(AnnCtx)
   switch (b.t) {
     case 'p':
-      return <p className="t-p"><ThreadInlines c={b.c} /></p>
+      {
+      const first = b.c[0]
+      // تعريف: «**المصطلح:** …» أول الفقرة
+      const defines = first?.t === 'b' && /[:：]\s*$/.test(plain(first.c))
+      // بند كله اسم قصير بلا شرح («القوة الغاشمة» بين إخوته)
+      const t = plain(b.c).trim()
+      if (item && first?.t === 'text' && b.c.length === 1 && t.split(/\s+/).length <= 5 && itemIcon(ctx.ann, t)) return <p className="t-p"><span className="ink-term">{withEnglish(t)}</span></p>
+      return <p className="t-p"><ThreadInlines c={b.c} lead={item || defines} /></p>
+    }
     case 'list': {
+      const names = b.items.some(it => it[0]?.t === 'p' && it[0].c[0]?.t === 'b')
       const items = b.items.map((it, k) => {
         const first = it[0]
         const ic = first?.t === 'p' ? itemIcon(ctx.ann, plain(first.c)) : null
         return (
           <li key={k} data-check="li" className={ic ? 't-item has-ico' : 't-item'}>
             {ic && <Ico icon={ic} className="item-ico" />}
-            <ThreadBlocks blocks={it} />
+            <ThreadBlocks blocks={it} item={names} />
           </li>
         )
       })
@@ -263,10 +289,10 @@ function OpenTable({ table, tones = false }: { table: Table; tones?: boolean }) 
               {d && <Drawing d={d} />}
               {row.map((cell, j) => (
                 <span key={j} className={`t-td ${j === nameCol ? 't-name' : ''} ${/مثال/.test(plain(table.head[j])) ? 't-ex' : ''} ${!cell.length ? 'empty' : ''}`} role="cell">
-                  {j !== nameCol && /[p{L}]/u.test(plain(table.head[j])) && <span className="t-label" aria-hidden="true">{plain(table.head[j])}</span>}
+                  {j !== nameCol && /\p{L}/u.test(plain(table.head[j])) && <span className="t-label" aria-hidden="true">{plain(table.head[j])}</span>}
                   {j === nameCol && ic && <Ico icon={ic} size={30} className="row-ico" />}
                   {j === nameCol && ctx.ann.switches && settingState(name) && <Switch state={settingState(name)!} />}
-                  <CellInk cell={cell} example={/مثال/.test(plain(table.head[j]))} />
+                  <CellInk cell={cell} example={/مثال/.test(plain(table.head[j]))} lead={j === nameCol} />
                 </span>
               ))}
             </div>
@@ -277,9 +303,9 @@ function OpenTable({ table, tones = false }: { table: Table; tones?: boolean }) 
   )
 }
 
-function CellInk({ cell, example }: { cell: Cell; example: boolean }) {
+function CellInk({ cell, example, lead }: { cell: Cell; example: boolean; lead: boolean }) {
   const ctx = useContext(AnnCtx)
-  if (!example) return <ThreadInlines c={cell} />
+  if (!example) return <ThreadInlines c={cell} lead={lead} />
   return (
     <span className="ink-example">
       <HandArrow />
@@ -313,7 +339,7 @@ function ColumnsTable({ table }: { table: Table }) {
               return (
                 <span key={j} role="cell" className={`t-cell col-${j} ${!cell.length ? 'empty' : ''}`} style={{ ['--o' as string]: j * 1000 + r + 1, ['--c' as string]: j + 1, ['--r' as string]: r + 2 }}>
                   {cell.length > 0 && ic && <Ico icon={ic} size={24} className="item-ico" />}
-                  <ThreadInlines c={cell} />
+                  <ThreadInlines c={cell} lead />
                 </span>
               )
             })}
@@ -332,6 +358,8 @@ function Compare({ intro, table }: { intro: Inline[]; table: Table }) {
   const labelCol = plain(table.head[0]).trim() === '' ? 0 : -1
   const faces = table.head.map((_, j) => j).filter(j => j !== labelCol)
   const twoFaced = faces.length === 2 && (labelCol === 0 || table.head.length === 2)
+  // العمود الأول أسماء كلها (استراتيجيات 7.3) لا نصوص مقارنة
+  const nameFirst = !twoFaced || table.rows.every(r => r[0].length === 1 && r[0][0].t === 'b')
   const toggle = (j: number) => {
     setHidden(h => {
       const n = new Set(h)
@@ -347,14 +375,16 @@ function Compare({ intro, table }: { intro: Inline[]; table: Table }) {
         <span aria-hidden="true"><ThreadInlines c={cell} /></span>
       </button>
     ) : (
-      <ThreadInlines c={cell} />
+      <ThreadInlines c={cell} lead={j === 0 && nameFirst} />
     )
   return (
     <div className="t-compare" data-check-tag="مقارنة">
-      <p className="t-cmp-intro">
-        <Ico icon={ArrowsLeftRight} size={24} />
-        {intro.length > 0 && <ThreadInlines c={intro} />}
-      </p>
+      {intro.length > 0 && (
+        <p className="t-cmp-intro">
+          <Ico icon={ArrowsLeftRight} size={24} />
+          <span><ThreadInlines c={intro} /></span>
+        </p>
+      )}
       <p className="t-tools" role="group" aria-label="إخفاء عمود للاختبار">
         {faces.map(j => (
           <button key={j} type="button" className="t-toggle" aria-pressed={hidden.has(j)} onClick={() => toggle(j)}>
@@ -363,7 +393,7 @@ function Compare({ intro, table }: { intro: Inline[]; table: Table }) {
         ))}
       </p>
       {twoFaced ? (
-        <div className="faces" role="table">
+        <div className={labelCol === 0 ? 'faces labeled' : 'faces'} role="table">
           <div role="rowgroup">
             <div role="row" className="face-heads">
               {labelCol === 0 && <span role="columnheader" className="face-label-h" />}
@@ -465,7 +495,7 @@ function StepBody({ s }: { s: Step }) {
           ))}
         </dl>
       )}
-      <ThreadBlocks blocks={s.c} />
+      <ThreadBlocks blocks={s.c} item />
     </>
   )
 }
@@ -521,14 +551,16 @@ export function ThreadSection({ s }: { s: Section }) {
         </p>
         {done && <span className="stamp-done" aria-hidden="true">تم</span>}
       </header>
+      <Simply id={s.id} />
       {ann.art && <ThreadArt art={ann.art} s={s} />}
-      <AnnCtx.Provider value={{ ann }}>
+      <AnnCtx.Provider value={{ ann, ch }}>
         <SeqIndex.Provider value={seqIdx}>
           <RedactContext.Provider value={redact}>
             <div className="t-body"><ThreadBlocks blocks={s.blocks} /></div>
           </RedactContext.Provider>
         </SeqIndex.Provider>
       </AnnCtx.Provider>
+      <ConceptMap id={s.id} />
       <p className="t-foot">
         <button type="button" className="t-btn t-done" aria-pressed={done} onClick={() => setDone(s.id, !done)}>
           <CheckCircle size={22} weight={done ? 'fill' : 'regular'} /> {done ? 'أنهيت القسم' : 'أنهيت القسم'}
@@ -571,7 +603,7 @@ export function ThreadBody({ section, blocks }: { section: Section; blocks: Bloc
   }, [section])
   return (
     <div className="t-body" style={{ ['--ch' as string]: CHAPTER_COLOR[chapterOfSection(section.id)] }}>
-      <AnnCtx.Provider value={{ ann }}>
+      <AnnCtx.Provider value={{ ann, ch: chapterOfSection(section.id) }}>
         <SeqIndex.Provider value={seqIdx}>
           <RedactContext.Provider value={false}><ThreadBlocks blocks={blocks} /></RedactContext.Provider>
         </SeqIndex.Provider>

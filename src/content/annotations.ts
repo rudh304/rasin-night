@@ -196,6 +196,8 @@ export const ANNOTATIONS: Record<string, SectionAnn> = {
   },
   's-2.7': {
     icon: MagnifyingGlass,
+    columns: true,
+    terms: ['سرية', 'سلامة', 'توافر'],
   },
 
   // ───────── الفصل الثالث ─────────

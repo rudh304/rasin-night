@@ -140,7 +140,7 @@ function Gates({ s }: { s: Section }) {
   )
 }
 
-// ───────── 5.3: مخطط المسافات والارتفاعات بأرقام السلايدات ─────────
+// ───────── 5.3: مخطط المسافات والارتفاعات بأرقام المحتوى ─────────
 
 function Cameras({ s }: { s: Section }) {
   const rows = ['الممرات', 'المداخل', 'مواقف السيارات', 'الأماكن المحيطة', 'الارتفاع'].map(k => findRow(s, k))
@@ -169,7 +169,7 @@ function Cameras({ s }: { s: Section }) {
         {[30, 200].map((x, k) => cam(x, 197, 10 + k))}
         <text x="115" y="228" textAnchor="middle" className="num">{park[1]}</text>
         <path d="M270 232 V180" className="pole" />{cam(270, 180, 20)}
-        <text x="270" y="170" textAnchor="middle" className="num">{height[1].split(/\s(?=لتجنب)/)[0]}</text>
+        <text x="262" y="165" textAnchor="middle" className="num">{height[1].split(/\s(?=لتجنب)/)[0]}</text>
       </svg>
       <figcaption className="art-cap">{around[0]}: {around[1]} · {height[0]}: {height[1]}</figcaption>
     </figure>
