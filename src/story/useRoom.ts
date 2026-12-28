@@ -46,9 +46,6 @@ function sceneOf(ch: number): Beat[] {
   }
 }
 
-/** الغرفة مفتوحة للقصة إذا فُتح باب الفصل الذي قبلها */
-export const unlocked = (doors: readonly number[], ch: number) => ch === 1 || doors.includes(ch - 1)
-
 /** ready: المستخدمة في الغرفة فعلًا (في ثلاثي الأبعاد: وصلت الردهة). قبلها لا لقاء ولا مشهد */
 export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) {
   const def = ROOMS[ch - 1]
@@ -268,6 +265,8 @@ export function useRoom(ch: number, { ready = true }: { ready?: boolean } = {}) 
 
   function goNext() {
     sfx.click()
+    // من باب الاستقبال نفسه: «باب الردهة» في الطريق ولو سبق دخول الفصل الثاني من المصعد (CHANGES-11)
+    if (ch === 1) patch(() => ({ hallSkip: false }))
     navigate(ch < 7 ? `/story/${ch + 1}` : '/story/end')
   }
 

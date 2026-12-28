@@ -86,6 +86,7 @@ export function HallDoor() {
             </button>
           )}
           <button type="button" className="btn btn-torch btn-wide" onClick={start}>فتح الباب</button>
+          <button type="button" className="hall-back sc-pass" onClick={() => patch(() => ({ hallSkip: true }))}>إلى {ROOM_NAMES[1]} دون حل</button>
           <Link className="hall-back" to="/story/1">الرجوع إلى الاستقبال</Link>
             </>
           )}

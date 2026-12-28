@@ -8,7 +8,7 @@ import { reduced } from './pieces'
 import { zoneColor } from './rooms'
 import { DoorNext } from './DoorNext'
 import { RoomSheets } from './RoomSheets'
-import { StoryMenu } from './StoryMenu'
+import { LiftSheet, StoryMenu } from './StoryMenu'
 import { Subtitle, type Speaker } from './Subtitle'
 import { MIZLAJ, OM, ROOM_NAMES } from './script'
 import { addUnique, patch } from './state'
@@ -24,6 +24,7 @@ export default function StoryChapter({ ch }: { ch: number }) {
   const chapter = chapters.find(c => c.n === ch)!
   const still = useMemo(reduced, [])
   const [menu, setMenu] = useState(false)
+  const [lift, setLift] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const hintSec = hint ? allSections.find(x => x.id === hint) : null
 
@@ -80,7 +81,12 @@ export default function StoryChapter({ ch }: { ch: number }) {
             </button>
           )}
           <button type="button" className="btn btn-torch btn-wide" onClick={toReader}>فتح الباب</button>
+          {/* التنقل لا يشترط الحل (CHANGES-11): الباب يبقى مقفلًا وأسئلته باقية */}
+          {ch < 7 && <button type="button" className="hall-back sc-pass" onClick={goNext}>إلى {ROOM_NAMES[ch]} دون حل</button>}
         </>
+      )}
+      {ch === 2 && !s.hall && (
+        <button type="button" className="hall-back sc-pass" onClick={() => { patch(() => ({ hallSkip: false })); window.scrollTo(0, 0) }}>أسئلة الفصل الأول: باب الردهة</button>
       )}
     </section>
   )
@@ -90,9 +96,11 @@ export default function StoryChapter({ ch }: { ch: number }) {
       <div className="sc-top">
         {/* إلى باب الفصل في آخر الصفحة؛ أسئلته من زر «فتح الباب» هناك */}
         {!doorOpen && <button type="button" className="sc-quiz" onClick={() => document.querySelector('.sc-door')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' })} aria-label="إلى باب الفصل">الباب ←</button>}
+        <button type="button" className="sc-quiz" onClick={() => setLift(true)}>المصعد</button>
         <StoryMenu ch={ch} open={menu} setOpen={setMenu} />
       </div>
       {line && <Subtitle key={line.text} who={line.who} text={line.text} onDone={advance} still={still} className="on-page" />}
+      {lift && <LiftSheet here={ch} onClose={() => setLift(false)} />}
       <RoomSheets r={{ ...r, doorDone }} />
     </>
   )

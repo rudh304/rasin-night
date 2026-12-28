@@ -1,4 +1,4 @@
-// مسارات القصة: /story إلى أول غرفة بابها مقفل، والقفل على القصة فقط.
+// مسارات القصة: كل الفصول متاحة من المصعد دون حل، والأبواب وأسئلتها باقية في أماكنها (CHANGES-11). الختام وحده بعد الباب السابع.
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import Ending from './Ending'
@@ -9,7 +9,7 @@ import { currentChapter } from './StoryMenu'
 import { ROOMS, zoneColor } from './rooms'
 import { patch, story } from './state'
 import { INTRO, ROOM_NAMES } from './script'
-import { ar, unlocked } from './useRoom'
+import { ar } from './useRoom'
 import { useTitle } from '../useTitle'
 
 /** ثلاثي الأبعاد: three.js يُحمَّل هنا فقط، وعند الحاجة */
@@ -32,7 +32,7 @@ function RoomRoute() {
   const s = story.use()
   const doors = s.doors
   useTitle(ROOM_NAMES[n - 1] ?? 'القصة')
-  const valid = n >= 1 && n <= 7 && unlocked(doors, n)
+  const valid = Number.isInteger(n) && n >= 1 && n <= 7
   // المكان في القصة: يُحفظ ليكمل منه «دخول رَصين»
   useEffect(() => { if (valid && story.get().lastCh !== n) patch(() => ({ lastCh: n })) }, [valid, n])
   if (!valid) return <Navigate to={`/story/${current(doors)}`} replace />
@@ -50,7 +50,7 @@ function RoomRoute() {
   }
   // الفصل الثاني: «باب الردهة» بأسئلة الفصل الأول أولًا، مرة واحدة (CHANGES-6 §3)
   // وبعد فتحه يبقى معروضًا بخياري ما بعد الباب حتى يُختار أحدهما (CHANGES-9 §2)
-  if (n === 2 && ((!s.hall && !doors.includes(2)) || s.hallNext)) return <HallDoor />
+  if (n === 2 && ((!s.hall && !doors.includes(2) && !s.hallSkip) || s.hallNext)) return <HallDoor />
   // بقية الفصول: المدخل أول مرة، ثم صفحة الفصل؛ والمفتاح يبدأ حالة كل فصل من جديد
   return (
     <Gate key={n} id={n} name={ROOM_NAMES[n - 1]} sub={`الفصل ${ar(n)}`} zone={zoneColor(ROOMS[n - 1])}>

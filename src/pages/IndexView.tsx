@@ -27,6 +27,12 @@ export function IndexView({ chapters }: { chapters: Chapter[] }) {
           <span className="lab-link-desc">الاختبار، البطاقات، المقارنات، أخطائي… مفتوحة دائمًا</span>
           <span className="lab-link-go" aria-hidden="true">←</span>
         </Link>
+        {/* صفحة مستقلة في public/final، خارج React */}
+        <a className="lab-link" href="/final/">
+          <span className="lab-link-name">مراجعة ليلة الفاينل</span>
+          <span className="lab-link-desc">ملخصات وأسئلة ومقالي واختبار تجريبي في صفحة واحدة</span>
+          <span className="lab-link-go" aria-hidden="true">←</span>
+        </a>
       </header>
       <ol className="chapters">
         {chapters.map(c => {

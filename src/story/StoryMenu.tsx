@@ -25,8 +25,6 @@ const PhoneReal = lazy(() => import('./PhoneReal').then(m => ({ default: m.Phone
 
 /** أرقام عربية لعدّادات القصة */
 const ar = (n: number) => n.toLocaleString('ar-SA')
-/** الغرفة مفتوحة للقصة إذا فُتح باب الفصل الذي قبلها */
-const isOpen = (doors: readonly number[], ch: number) => ch === 1 || doors.includes(ch - 1)
 /** أول فصل لم يُفتح بابه */
 export const currentChapter = (doors: readonly number[]) => [1, 2, 3, 4, 5, 6, 7].find(c => !doors.includes(c)) ?? 7
 const sectionsOf = (ch: number) => chapters.find(c => c.n === ch)!.parts.flatMap(p => p.sections)
@@ -223,28 +221,28 @@ function ProgressSheet({ read, onClose }: { read: (id: string) => boolean; onClo
   )
 }
 
-/** المصعد: الفصول المفتوحة، وغرفة التحقيق، و«البداية» لشاشة البداية. here: الفصل الحالي إن كانت في فصل */
+/** المصعد: كل الفصول متاحة دون حل أسئلة الأبواب (CHANGES-11)، ومراجعة ليلة الفاينل، وغرفة التحقيق، و«البداية» لشاشة البداية. here: الفصل الحالي إن كانت في فصل */
 export function LiftSheet({ here, onClose }: { here?: number; onClose: () => void }) {
   const s = story.use()
   const navigate = useNavigate()
   return (
     <Modal label={GUIDE.menu.lift} onClose={onClose} className="modal-drawer">
-      <h2 className="drawer-h">{GUIDE.menu.lift}</h2>
+      <h2 className="drawer-h">{GUIDE.menu.lift}<small className="drawer-sub">كل الفصول متاحة، وأسئلة الأبواب باقية في أماكنها.</small></h2>
       <ol className="lift">
         {ROOMS.map(r => {
-          const open = isOpen(s.doors, r.ch)
+          const door = s.doors.includes(r.ch)
           const now = r.ch === here
           return (
             <li key={r.ch}>
-              {open && !now ? (
-                <Link to={`/story/${r.ch}`} onClick={onClose} className="lift-row">
+              {!now ? (
+                <Link to={`/story/${r.ch}`} onClick={() => { if (r.ch === 2) patch(() => ({ hallSkip: true })); onClose() }} className="lift-row">
                   <span className="lift-n" style={{ background: zoneColor(r) }}>{ar(r.ch)}</span>
-                  <span>{ROOM_NAMES[r.ch - 1]}<small>الطابق {FLOOR_LABEL[r.floor]}{s.doors.includes(r.ch) ? ' · بابها مفتوح' : ''}</small></span>
+                  <span>{ROOM_NAMES[r.ch - 1]}<small>الفصل {ar(r.ch)} · الطابق {FLOOR_LABEL[r.floor]}{door ? ' · الباب مفتوح ✓' : ''}</small></span>
                 </Link>
               ) : (
-                <span className={`lift-row ${now ? 'here' : 'locked'}`} aria-current={now ? 'location' : undefined}>
-                  <span className="lift-n" style={{ background: open ? zoneColor(r) : '#3a4549' }}>{ar(r.ch)}</span>
-                  <span>{ROOM_NAMES[r.ch - 1]}<small>{now ? 'المكان الحالي' : `مقفلة · تُفتح بباب الفصل ${ar(r.ch - 1)}`}</small></span>
+                <span className="lift-row here" aria-current="location">
+                  <span className="lift-n" style={{ background: zoneColor(r) }}>{ar(r.ch)}</span>
+                  <span>{ROOM_NAMES[r.ch - 1]}<small>المكان الحالي</small></span>
                 </span>
               )}
             </li>
@@ -255,6 +253,13 @@ export function LiftSheet({ here, onClose }: { here?: number; onClose: () => voi
             <span className="lift-n" style={{ background: '#F08A72' }}>؟</span>
             <span>غرفة التحقيق<small>الطابق الأول · مفتوحة دائمًا</small></span>
           </Link>
+        </li>
+        <li>
+          {/* صفحة مستقلة في public/final، خارج React */}
+          <a href="/final/" className="lift-row">
+            <span className="lift-n" style={{ background: '#F2C94C' }}>★</span>
+            <span>مراجعة ليلة الفاينل<small>السطح · ملخصات وأسئلة ومقالي واختبار تجريبي</small></span>
+          </a>
         </li>
         <li>
           <button type="button" className="lift-row lift-start" onClick={() => { onClose(); patch(() => ({ introSeen: false })); navigate('/') }}>

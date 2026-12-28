@@ -19,6 +19,8 @@ export interface Story {
   hall: boolean
   /** «باب الردهة» فُتح للتو: يبقى معروضًا بخياري ما بعد الباب حتى يُختار أحدهما (CHANGES-9 §2) */
   hallNext: boolean
+  /** دخلت الفصل الثاني من المصعد: يُفتح مباشرة، وأسئلة «باب الردهة» باقية لمن تطلبها (CHANGES-11) */
+  hallSkip: boolean
   /** لغز الاستقبال أُجيب في هذه الزيارة: جزء من مسار البداية، فيتكرر مع كل فتح وإن كان بابه محفوظًا مفتوحًا */
   riddle: boolean
   /** آخر موضع في ثلاثي الأبعاد [x, z, الالتفات] */
@@ -56,6 +58,7 @@ export const DEFAULT_STORY: Story = {
   hall: false,
   riddle: false,
   hallNext: false,
+  hallSkip: false,
   pos: null,
   focus: false,
   sound: true,
